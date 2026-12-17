@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+      HAS_PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -104,7 +104,7 @@ jobs:
           printf '%s\n' "$NOTES" > whatsnew/whatsnew-en-US
 
       - name: Upload to Play internal track
-        if: env.PLAY_SA != ''
+        if: env.HAS_PLAY_SA == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
@@ -116,7 +116,7 @@ jobs:
           whatsNewDirectory: whatsnew
 
       - name: Play upload skipped
-        if: env.PLAY_SA == ''
+        if: env.HAS_PLAY_SA != 'true'
         run: echo "::notice::GOOGLE_PLAY_SERVICE_ACCOUNT is not set; upload the AAB from the GitHub release by hand."
 
       - name: GitHub release
