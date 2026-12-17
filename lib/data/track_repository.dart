@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../domain/track_types.dart';
 import '../location/geo_fix.dart';
 import '../location/place.dart';
+import '../sync/remote_api.dart';
 import 'database.dart';
 import 'payloads.dart';
 
@@ -57,10 +58,13 @@ class ActivityItem {
 /// transaction and return immediately; the sync engine pushes them later.
 /// Nothing here waits for the network.
 class TrackRepository {
-  TrackRepository(this.db, this.me, {DateTime Function()? clock})
+  TrackRepository(this.db, this.me, {DateTime Function()? clock, this.remote})
     : _clock = clock ?? DateTime.now;
 
   final AppDatabase db;
+
+  /// Needed only for the online-only [createActivity].
+  final RemoteApi? remote;
 
   /// The signed-in user's Antinvestor profile id.
   final String me;
@@ -258,6 +262,42 @@ class TrackRepository {
     return query.watch().map((rows) => rows.length);
   }
 
+  // ------------------------------------------------------------ activities
+
+  /// Creates (or finds) a shared activity on the server and stores it
+  /// locally. Online only: returns null when there is no connection.
+  /// Other server errors, such as a same-name activity with a different
+  /// unit, are rethrown as [RemoteException].
+  Future<Activity?> createActivity({
+    required String name,
+    required ValueType valueType,
+    String unit = '',
+    required List<Aggregation> aggregations,
+    required Better better,
+  }) async {
+    final remote = this.remote;
+    if (remote == null) return null;
+    final Map<String, dynamic> row;
+    try {
+      row = await remote.createActivity({
+        'name': name.trim(),
+        'value_type': valueType.code,
+        'unit': valueType == ValueType.number ? unit.trim() : '',
+        'aggregations': [for (final a in aggregations) a.code],
+        'better': better.code,
+      });
+    } on RemoteException catch (e) {
+      if (e.offline) return null;
+      rethrow;
+    }
+    await db
+        .into(db.activities)
+        .insertOnConflictUpdate(Payloads.activityFromServer(row));
+    return (db.select(
+      db.activities,
+    )..where((a) => a.id.equals(row['id'] as String))).getSingle();
+  }
+
   // --------------------------------------------------------------- tracks
 
   Future<Track> createTrack({
@@ -268,6 +308,8 @@ class TrackRepository {
     required Frequency frequency,
     required TrackVisibility visibility,
     required Aggregation aggregation,
+    String? activityId,
+    bool inRankings = true,
   }) async {
     final now = _clock();
     final track = Track(
@@ -280,7 +322,8 @@ class TrackRepository {
       frequency: frequency,
       visibility: visibility,
       aggregation: aggregation,
-      inRankings: true,
+      activityId: activityId,
+      inRankings: inRankings,
       version: 1,
       createdAt: now,
       updatedAt: now,

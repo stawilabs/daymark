@@ -1,10 +1,13 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
+import '../../domain/activity_x.dart';
 import '../../domain/track_types.dart';
+import '../activities/activity_picker.dart';
 
 const defaultVisibilityKey = 'default_visibility';
 
@@ -27,6 +30,8 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
   Frequency _frequency = Frequency.daily;
   TrackVisibility _visibility = TrackVisibility.personal;
   Aggregation _aggregation = Aggregation.sum;
+  Activity? _activity;
+  bool _inRankings = true;
   Track? _original;
   bool _loaded = false;
 
@@ -53,6 +58,10 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
         _frequency = t.frequency;
         _visibility = t.visibility;
         _aggregation = t.aggregation;
+        _inRankings = t.inRankings;
+        _activity = await ref
+            .read(repositoryProvider)
+            .activityFor(t.activityId);
       }
     } else {
       final saved = await db.readValue(defaultVisibilityKey);
@@ -82,6 +91,8 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
         frequency: _frequency,
         visibility: _visibility,
         aggregation: _aggregation,
+        activityId: _activity?.id,
+        inRankings: _inRankings,
       );
       if (mounted) context.pushReplacement('/track/${track.id}');
     } else {
@@ -93,11 +104,42 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
           frequency: _frequency,
           visibility: _visibility,
           aggregation: _aggregation,
+          activityId: Value(_activity?.id),
+          inRankings: _inRankings,
         ),
       );
       if (mounted) context.pop();
     }
   }
+
+  bool _compatible(Activity a) =>
+      !_isEdit ||
+      (ValueType.fromCode(a.valueType) == _type &&
+          (_type != ValueType.number ||
+              a.unit.trim().toLowerCase() == _unit.text.trim().toLowerCase()));
+
+  Future<void> _pickActivity() async {
+    final picked = await showActivityPicker(
+      context,
+      ref,
+      compatible: _compatible,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _activity = picked;
+      _type = ValueType.fromCode(picked.valueType);
+      _unit.text = picked.unit;
+      _aggregation = allowedAggregations(_type, picked).first;
+    });
+  }
+
+  void _clearActivity() => setState(() {
+    _activity = null;
+    final allowed = allowedAggregations(_type, null);
+    if (!allowed.contains(_aggregation)) {
+      _aggregation = Aggregation.defaultFor(_type);
+    }
+  });
 
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
@@ -167,6 +209,20 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Give it a name' : null,
             ),
+            label('What are you tracking?'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(_activity?.name ?? 'None (personal)'),
+              trailing: _activity == null
+                  ? const Icon(Icons.chevron_right_rounded)
+                  : IconButton(
+                      tooltip: 'Clear activity',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: _clearActivity,
+                    ),
+              onTap: _pickActivity,
+            ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _description,
@@ -184,7 +240,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
                   ButtonSegment(value: t, label: Text(t.label)),
               ],
               selected: {_type},
-              onSelectionChanged: _isEdit
+              onSelectionChanged: _isEdit || _activity != null
                   ? null
                   : (s) => setState(() {
                       _type = s.first;
@@ -194,7 +250,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
                       }
                     }),
             ),
-            if (_isEdit)
+            if (_isEdit && _activity == null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
@@ -208,6 +264,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _unit,
+                enabled: _activity == null,
                 decoration: const InputDecoration(
                   hintText: 'Unit, e.g. km, repetitions, litres',
                 ),
@@ -227,7 +284,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final a in Aggregation.allowedFor(_type))
+                for (final a in allowedAggregations(_type, _activity))
                   ChoiceChip(
                     label: Text(_aggregationLabel(a)),
                     selected: _aggregation == a,
@@ -235,6 +292,13 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
                   ),
               ],
             ),
+            if (_activity != null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Include in anonymous rankings'),
+                value: _inRankings,
+                onChanged: (v) => setState(() => _inRankings = v),
+              ),
             label('Who can see it'),
             RadioGroup<TrackVisibility>(
               groupValue: _visibility,

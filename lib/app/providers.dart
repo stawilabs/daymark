@@ -111,6 +111,7 @@ final repositoryProvider = Provider<TrackRepository>((ref) {
   final repo = TrackRepository(
     ref.watch(databaseProvider),
     ref.watch(meProvider),
+    remote: ref.watch(remoteApiProvider),
   );
   repo.onLocalChange = () => ref.read(syncEngineProvider).requestSync();
   return repo;
