@@ -432,9 +432,11 @@ language sql stable security definer set search_path = public as $$
   where vals.v is not null
 $$;
 
--- Entry values must be finite; NaN or infinity would break ranking maths.
-alter table public.entries add constraint entries_value_finite
-  check (value <> 'NaN'::float8 and value <> 'Infinity'::float8 and value <> '-Infinity'::float8);
+-- Entry values are bounded so ranking sums and averages cannot overflow.
+-- NaN sorts above every number and +-Infinity are out of range, so all
+-- three fail this check too.
+alter table public.entries add constraint entries_value_range
+  check (value between -1e12 and 1e12);
 
 -- Rounds to 2 significant figures (1234 -> 1200, 13.5 -> 14, 0.0347 -> 0.035).
 -- Non-finite input gives null.

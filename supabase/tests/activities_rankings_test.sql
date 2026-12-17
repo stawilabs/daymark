@@ -364,8 +364,21 @@ do $$ begin
     raise exception 'FAILED: -Infinity entry accepted';
   exception when check_violation then raise notice 'ok: -Infinity entry value rejected';
   end;
+  begin
+    perform push_entry(jsonb_build_object('id', 'f2000000-0000-0000-0000-000000000093',
+      'track_id', 'f1000000-0000-0000-0000-000000000001', 'value', 1e13, 'recorded_at', now(),
+      'revision', 1, 'created_at', now(), 'updated_at', now()));
+    raise exception 'FAILED: 1e13 entry accepted';
+  exception when check_violation then raise notice 'ok: entry value beyond 1e12 rejected';
+  end;
 end $$;
 reset role;
+select pg_temp.act_as('r1');
+select pg_temp.check((push_entry(jsonb_build_object('id', 'f2000000-0000-0000-0000-000000000094',
+  'track_id', 'f1000000-0000-0000-0000-000000000001', 'value', 1e12, 'recorded_at', now(),
+  'revision', 1, 'created_at', now(), 'updated_at', now()))).value = 1e12, 'entry value of 1e12 accepted');
+reset role;
+delete from entries where id = 'f2000000-0000-0000-0000-000000000094';
 
 select pg_temp.rank_as('r1', 'Running', 'sum') as r \gset
 select pg_temp.check((:'r'::jsonb->>'period_start')::timestamptz = pg_temp.wk(0)
