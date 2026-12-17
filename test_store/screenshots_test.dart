@@ -11,7 +11,6 @@ import 'package:daymark/app/router.dart';
 import 'package:daymark/data/database.dart';
 import 'package:daymark/data/track_repository.dart';
 import 'package:daymark/domain/track_types.dart';
-import 'package:daymark/sync/remote_api.dart';
 import 'package:daymark/sync/sync_engine.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
