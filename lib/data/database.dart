@@ -188,6 +188,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(tracks, tracks.inRankings);
         await m.addColumn(entries, entries.placeTown);
         await m.addColumn(entries, entries.placeCountry);
+        // Activities arrive by pull only: refetch everything once.
+        await (delete(
+          keyValues,
+        )..where((k) => k.key.equals('pull_cursor'))).go();
       }
     },
   );

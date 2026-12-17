@@ -24,6 +24,14 @@ void main() {
               created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
               deleted_at TEXT NULL, dirty INTEGER NOT NULL DEFAULT 0)''');
           raw.execute(
+            'CREATE TABLE key_values (key TEXT NOT NULL PRIMARY KEY,'
+            ' value TEXT NOT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO key_values VALUES ('pull_cursor','2026-12-10T00:00:00.000Z'),"
+            " ('in_rankings','false')",
+          );
+          raw.execute(
             "INSERT INTO tracks (id, owner_id, name, value_type, frequency,"
             " visibility, aggregation, created_at, updated_at) VALUES"
             " ('t1','u','Run','number','daily','personal','sum','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')",
@@ -37,6 +45,9 @@ void main() {
     final track = await db.select(db.tracks).getSingle();
     expect(track.inRankings, isTrue);
     expect(track.activityId, isNull);
+    // The next pull must start from scratch so activities arrive.
+    expect(await db.readValue('pull_cursor'), isNull);
+    expect(await db.readValue('in_rankings'), 'false');
 
     await db
         .into(db.activities)
