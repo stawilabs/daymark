@@ -241,3 +241,124 @@ grant execute on function public.create_activity(text, text, text, text[], text)
   public.activity_name_key(text), public.allowed_aggregations(text) to authenticated;
 grant execute on function public.merge_activity(uuid, uuid) to service_role;
 grant execute on function public.push_track(jsonb) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Entry places: where an entry was recorded. Private to the recorder; only
+-- push_entry_place (security definer) writes them.
+create table public.entry_places (
+  entry_id uuid primary key references public.entries (id),
+  profile_id text not null references public.profiles (id),
+  country_code text check (country_code ~ '^[A-Z]{2}$'),
+  town text check (char_length(town) <= 120),
+  captured_at timestamptz not null,
+  server_updated_at timestamptz not null default clock_timestamp()
+);
+create index entry_places_sync_idx on public.entry_places (profile_id, server_updated_at);
+alter table public.entry_places enable row level security;
+revoke all on public.entry_places from anon, authenticated;
+grant select on public.entry_places to authenticated;
+create policy entry_places_select on public.entry_places for select to authenticated
+  using (profile_id = public.current_profile_id());
+
+create or replace function public.push_entry_place(p jsonb) returns public.entry_places
+language plpgsql security definer set search_path = public as $$
+declare
+  me text := public.current_profile_id();
+  eid uuid := (p->>'entry_id')::uuid;
+  owner text;
+  result entry_places;
+begin
+  if me is null then
+    raise exception 'not authenticated' using errcode = '42501';
+  end if;
+  select recorded_by into owner from entries where id = eid;
+  if not found then
+    raise exception 'entry not found' using errcode = 'P0002';
+  end if;
+  if owner <> me then
+    raise exception 'not your entry' using errcode = '42501';
+  end if;
+
+  insert into entry_places as ep (entry_id, profile_id, country_code, town, captured_at)
+  values (eid, me, nullif(upper(trim(p->>'country_code')), ''), nullif(trim(p->>'town'), ''),
+          (p->>'captured_at')::timestamptz)
+  on conflict (entry_id) do update set
+    country_code = excluded.country_code, town = excluded.town,
+    captured_at = excluded.captured_at, server_updated_at = clock_timestamp()
+  returning * into result;
+  return result;
+end $$;
+revoke execute on function public.push_entry_place(jsonb) from public, anon;
+grant execute on function public.push_entry_place(jsonb) to authenticated;
+
+-- pull_changes, now also returning activities (without created_by) and the
+-- caller's own entry places.
+create or replace function public.pull_changes(p_since timestamptz) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  me text := current_profile_id();
+  since timestamptz := coalesce(p_since, '-infinity');
+  now_ts timestamptz := clock_timestamp();
+begin
+  if me is null then
+    raise exception 'not authenticated' using errcode = '42501';
+  end if;
+
+  return (
+    with mine as (
+      select m.track_id, m.server_updated_at as joined_at
+      from track_members m
+      where m.user_id = me and m.deleted_at is null
+        and public.can_view_track(m.track_id, me)
+    ),
+    fresh as (
+      select track_id from mine where joined_at > since
+    ),
+    t as (
+      select tr.* from tracks tr join mine on mine.track_id = tr.id
+      where tr.server_updated_at > since or tr.id in (select track_id from fresh)
+    ),
+    mem as (
+      select m.* from track_members m join mine on mine.track_id = m.track_id
+      where m.server_updated_at > since or m.track_id in (select track_id from fresh)
+    ),
+    e as (
+      select en.* from entries en join mine on mine.track_id = en.track_id
+      where en.server_updated_at > since or en.track_id in (select track_id from fresh)
+    ),
+    revoked as (
+      select m.track_id from track_members m
+      where m.user_id = me and m.server_updated_at > since and m.deleted_at is not null
+      union
+      select tr.id from tracks tr
+      join track_members m on m.track_id = tr.id and m.user_id = me
+      where tr.server_updated_at > since and not public.can_view_track(tr.id, me)
+    ),
+    act as (
+      select to_jsonb(a) - 'created_by' as j from activities a where a.server_updated_at > since
+    ),
+    ep as (
+      select p.* from entry_places p where p.profile_id = me and p.server_updated_at > since
+    ),
+    -- Everyone referenced by a returned row, plus profile edits by anyone
+    -- the caller shares a track with.
+    people as (
+      select p.* from profiles p
+      where p.id in (select user_id from mem union select owner_id from t
+                     union select recorded_by from e union select me)
+         or (p.server_updated_at > since
+             and p.id in (select m2.user_id from track_members m2
+                          join mine on mine.track_id = m2.track_id))
+    )
+    select jsonb_build_object(
+      'server_time', now_ts,
+      'tracks', coalesce((select jsonb_agg(to_jsonb(t)) from t), '[]'::jsonb),
+      'members', coalesce((select jsonb_agg(to_jsonb(mem)) from mem), '[]'::jsonb),
+      'entries', coalesce((select jsonb_agg(to_jsonb(e)) from e), '[]'::jsonb),
+      'profiles', coalesce((select jsonb_agg(to_jsonb(people)) from people), '[]'::jsonb),
+      'revoked', coalesce((select jsonb_agg(track_id) from revoked), '[]'::jsonb),
+      'activities', coalesce((select jsonb_agg(j) from act), '[]'::jsonb),
+      'entry_places', coalesce((select jsonb_agg(to_jsonb(ep)) from ep), '[]'::jsonb)
+    )
+  );
+end $$;

@@ -157,4 +157,82 @@ select pg_temp.act_as('ann');
 reset role;
 select pg_temp.check((select aggregations from activities where name = 'Push-ups')
   = array['sum','average','max','min'], 'merge unions aggregations into the target, target order first');
+
+-- ---------------------------------------------------------------------------
+-- Entry places: private to the recorder.
+reset role;
+insert into profiles (id, username) values ('jo', 'jo'), ('ma', 'ma');
+
+select pg_temp.act_as('jo');
+select push_track(jsonb_build_object('id', 'd0000000-0000-0000-0000-000000000001', 'name', 'Jo runs',
+  'value_type', 'number', 'unit', 'km', 'frequency', 'daily', 'visibility', 'public',
+  'aggregation', 'sum', 'version', 1, 'created_at', now(), 'updated_at', now()));
+select push_entry(jsonb_build_object('id', 'd0000000-0000-0000-0000-0000000000e1',
+  'track_id', 'd0000000-0000-0000-0000-000000000001', 'value', 5, 'recorded_at', now(),
+  'revision', 1, 'created_at', now(), 'updated_at', now()));
+select pg_temp.act_as('ma');
+select follow_track('d0000000-0000-0000-0000-000000000001');
+
+select pg_temp.act_as('jo');
+select push_entry_place(jsonb_build_object('entry_id', 'd0000000-0000-0000-0000-0000000000e1',
+  'country_code', 'ke', 'town', '  Nairobi ', 'captured_at', now()));
+select pg_temp.check((select country_code || '/' || town from entry_places) = 'KE/Nairobi',
+  'place stores uppercased country and trimmed town');
+select push_entry_place(jsonb_build_object('entry_id', 'd0000000-0000-0000-0000-0000000000e1',
+  'country_code', '', 'town', '   ', 'captured_at', now()));
+select pg_temp.check((select country_code is null and town is null from entry_places), 'empty place fields become null');
+select push_entry_place(jsonb_build_object('entry_id', 'd0000000-0000-0000-0000-0000000000e1',
+  'country_code', 'ke', 'town', 'Nairobi', 'captured_at', now()));
+select pg_temp.check((select count(*) from entry_places) = 1, 'recorder sees own place, upsert keeps one row');
+select pg_temp.check(jsonb_array_length(pull_changes(null)->'entry_places') = 1, 'pull returns own place');
+
+select pg_temp.act_as('ma');
+select pg_temp.check((select count(*) from entry_places) = 0, 'track member cannot read others places');
+select pg_temp.check(jsonb_array_length(pull_changes(null)->'entry_places') = 0, 'pull hides others places');
+select pg_temp.check(jsonb_array_length(pull_changes(null)->'entries') = 1, 'member still pulls the entry');
+do $$ begin
+  begin
+    perform push_entry_place(jsonb_build_object('entry_id', 'd0000000-0000-0000-0000-0000000000e1',
+      'country_code', 'UG', 'captured_at', now()));
+    raise exception 'FAILED: wrote a place for another recorders entry';
+  exception when sqlstate '42501' then raise notice 'ok: foreign entry place rejected';
+  end;
+  begin
+    perform push_entry_place(jsonb_build_object('entry_id', 'd0000000-0000-0000-0000-0000000000ff',
+      'country_code', 'UG', 'captured_at', now()));
+    raise exception 'FAILED: place for unknown entry accepted';
+  exception when sqlstate 'P0002' then raise notice 'ok: unknown entry raises P0002';
+  end;
+  begin
+    insert into entry_places (entry_id, profile_id, captured_at)
+    values ('d0000000-0000-0000-0000-0000000000e1', 'ma', now());
+    raise exception 'FAILED: direct insert allowed';
+  exception when insufficient_privilege then raise notice 'ok: direct insert denied';
+  end;
+end $$;
+
+select pg_temp.check(jsonb_array_length(pull_changes(null)->'activities') >= 21, 'pull returns activities');
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(pull_changes(null)->'activities') a
+  where a ? 'created_by'), 'pulled activities carry no created_by');
+select pg_temp.check(jsonb_array_length(pull_changes(now() + interval '1 hour')->'activities') = 0,
+  'activities honour since');
+
+reset role;
+set role anon;
+do $$ begin
+  begin
+    perform 1 from entry_places;
+    raise exception 'FAILED: anon read entry_places';
+  exception when insufficient_privilege then raise notice 'ok: anon cannot read entry_places';
+  end;
+end $$;
+reset role;
+
+-- Later test files count rows in shared tables; remove this section's data.
+delete from entry_places where profile_id in ('jo', 'ma');
+delete from entries where track_id = 'd0000000-0000-0000-0000-000000000001';
+delete from track_members where track_id = 'd0000000-0000-0000-0000-000000000001';
+delete from tracks where id = 'd0000000-0000-0000-0000-000000000001';
+delete from profiles where id in ('jo', 'ma');
+
 select 'ALL TESTS PASSED' as result;
