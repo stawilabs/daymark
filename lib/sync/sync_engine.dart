@@ -160,9 +160,14 @@ class SyncEngine {
     }
     final person = await loadProfile();
     await db.into(db.profiles).insertOnConflictUpdate(person);
-    await remote.upsertProfile(Payloads.profile(person));
+    await remote.upsertProfile(
+      Payloads.profile(person, inRankings: await readInRankings()),
+    );
     await db.writeValue(profileSyncedKey, _clock().toIso8601String());
   }
+
+  Future<bool> readInRankings() async =>
+      (await db.readValue('in_rankings')) != 'false';
 
   /// Forces the profile to be fetched and mirrored on the next sync.
   Future<void> invalidateProfile() => (db.delete(

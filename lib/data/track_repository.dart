@@ -45,6 +45,14 @@ class TrackView {
           track.visibility != TrackVisibility.personal);
 }
 
+/// One of my entries that carries a place, with its track.
+class PlacedEntry {
+  const PlacedEntry(this.entry, this.track);
+
+  final Entry entry;
+  final Track track;
+}
+
 /// An entry from someone else on a track the user follows.
 class ActivityItem {
   const ActivityItem(this.entry, this.track, this.person);
@@ -663,9 +671,62 @@ class TrackRepository {
   Future<void> saveOwnProfile(Person person) async {
     await db.transaction(() async {
       await db.into(db.profiles).insertOnConflictUpdate(person);
-      await _enqueue(OutboxKind.profile, person.id, Payloads.profile(person));
+      await _enqueue(
+        OutboxKind.profile,
+        person.id,
+        Payloads.profile(person, inRankings: await readInRankings(db)),
+      );
     });
     _changed();
+  }
+
+  /// Whether the user takes part in anonymous rankings (default yes).
+  static Future<bool> readInRankings(AppDatabase db) async =>
+      (await db.readValue(inRankingsKey)) != 'false';
+
+  static const inRankingsKey = 'in_rankings';
+
+  Stream<bool> watchInRankings() =>
+      db.watchValue(inRankingsKey).map((v) => v != 'false');
+
+  /// Stores the consent and sends it with the profile. Without a local
+  /// profile row it is stored only; the next profile push carries it.
+  Future<void> setInRankings(bool value) async {
+    await db.transaction(() async {
+      await db.writeValue(inRankingsKey, value.toString());
+      final mine = await (db.select(
+        db.profiles,
+      )..where((p) => p.id.equals(me))).getSingleOrNull();
+      if (mine != null) {
+        await _enqueue(
+          OutboxKind.profile,
+          mine.id,
+          Payloads.profile(mine, inRankings: value),
+        );
+      }
+    });
+    _changed();
+  }
+
+  /// My entries that have a place, newest first, with their track.
+  Stream<List<PlacedEntry>> watchPlacedEntries() {
+    final q =
+        db.select(db.entries).join([
+            innerJoin(db.tracks, db.tracks.id.equalsExp(db.entries.trackId)),
+          ])
+          ..where(
+            db.entries.recordedBy.equals(me) &
+                db.entries.deletedAt.isNull() &
+                (db.entries.placeTown.isNotNull() |
+                    db.entries.placeCountry.isNotNull()),
+          )
+          ..orderBy([OrderingTerm.desc(db.entries.recordedAt)]);
+    return q.watch().map(
+      (rows) => [
+        for (final r in rows)
+          PlacedEntry(r.readTable(db.entries), r.readTable(db.tracks)),
+      ],
+    );
   }
 
   // --------------------------------------------------------------- outbox

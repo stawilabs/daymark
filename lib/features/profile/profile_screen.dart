@@ -1,12 +1,14 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/track_repository.dart';
 import '../../domain/track_types.dart';
+import '../../location/location_capture.dart';
 import '../../shared/widgets.dart';
 import '../tracks/track_editor_screen.dart' show defaultVisibilityKey;
 
@@ -174,6 +176,35 @@ class ProfileScreen extends ConsumerWidget {
                         )
                         .join(', '),
             ),
+          ),
+          SwitchListTile(
+            title: const Text('Save location with entries'),
+            subtitle: const Text('Town and country only, never exact spots.'),
+            value:
+                ref.watch(locationSettingProvider).value == LocationSetting.on,
+            onChanged: (on) async {
+              final cap = ref.read(locationCaptureProvider);
+              if (on) {
+                final granted = await cap.requestPermission();
+                await cap.setSetting(
+                  granted ? LocationSetting.on : LocationSetting.off,
+                );
+              } else {
+                await cap.setSetting(LocationSetting.off);
+              }
+              ref.invalidate(locationSettingProvider);
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Include me in anonymous rankings'),
+            value: ref.watch(inRankingsProvider).value ?? true,
+            onChanged: (v) => ref.read(repositoryProvider).setInRankings(v),
+          ),
+          ListTile(
+            leading: const Icon(Icons.place_outlined),
+            title: const Text('My places'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/places'),
           ),
           const SectionLabel('Sync'),
           ListTile(

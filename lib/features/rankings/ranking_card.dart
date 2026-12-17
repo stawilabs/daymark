@@ -75,7 +75,11 @@ class _RankingCardState extends ConsumerState<RankingCard> {
   Future<void> _load() async {
     final key = _key;
     final db = ref.read(databaseProvider);
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _result = null;
+      _asOf = null;
+    });
     RankingResult? result;
     DateTime? asOf;
     try {
@@ -88,13 +92,15 @@ class _RankingCardState extends ConsumerState<RankingCard> {
             aggregation: widget.aggregation,
           );
       result = RankingResult.fromJson(json);
-      await db.writeValue(
-        key,
-        jsonEncode({
-          'fetched_at': DateTime.now().toIso8601String(),
-          'data': json,
-        }),
-      );
+      try {
+        await db.writeValue(
+          key,
+          jsonEncode({
+            'fetched_at': DateTime.now().toIso8601String(),
+            'data': json,
+          }),
+        );
+      } catch (_) {}
     } catch (_) {
       try {
         final raw = await db.readValue(key);

@@ -39,11 +39,12 @@ abstract final class Payloads {
     'deleted_at': _ts(e.deletedAt),
   };
 
-  static Map<String, Object?> profile(Person p) => {
+  static Map<String, Object?> profile(Person p, {bool? inRankings}) => {
     'id': p.id,
     'username': p.username,
     'display_name': p.displayName,
     'avatar_url': p.avatarUrl,
+    if (inRankings != null) 'in_rankings': inRankings,
   };
 
   static Map<String, Object?> invitation(Invitation i, String invitedBy) => {

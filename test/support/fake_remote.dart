@@ -138,6 +138,9 @@ class FakeRemote implements RemoteApi {
   /// Rankings are computed in SQL; tests set the answer they need.
   Map<String, dynamic> rankingResult = const {};
 
+  /// Every ranking request, as `period:aggregation`.
+  final rankingCalls = <String>[];
+
   @override
   Future<Map<String, dynamic>> activityRanking({
     required String activityId,
@@ -145,6 +148,7 @@ class FakeRemote implements RemoteApi {
     required DateTime anchor,
     required Aggregation aggregation,
   }) async {
+    rankingCalls.add('$period:${aggregation.code}');
     if (offline) throw const RemoteException('offline', offline: true);
     return rankingResult;
   }

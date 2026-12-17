@@ -208,6 +208,18 @@ final entriesByTrackProvider =
 String trackIdsKey(Iterable<TrackView> views) =>
     (views.map((v) => v.track.id).toList()..sort()).join(',');
 
+final placedEntriesProvider = StreamProvider<List<PlacedEntry>>(
+  (ref) => ref.watch(repositoryProvider).watchPlacedEntries(),
+);
+
+final inRankingsProvider = StreamProvider<bool>(
+  (ref) => ref.watch(repositoryProvider).watchInRankings(),
+);
+
+final locationSettingProvider = FutureProvider<LocationSetting>(
+  (ref) => ref.watch(locationCaptureProvider).setting(),
+);
+
 final trackMembersProvider = StreamProvider.family<List<Member>, String>(
   (ref, trackId) => ref.watch(repositoryProvider).watchMembers(trackId),
 );

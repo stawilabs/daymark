@@ -234,7 +234,10 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
               ],
             ),
           ),
-          if (activity != null && track.inRankings)
+          if (activity != null &&
+              track.inRankings &&
+              (view.myRole == MemberRole.owner ||
+                  view.myRole == MemberRole.contributor))
             SliverToBoxAdapter(
               child: RankingCard(
                 track: track,
@@ -348,6 +351,7 @@ class _EntryTile extends ConsumerWidget {
     final subtitle = [
       relativeTime(entry.recordedAt),
       if (showAuthor) mine ? 'you' : personName(person),
+      if (mine && entry.placeTown != null) entry.placeTown!,
       if (entry.note != null) entry.note!,
     ].join(' · ');
 
