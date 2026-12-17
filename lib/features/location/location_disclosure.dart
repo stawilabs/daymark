@@ -9,8 +9,14 @@ enum _Choice { allow, notNow }
 /// Asks once whether to save where entries are recorded. Does nothing
 /// unless the setting is still undecided. Dismissing the sheet leaves it
 /// undecided, so it is asked again next time.
-Future<void> maybeAskForLocation(BuildContext context, WidgetRef ref) async {
-  final capture = ref.read(locationCaptureProvider);
+///
+/// Pass [capture] when [ref] may be disposed by the time this runs.
+Future<void> maybeAskForLocation(
+  BuildContext context,
+  WidgetRef ref, {
+  LocationCapture? capture,
+}) async {
+  capture ??= ref.read(locationCaptureProvider);
   try {
     if (await capture.setting() != LocationSetting.undecided) return;
     if (!context.mounted) return;
@@ -50,9 +56,12 @@ class _DisclosureSheet extends StatelessWidget {
           Text('Save where you record?', style: theme.textTheme.headlineSmall),
           const SizedBox(height: 12),
           Text(
-            'Daymark can save your location with each entry. Exact '
-            'coordinates stay private to you; your town and country power '
-            'anonymous rankings. You can change this in Profile.',
+            'Daymark can save your location each time you record. Your exact '
+            "position is sent to Stawi's location service with a random ID "
+            'for this phone, kept for 90 days and visible only to you. Your '
+            'town and country are kept with the entry for your places '
+            'timeline and anonymous rankings. You can turn this off in '
+            'Profile.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

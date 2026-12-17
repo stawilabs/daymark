@@ -22,6 +22,7 @@ class _SignedIn extends SessionController {
 
 class _Source implements LocationSource {
   bool grant = true;
+  bool throws = false;
   int requests = 0;
 
   @override
@@ -30,6 +31,7 @@ class _Source implements LocationSource {
   @override
   Future<bool> requestPermission() async {
     requests++;
+    if (throws) throw StateError('platform failure');
     return grant;
   }
 
@@ -136,7 +138,10 @@ void main() {
     await pumpApp(tester);
     await record(tester, '12');
     expect(find.text(title), findsOneWidget);
-    expect(find.textContaining('Exact coordinates stay private'), findsOne);
+    expect(
+      find.textContaining('kept for 90 days and visible only to you'),
+      findsOne,
+    );
     expect(find.text('Allow'), findsOneWidget);
     expect(find.text('Not now'), findsOneWidget);
     expect(find.text('12'), findsWidgets);
@@ -187,6 +192,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(await setting(), 'off');
     expect(await geoRows(), 0);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('12'), findsWidgets);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('a throwing permission request ends as off, no error', (
+    tester,
+  ) async {
+    source.throws = true;
+    await pumpApp(tester);
+    await record(tester, '12');
+    await tester.tap(find.text('Allow'));
+    await tester.pumpAndSettle();
+    expect(await setting(), 'off');
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('12'), findsWidgets);
     await tearDownApp(tester);

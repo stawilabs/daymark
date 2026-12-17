@@ -23,6 +23,8 @@ Future<void> showEntrySheet(
   Track track, {
   Entry? existing,
 }) async {
+  // Read before any await: the caller may be gone once the sheet closes.
+  final capture = ref.read(locationCaptureProvider);
   final recorded = await showModalBottomSheet<Entry>(
     context: context,
     isScrollControlled: true,
@@ -30,8 +32,8 @@ Future<void> showEntrySheet(
     builder: (_) => EntrySheet(track: track, existing: existing),
   );
   if (recorded == null || !context.mounted) return;
-  await maybeAskForLocation(context, ref);
-  unawaited(ref.read(locationCaptureProvider).captureFor(recorded));
+  await maybeAskForLocation(context, ref, capture: capture);
+  unawaited(capture.captureFor(recorded));
 }
 
 class EntrySheet extends ConsumerStatefulWidget {
