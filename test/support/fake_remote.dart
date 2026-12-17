@@ -10,6 +10,9 @@ class FakeRemote implements RemoteApi {
   String me;
   bool offline = false;
 
+  /// Thrown by createActivity when set.
+  RemoteException? createError;
+
   /// Entity ids whose push is rejected for good (e.g. permission denied).
   final Set<String> rejectIds = {};
 
@@ -99,6 +102,7 @@ class FakeRemote implements RemoteApi {
   @override
   Future<Map<String, dynamic>> createActivity(Map<String, Object?> a) async {
     if (offline) throw const RemoteException('offline', offline: true);
+    if (createError != null) throw createError!;
     final key = (a['name'] as String).trim().toLowerCase();
     for (final existing in activities.values) {
       if (existing['name_key'] == key) return _public(existing);

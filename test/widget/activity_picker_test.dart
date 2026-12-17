@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:daymark/app/providers.dart';
@@ -5,6 +6,7 @@ import 'package:daymark/data/database.dart';
 import 'package:daymark/data/track_repository.dart';
 import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/features/tracks/track_editor_screen.dart';
+import 'package:daymark/sync/remote_api.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -70,6 +72,11 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
+          builder: (_, _) =>
+              trackId == null ? const TrackEditorScreen() : const Text('home'),
+        ),
+        GoRoute(
+          path: '/edit',
           builder: (_, _) => TrackEditorScreen(trackId: trackId),
         ),
         GoRoute(
@@ -89,6 +96,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    if (trackId != null) {
+      unawaited(router.push('/edit'));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> openPicker(WidgetTester tester) async {
@@ -208,5 +219,98 @@ void main() {
     await tester.pumpAndSettle();
     // Still in the picker, nothing linked.
     expect(find.text('Different unit'), findsNWidgets(2)); // km and reps vs mi
+  });
+
+  testWidgets('a track on Average linked to Running stays Average', (
+    tester,
+  ) async {
+    final t = await repo.createTrack(
+      name: 'Jog',
+      valueType: ValueType.number,
+      unit: 'km',
+      frequency: Frequency.daily,
+      visibility: TrackVisibility.personal,
+      aggregation: Aggregation.average,
+    );
+    await pumpEditor(tester, trackId: t.id);
+    await pickRunning(tester);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    final saved = await (db.select(
+      db.tracks,
+    )..where((x) => x.id.equals(t.id))).getSingle();
+    expect(saved.aggregation, Aggregation.average);
+    expect(saved.activityId, 'a-run');
+  });
+
+  testWidgets('saving keeps a link whose activity is not synced yet', (
+    tester,
+  ) async {
+    final t = await repo.createTrack(
+      name: 'Jog',
+      valueType: ValueType.number,
+      unit: 'km',
+      frequency: Frequency.daily,
+      visibility: TrackVisibility.personal,
+      aggregation: Aggregation.sum,
+      activityId: 'not-synced',
+    );
+    await pumpEditor(tester, trackId: t.id);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    final saved = await (db.select(
+      db.tracks,
+    )..where((x) => x.id.equals(t.id))).getSingle();
+    expect(saved.activityId, 'not-synced');
+  });
+
+  testWidgets('a name clash with a different unit explains itself', (
+    tester,
+  ) async {
+    remote.createError = const RemoteException(
+      'unit mismatch',
+      permanent: true,
+      code: '22023',
+    );
+    await pumpEditor(tester);
+    await openPicker(tester);
+    await tester.enterText(find.byType(TextField).last, 'Swimming');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create "Swimming"'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create activity'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'An activity with that name already exists with a different unit.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('other permanent errors get the generic message', (tester) async {
+    remote.createError = const RemoteException('denied', permanent: true);
+    await pumpEditor(tester);
+    await openPicker(tester);
+    await tester.enterText(find.byType(TextField).last, 'Swimming');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create "Swimming"'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create activity'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not create the activity. Try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('typing the exact name hides the did-you-mean row', (
+    tester,
+  ) async {
+    await pumpEditor(tester);
+    await openPicker(tester);
+    await tester.enterText(find.byType(TextField).last, 'Push-ups');
+    await tester.pumpAndSettle();
+    expect(find.text('Did you mean Push-ups?'), findsNothing);
   });
 }

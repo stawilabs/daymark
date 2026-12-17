@@ -16,21 +16,26 @@ Future<Activity?> showActivityPicker(
   WidgetRef ref, {
   String? initialQuery,
   bool Function(Activity)? compatible,
+  String Function(Activity)? mismatch,
 }) {
   return Navigator.of(context).push<Activity>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) =>
-          _ActivityPicker(initialQuery: initialQuery, compatible: compatible),
+      builder: (_) => _ActivityPicker(
+        initialQuery: initialQuery,
+        compatible: compatible,
+        mismatch: mismatch,
+      ),
     ),
   );
 }
 
 class _ActivityPicker extends ConsumerStatefulWidget {
-  const _ActivityPicker({this.initialQuery, this.compatible});
+  const _ActivityPicker({this.initialQuery, this.compatible, this.mismatch});
 
   final String? initialQuery;
   final bool Function(Activity)? compatible;
+  final String Function(Activity)? mismatch;
 
   @override
   ConsumerState<_ActivityPicker> createState() => _ActivityPickerState();
@@ -95,7 +100,9 @@ class _ActivityPickerState extends ConsumerState<_ActivityPicker> {
 
           return ListView(
             children: [
-              if (exact != null && _usable(exact))
+              if (exact != null &&
+                  exact.name.toLowerCase() != lower &&
+                  _usable(exact))
                 ListTile(
                   leading: const Icon(Icons.lightbulb_outline_rounded),
                   title: Text('Did you mean ${exact.name}?'),
@@ -126,7 +133,7 @@ class _ActivityPickerState extends ConsumerState<_ActivityPicker> {
       subtitle: Text(
         ok
             ? '${a.status == 'curated' ? 'Curated' : 'Community'}$unit'
-            : 'Different unit',
+            : widget.mismatch?.call(a) ?? 'Different unit',
       ),
       onTap: ok ? () => Navigator.of(context).pop(a) : null,
     );

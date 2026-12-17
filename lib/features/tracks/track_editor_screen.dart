@@ -32,6 +32,8 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
   Aggregation _aggregation = Aggregation.sum;
   Activity? _activity;
   bool _inRankings = true;
+  bool _cleared = false;
+  bool _aggChosen = false;
   Track? _original;
   bool _loaded = false;
 
@@ -59,6 +61,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
         _visibility = t.visibility;
         _aggregation = t.aggregation;
         _inRankings = t.inRankings;
+        _aggChosen = true;
         _activity = await ref
             .read(repositoryProvider)
             .activityFor(t.activityId);
@@ -104,7 +107,9 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
           frequency: _frequency,
           visibility: _visibility,
           aggregation: _aggregation,
-          activityId: Value(_activity?.id),
+          activityId: Value(
+            _cleared ? null : (_activity?.id ?? original.activityId),
+          ),
           inRankings: _inRankings,
         ),
       );
@@ -123,18 +128,26 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
       context,
       ref,
       compatible: _compatible,
+      mismatch: (a) => ValueType.fromCode(a.valueType) == _type
+          ? 'Different unit'
+          : 'Different type',
     );
     if (picked == null || !mounted) return;
     setState(() {
       _activity = picked;
       _type = ValueType.fromCode(picked.valueType);
       _unit.text = picked.unit;
-      _aggregation = allowedAggregations(_type, picked).first;
+      _cleared = false;
+      final allowed = allowedAggregations(_type, picked);
+      if (!_aggChosen || !allowed.contains(_aggregation)) {
+        _aggregation = allowed.first;
+      }
     });
   }
 
   void _clearActivity() => setState(() {
     _activity = null;
+    _cleared = true;
     final allowed = allowedAggregations(_type, null);
     if (!allowed.contains(_aggregation)) {
       _aggregation = Aggregation.defaultFor(_type);
@@ -288,7 +301,10 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
                   ChoiceChip(
                     label: Text(_aggregationLabel(a)),
                     selected: _aggregation == a,
-                    onSelected: (_) => setState(() => _aggregation = a),
+                    onSelected: (_) => setState(() {
+                      _aggregation = a;
+                      _aggChosen = true;
+                    }),
                   ),
               ],
             ),

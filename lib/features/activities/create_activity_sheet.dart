@@ -60,7 +60,7 @@ class _CreateActivitySheetState extends ConsumerState<CreateActivitySheet> {
             'Creating activities needs a connection. You can link it later.';
       }
     } on RemoteException catch (e) {
-      error = e.permanent || e.code == '22023'
+      error = e.code == '22023'
           ? 'An activity with that name already exists with a different unit.'
           : 'Could not create the activity. Try again.';
     }
