@@ -31,7 +31,7 @@ Only to run the app: to store your tracks and entries, sync them between your de
 ## Location
 
 - **When:** Daymark asks for your precise location only while the app is open, at the moment you record an entry, and only if you have allowed it. It never tracks you in the background.
-- **Coordinates:** your exact coordinates are sent to Stawi's geolocation service together with your Stawi profile id and a random ID created for this installation of the app (it identifies nothing else about your phone). They are visible only to you and are kept for 90 days.
+- **Coordinates:** your exact coordinates are sent to Stawi's geolocation service together with your Stawi profile id and a random ID created for this installation of the app (it identifies nothing else about your phone). They are visible only to you, and are kept while your account exists so your places timeline stays complete.
 - **Town and country:** the town and country are stored with the entry. They are used for your own places timeline and for anonymous rankings, and are never shown to other people.
 - **Optional:** location is not required. The app works fully without it, and you can turn it off at any time in **Profile**.
 
@@ -55,7 +55,7 @@ Your data is stored on your device in a local database, so the app works offline
 
 ## How long we keep it
 
-We keep your data while your account exists, except location coordinates, which are kept for 90 days. When you delete a track or an entry it is marked deleted, so the deletion reaches the people it was shared with, and it is no longer shown. Signing out removes your Daymark data from that device.
+We keep your data, including location coordinates, while your account exists, and delete it when you delete your account. When you delete a track or an entry it is marked deleted, so the deletion reaches the people it was shared with, and it is no longer shown. Signing out removes your Daymark data from that device.
 
 ## Deleting your account
 
