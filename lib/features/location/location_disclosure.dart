@@ -16,23 +16,24 @@ Future<void> maybeAskForLocation(
   WidgetRef ref, {
   LocationCapture? capture,
 }) async {
-  capture ??= ref.read(locationCaptureProvider);
+  final LocationCapture cap = capture ?? ref.read(locationCaptureProvider);
   try {
-    if (await capture.setting() != LocationSetting.undecided) return;
+    if (await cap.setting() != LocationSetting.undecided) return;
     if (!context.mounted) return;
     final choice = await showModalBottomSheet<_Choice>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (_) => const _DisclosureSheet(),
     );
     switch (choice) {
       case _Choice.allow:
-        final granted = await capture.requestPermission();
-        await capture.setSetting(
+        final granted = await cap.requestPermission();
+        await cap.setSetting(
           granted ? LocationSetting.on : LocationSetting.off,
         );
       case _Choice.notNow:
-        await capture.setSetting(LocationSetting.off);
+        await cap.setSetting(LocationSetting.off);
       case null:
         break;
     }
@@ -47,7 +48,7 @@ class _DisclosureSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
