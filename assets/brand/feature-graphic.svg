@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EC6838"/>
+      <stop offset="1" stop-color="#CF4720"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#g)"/>
+  <rect x="520" y="360" width="24" height="70" rx="7" fill="#F6F3EE" fill-opacity="0.100"/><rect x="560" y="335" width="24" height="95" rx="7" fill="#F6F3EE" fill-opacity="0.112"/><rect x="600" y="345" width="24" height="85" rx="7" fill="#F6F3EE" fill-opacity="0.124"/><rect x="640" y="310" width="24" height="120" rx="7" fill="#F6F3EE" fill-opacity="0.136"/><rect x="680" y="290" width="24" height="140" rx="7" fill="#F6F3EE" fill-opacity="0.148"/><rect x="720" y="300" width="24" height="130" rx="7" fill="#F6F3EE" fill-opacity="0.160"/><rect x="760" y="260" width="24" height="170" rx="7" fill="#F6F3EE" fill-opacity="0.172"/><rect x="800" y="235" width="24" height="195" rx="7" fill="#F6F3EE" fill-opacity="0.184"/><rect x="840" y="245" width="24" height="185" rx="7" fill="#F6F3EE" fill-opacity="0.196"/><rect x="880" y="200" width="24" height="230" rx="7" fill="#F6F3EE" fill-opacity="0.208"/><rect x="920" y="175" width="24" height="255" rx="7" fill="#F6F3EE" fill-opacity="0.220"/><rect x="960" y="140" width="24" height="290" rx="7" fill="#F6F3EE" fill-opacity="0.232"/>
+  <g transform="translate(64,96) scale(1.35)" fill="#F6F3EE">
+    <rect x="0" y="36" width="12" height="24" rx="3.5"/>
+    <rect x="19" y="25" width="12" height="35" rx="3.5"/>
+    <rect x="38" y="16" width="12" height="44" rx="3.5"/>
+    <path d="M44 -8 L56 9 L32 9 Z" stroke="#F6F3EE" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <text x="64" y="258" font-family="Noto Sans" font-weight="700" font-size="92" fill="#F6F3EE" letter-spacing="-2">Daymark</text>
+  <text x="68" y="318" font-family="Noto Sans" font-weight="500" font-size="32" fill="#F6F3EE" fill-opacity="0.92">Track anything. Share it.</text>
+  <text x="68" y="360" font-family="Noto Sans" font-weight="500" font-size="32" fill="#F6F3EE" fill-opacity="0.92">Follow what matters.</text>
+</svg>

@@ -240,4 +240,24 @@ void main() {
 
     await tearDownApp(tester);
   });
+
+  testWidgets('profile offers account deletion with the profile id', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Delete account'), 200);
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete your account?'), findsOneWidget);
+    expect(find.textContaining('john'), findsWidgets);
+    expect(
+      find.widgetWithText(FilledButton, 'Request deletion'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tearDownApp(tester);
+  });
 }

@@ -46,8 +46,12 @@ class HistoryChart extends StatelessWidget {
           final i = x.toInt();
           if (i < 0 || i >= series.length) return const SizedBox.shrink();
           final step = (series.length / 4).ceil();
-          if (i != series.length - 1 && i % step != 0)
+          final last = series.length - 1;
+          // Every step-th label plus the last, skipping a stepped label
+          // that would crowd the last one.
+          if (i != last && (i % step != 0 || last - i < step)) {
             return const SizedBox.shrink();
+          }
           return Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
