@@ -7,7 +7,13 @@
 // public.current_profile_id().
 //
 // Secrets (supabase secrets set ...):
-//   ANTINVESTOR_ISSUER       e.g. https://oauth2.stawi.org
+//   ANTINVESTOR_ISSUER       where discovery is served, e.g. https://oauth2.stawi.org.
+//                            Tokens must carry the issuer that discovery declares
+//                            (for stawi, https://stawi.org).
+//   ANTINVESTOR_CLIENT_IDS   required, comma separated: only access tokens issued to
+//                            these OAuth clients (client_id claim) are exchanged, so
+//                            another app holding a user's token cannot open their
+//                            Daymark data. ID tokens carry no client_id and fail.
 //   ANTINVESTOR_AUDIENCE     optional, comma separated accepted audiences
 //   DAYMARK_JWT_PRIVATE_JWK  preferred: private JWK (ES256/RS256, with kid)
 //                            imported into the project's JWT signing keys
@@ -39,19 +45,26 @@ export async function createHandler(env: (name: string) => string | undefined) {
     return value;
   };
   const issuer = required("ANTINVESTOR_ISSUER").replace(/\/$/, "");
+  const clientIds = new Set(
+    required("ANTINVESTOR_CLIENT_IDS").split(",").map((c) => c.trim()).filter(Boolean),
+  );
+  if (clientIds.size === 0) throw new Error("ANTINVESTOR_CLIENT_IDS is not set");
   const audiences = (env("ANTINVESTOR_AUDIENCE") ?? "")
     .split(",").map((a) => a.trim()).filter(Boolean);
   const ttlSeconds = Number(env("DAYMARK_TOKEN_TTL") ?? "900");
 
-  let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
-  const issuerKeys = async () => {
-    if (!jwks) {
+  let metadata: { jwks: ReturnType<typeof createRemoteJWKSet>; issuer: string } | undefined;
+  const issuerMetadata = async () => {
+    if (!metadata) {
       const res = await fetch(`${issuer}/.well-known/openid-configuration`);
       if (!res.ok) throw new Error(`discovery failed: ${res.status}`);
-      const { jwks_uri } = await res.json();
-      jwks = createRemoteJWKSet(new URL(jwks_uri));
+      const doc = await res.json();
+      if (typeof doc.issuer !== "string" || typeof doc.jwks_uri !== "string") {
+        throw new Error("discovery document lacks issuer or jwks_uri");
+      }
+      metadata = { jwks: createRemoteJWKSet(new URL(doc.jwks_uri)), issuer: doc.issuer.replace(/\/$/, "") };
     }
-    return jwks;
+    return metadata;
   };
 
   let signer: Signer;
@@ -76,12 +89,17 @@ export async function createHandler(env: (name: string) => string | undefined) {
 
     let claims: JWTPayload;
     try {
-      ({ payload: claims } = await jwtVerify(token, await issuerKeys(), {
-        issuer: [issuer, `${issuer}/`],
+      const meta = await issuerMetadata();
+      ({ payload: claims } = await jwtVerify(token, meta.jwks, {
+        issuer: [meta.issuer, `${meta.issuer}/`],
         audience: audiences.length ? audiences : undefined,
       }));
     } catch (err) {
       return json({ error: "invalid_token", detail: String(err) }, 401);
+    }
+
+    if (typeof claims.client_id !== "string" || !clientIds.has(claims.client_id)) {
+      return json({ error: "wrong_client", detail: "token was not issued to Daymark" }, 401);
     }
 
     const cnf = claims.cnf as { jkt?: string } | undefined;

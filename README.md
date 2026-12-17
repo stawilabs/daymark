@@ -81,7 +81,8 @@ supabase/
 ```sh
 supabase link --project-ref <ref>
 supabase db push
-supabase secrets set ANTINVESTOR_ISSUER=https://oauth2.stawi.org
+supabase secrets set ANTINVESTOR_ISSUER=https://oauth2.stawi.org   # discovery host; tokens carry iss=https://stawi.org
+supabase secrets set ANTINVESTOR_CLIENT_IDS=<daymark client id>      # only Daymark's tokens are exchanged
 # Sign Daymark tokens with one of:
 supabase secrets set DAYMARK_JWT_PRIVATE_JWK='<private JWK with kid>'  # import its public half under
                                                                         # Project Settings → JWT signing keys

@@ -71,6 +71,10 @@ create table public.track_members (
   user_id text not null references public.profiles (id),
   role text not null check (role in ('owner', 'contributor', 'follower')),
   notification_enabled boolean not null default true,
+  -- owner: the owner or created with the track; invitation: redeemed a
+  -- share link; follow: followed while the track was public. Public
+  -- followers are dropped when the track stops being public.
+  joined_via text not null default 'owner' check (joined_via in ('owner', 'invitation', 'follow')),
   created_at timestamptz not null default now(),
   deleted_at timestamptz,
   server_updated_at timestamptz not null default clock_timestamp(),
@@ -225,8 +229,8 @@ create policy members_read on public.track_members for select to authenticated
 create policy members_insert on public.track_members for insert to authenticated
   with check (
     role <> 'owner' and (
-      public.is_track_owner(track_id, public.current_profile_id())
-      or (user_id = public.current_profile_id() and role = 'follower'
+      (public.is_track_owner(track_id, public.current_profile_id()) and joined_via = 'owner')
+      or (user_id = public.current_profile_id() and role = 'follower' and joined_via = 'follow'
           and exists (select 1 from public.tracks t
                       where t.id = track_id and t.visibility = 'public' and t.deleted_at is null))
     )
@@ -236,23 +240,54 @@ create policy members_update on public.track_members for update to authenticated
          or public.is_track_owner(track_id, public.current_profile_id()));
 
 -- Members may only toggle notifications or leave (tombstone). Owners may
--- also change a non-owner's role. Nobody may alter the owner's membership.
+-- also change a non-owner's role and restore removed members. Nobody may
+-- alter the owner's membership. follow_track and redeem_invitation mark
+-- their transaction (daymark.joining) so the guard can allow the narrow
+-- changes they make on the caller's behalf; clients cannot set it.
 create or replace function public.track_members_update_guard() returns trigger
 language plpgsql as $$
 declare
   me text := public.current_profile_id();
+  joining text := coalesce(current_setting('daymark.joining', true), '');
+  is_owner boolean;
+  restoring boolean := old.deleted_at is not null and new.deleted_at is null;
 begin
   if me is null then
     return new; -- service role / migrations
   end if;
+  is_owner := public.is_track_owner(old.track_id, me);
   if new.track_id <> old.track_id or new.user_id <> old.user_id then
     raise exception 'membership track and user are immutable' using errcode = '42501';
   end if;
   if old.role = 'owner' and (new.role <> 'owner' or new.deleted_at is not null) then
     raise exception 'owner membership cannot change' using errcode = '42501';
   end if;
-  if new.role <> old.role and (new.role = 'owner' or not public.is_track_owner(old.track_id, me)) then
+  if new.role = 'owner' and old.role <> 'owner' then
     raise exception 'only the track owner can change roles' using errcode = '42501';
+  end if;
+  if joining = 'invitation' and old.user_id = me then
+    -- redeem_invitation: may restore, promote follower to contributor, and
+    -- record the invitation; it never demotes.
+    if new.role <> old.role and not (old.role = 'follower' and new.role = 'contributor') then
+      raise exception 'an invitation cannot demote a member' using errcode = '42501';
+    end if;
+  elsif joining = 'follow' and old.user_id = me then
+    -- follow_track: only restores the caller as a public follower.
+    if not (restoring and new.role = 'follower' and new.joined_via = 'follow'
+            and exists (select 1 from public.tracks t where t.id = old.track_id
+                        and t.visibility = 'public' and t.deleted_at is null)) then
+      raise exception 'only public tracks can be followed' using errcode = '42501';
+    end if;
+  else
+    if new.role <> old.role and not is_owner then
+      raise exception 'only the track owner can change roles' using errcode = '42501';
+    end if;
+    if restoring and not is_owner then
+      raise exception 'only the track owner can restore a membership' using errcode = '42501';
+    end if;
+    if new.joined_via <> old.joined_via then
+      raise exception 'joined_via is set by the server' using errcode = '42501';
+    end if;
   end if;
   if new.notification_enabled <> old.notification_enabled and old.user_id <> me then
     raise exception 'only the member can change notifications' using errcode = '42501';
@@ -343,10 +378,15 @@ language plpgsql security invoker set search_path = public as $$
 declare
   result track_members;
 begin
-  insert into track_members as m (track_id, user_id, role)
-  values (p_track, current_profile_id(), 'follower')
-  on conflict (track_id, user_id) do update set deleted_at = null
+  -- The insert path is checked by members_insert; the restore path by the
+  -- guard trigger, which this marker narrows to public follows.
+  perform set_config('daymark.joining', 'follow', true);
+  insert into track_members as m (track_id, user_id, role, joined_via)
+  values (p_track, current_profile_id(), 'follower', 'follow')
+  on conflict (track_id, user_id) do update
+    set deleted_at = null, role = 'follower', joined_via = 'follow'
   where m.deleted_at is not null;
+  perform set_config('daymark.joining', '', true);
   select * into result from track_members
   where track_id = p_track and user_id = current_profile_id();
   return result;
@@ -379,12 +419,15 @@ begin
     return result;
   end if;
 
-  insert into track_members as m (track_id, user_id, role)
-  values (trk.id, me, inv.role)
+  perform set_config('daymark.joining', 'invitation', true);
+  insert into track_members as m (track_id, user_id, role, joined_via)
+  values (trk.id, me, inv.role, 'invitation')
   on conflict (track_id, user_id) do update
     set deleted_at = null,
+        joined_via = 'invitation',
         -- an invitation can promote a follower to contributor, never demote
         role = case when m.role = 'follower' then excluded.role else m.role end;
+  perform set_config('daymark.joining', '', true);
 
   select * into result from track_members where track_id = trk.id and user_id = me;
   return result;
@@ -502,3 +545,19 @@ begin
     alter publication supabase_realtime add table public.entries, public.tracks, public.track_members;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- When a track stops being public, people who only followed it because it
+-- was public lose access. Members the owner added or invited keep it.
+
+create or replace function public.drop_public_followers() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.visibility = 'public' and new.visibility <> 'public' then
+    update track_members set deleted_at = now()
+    where track_id = new.id and joined_via = 'follow' and deleted_at is null;
+  end if;
+  return null;
+end $$;
+create trigger tracks_drop_public_followers after update of visibility on public.tracks
+  for each row execute function public.drop_public_followers();

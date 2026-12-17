@@ -196,5 +196,95 @@ update track_members set deleted_at = now() where user_id = 'peter';
 select pg_temp.check((pull_changes(current_setting('test.before')::timestamptz))->'revoked'
   ? '11111111-1111-1111-1111-111111111111', 'unfollow is reported as revoked');
 
+-- ---------------------------------------------------------------------------
+-- Membership restores and visibility changes
+
+-- A public track Peter follows, and Mary joins by invitation
+select pg_temp.act_as('john');
+select push_track(jsonb_build_object('id', '44444444-4444-4444-4444-444444444444', 'name', 'Steps',
+  'value_type', 'number', 'unit', 'steps', 'frequency', 'daily', 'visibility', 'public',
+  'aggregation', 'sum', 'version', 1, 'created_at', now(), 'updated_at', now()));
+insert into track_invitations (id, track_id, invited_by, invite_code, role)
+values ('dddddddd-0000-0000-0000-000000000002', '44444444-4444-4444-4444-444444444444', 'john', 'JOINSTEPS001', 'contributor');
+
+select pg_temp.act_as('peter');
+select follow_track('44444444-4444-4444-4444-444444444444');
+select pg_temp.act_as('mary');
+select follow_track('44444444-4444-4444-4444-444444444444');
+select redeem_invitation('JOINSTEPS001');
+select pg_temp.check((select role from track_members where track_id = '44444444-4444-4444-4444-444444444444'
+  and user_id = 'mary') = 'contributor', 'an invitation promotes a follower to contributor');
+
+-- Owner turns the public track shared: public followers lose access, invited members keep it
+select pg_temp.act_as('peter');
+select set_config('test.before', clock_timestamp()::text, false);
+select pg_temp.act_as('john');
+select push_track(jsonb_build_object('id', '44444444-4444-4444-4444-444444444444', 'name', 'Steps',
+  'value_type', 'number', 'unit', 'steps', 'frequency', 'daily', 'visibility', 'shared',
+  'aggregation', 'sum', 'version', 2, 'created_at', now(), 'updated_at', now()));
+select pg_temp.act_as('peter');
+select pg_temp.check((select count(*) from tracks where id = '44444444-4444-4444-4444-444444444444') = 0,
+  'public followers lose access when a track becomes shared');
+select pg_temp.check((pull_changes(current_setting('test.before')::timestamptz))->'revoked'
+  ? '44444444-4444-4444-4444-444444444444', 'pull reports the track as revoked to public followers');
+select pg_temp.act_as('mary');
+select pg_temp.check((select count(*) from tracks where id = '44444444-4444-4444-4444-444444444444') = 1,
+  'invited members keep access when a track becomes shared');
+
+-- A dropped public follower cannot restore themselves
+select pg_temp.act_as('peter');
+do $$ begin
+  begin
+    perform follow_track('44444444-4444-4444-4444-444444444444');
+    raise exception 'FAILED: re-followed a shared track';
+  exception when insufficient_privilege then raise notice 'ok: cannot re-follow a track that is no longer public';
+  end;
+end $$;
+do $$ begin
+  begin
+    update track_members set deleted_at = null
+    where track_id = '44444444-4444-4444-4444-444444444444' and user_id = 'peter';
+    if exists (select 1 from track_members where track_id = '44444444-4444-4444-4444-444444444444'
+               and user_id = 'peter' and deleted_at is null) then
+      raise exception 'FAILED: dropped follower restored their membership';
+    end if;
+    raise notice 'ok: dropped follower cannot restore their membership (row not visible)';
+  exception when insufficient_privilege then raise notice 'ok: dropped follower cannot restore their membership';
+  end;
+end $$;
+
+-- The owner removes Mary; she cannot put herself back
+select pg_temp.act_as('john');
+update track_members set deleted_at = now()
+where track_id = '44444444-4444-4444-4444-444444444444' and user_id = 'mary';
+select pg_temp.act_as('mary');
+do $$ begin
+  begin
+    update track_members set deleted_at = null
+    where track_id = '44444444-4444-4444-4444-444444444444' and user_id = 'mary';
+    raise exception 'FAILED: removed member restored herself';
+  exception when insufficient_privilege then raise notice 'ok: removed member cannot restore herself';
+  end;
+end $$;
+do $$ begin
+  begin
+    perform follow_track('44444444-4444-4444-4444-444444444444');
+    raise exception 'FAILED: removed member rejoined a shared track with follow_track';
+  exception when insufficient_privilege then raise notice 'ok: removed member cannot rejoin with follow_track';
+  end;
+end $$;
+select pg_temp.check((select count(*) from tracks where id = '44444444-4444-4444-4444-444444444444') = 0,
+  'removed member has no access');
+
+-- Leaving and re-following a public track still works, as a follower
+select pg_temp.act_as('mary');
+select follow_track('11111111-1111-1111-1111-111111111111');
+update track_members set deleted_at = now()
+where track_id = '11111111-1111-1111-1111-111111111111' and user_id = 'mary';
+select follow_track('11111111-1111-1111-1111-111111111111');
+select pg_temp.check((select deleted_at is null and role = 'follower' from track_members
+  where track_id = '11111111-1111-1111-1111-111111111111' and user_id = 'mary'),
+  'a public track can be re-followed after leaving');
+
 reset role;
 select 'ALL TESTS PASSED' as result;

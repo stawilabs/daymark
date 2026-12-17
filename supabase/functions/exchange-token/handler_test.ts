@@ -5,7 +5,11 @@ import { createHandler } from "./handler.ts";
 const SECRET = "test-secret-at-least-32-characters-long!!";
 const FN_URL = "https://project.supabase.co/functions/v1/exchange-token";
 
-// A fake Antinvestor issuer serving discovery and JWKS.
+// A fake Antinvestor issuer serving discovery and JWKS. Like the real one
+// (discovery at oauth2.stawi.org, iss = https://stawi.org), the issuer it
+// declares differs from the host that serves its metadata.
+const DECLARED_ISSUER = "https://issuer.example";
+const CLIENT_ID = "daymark-client";
 const issuerKeys = await generateKeyPair("RS256", { extractable: true });
 const issuerJwk = { ...(await exportJWK(issuerKeys.publicKey)), kid: "issuer-1", alg: "RS256" };
 let ISSUER = "";
@@ -14,19 +18,23 @@ const server: Deno.HttpServer<Deno.NetAddr> = Deno.serve(
   (req: Request): Response => {
     const url = new URL(req.url);
     if (url.pathname === "/.well-known/openid-configuration") {
-      return Response.json({ issuer: ISSUER, jwks_uri: `${ISSUER}/jwks.json` });
+      return Response.json({ issuer: DECLARED_ISSUER, jwks_uri: `${ISSUER}/jwks.json` });
     }
     return Response.json({ keys: [issuerJwk] });
   },
 );
 ISSUER = `http://localhost:${server.addr.port}`;
 
-const handler = await createHandler((name) =>
-  ({ ANTINVESTOR_ISSUER: ISSUER, DAYMARK_JWT_SECRET: SECRET } as Record<string, string>)[name]
-);
+const ENV: Record<string, string> = {
+  ANTINVESTOR_ISSUER: "",
+  ANTINVESTOR_CLIENT_IDS: `other-app-we-trust, ${CLIENT_ID}`,
+  DAYMARK_JWT_SECRET: SECRET,
+};
+ENV.ANTINVESTOR_ISSUER = ISSUER;
+const handler = await createHandler((name) => ENV[name]);
 
-function issue(claims: Record<string, unknown>, key = issuerKeys.privateKey, iss = ISSUER) {
-  return new SignJWT(claims)
+function issue(claims: Record<string, unknown>, key = issuerKeys.privateKey, iss = DECLARED_ISSUER) {
+  return new SignJWT({ client_id: CLIENT_ID, ...claims })
     .setProtectedHeader({ alg: "RS256", kid: "issuer-1" })
     .setIssuer(iss)
     .setSubject("d1profile0001")
@@ -64,6 +72,35 @@ Deno.test("bearer token is exchanged for a Supabase token keyed on profile_id", 
   assertEquals(payload.sub, "d1profile0001");
   assertEquals(payload.role, "authenticated");
   assert((payload.exp ?? 0) - Math.floor(Date.now() / 1000) <= 900);
+});
+
+Deno.test("token issued to another OAuth client is rejected", async () => {
+  const token = await issue({ client_id: "some-other-app" });
+  const res = await call({ authorization: `Bearer ${token}` });
+  assertEquals(res.status, 401);
+  assertEquals((await res.json()).error, "wrong_client");
+});
+
+Deno.test("token without a client_id (an ID token) is rejected", async () => {
+  const token = await issue({ client_id: undefined, aud: CLIENT_ID });
+  const res = await call({ authorization: `Bearer ${token}` });
+  assertEquals(res.status, 401);
+  assertEquals((await res.json()).error, "wrong_client");
+});
+
+Deno.test("startup fails without accepted client ids", async () => {
+  let failed = false;
+  try {
+    await createHandler((name) => ({ ...ENV, ANTINVESTOR_CLIENT_IDS: " , " })[name]);
+  } catch {
+    failed = true;
+  }
+  assert(failed, "createHandler must refuse to start without ANTINVESTOR_CLIENT_IDS");
+});
+
+Deno.test("token claiming the metadata host as issuer is rejected", async () => {
+  const token = await issue({}, issuerKeys.privateKey, ISSUER);
+  assertEquals((await call({ authorization: `Bearer ${token}` })).status, 401);
 });
 
 Deno.test("token from another issuer is rejected", async () => {
