@@ -5,36 +5,45 @@ import '../../domain/values.dart';
 
 /// Derived figures for one track, computed from its local entries.
 class TrackSummary {
-  TrackSummary(this.track, List<Entry> entries, {DateTime? now})
-    : now = now ?? DateTime.now(),
-      observations = [
-        for (final e in entries)
-          Observation(
-            value: e.value,
-            recordedAt: e.recordedAt,
-            recordedBy: e.recordedBy,
-          ),
-      ],
-      latest = entries.isEmpty
-          ? null
-          : entries.reduce(
-              (a, b) => b.recordedAt.isAfter(a.recordedAt) ? b : a,
-            );
+  TrackSummary(
+    this.track,
+    List<Entry> entries, {
+    DateTime? now,
+    Aggregation? viewAs,
+  }) : now = now ?? DateTime.now(),
+       aggregation = viewAs ?? track.aggregation,
+       observations = [
+         for (final e in entries)
+           Observation(
+             value: e.value,
+             recordedAt: e.recordedAt,
+             recordedBy: e.recordedBy,
+           ),
+       ],
+       latest = entries.isEmpty
+           ? null
+           : entries.reduce(
+               (a, b) => b.recordedAt.isAfter(a.recordedAt) ? b : a,
+             );
 
   final Track track;
   final DateTime now;
+
+  /// What the figures are aggregated by: the "view as" choice, else the
+  /// track's own.
+  final Aggregation aggregation;
   final List<Observation> observations;
   final Entry? latest;
 
   double? get current =>
-      Stats.current(observations, track.frequency, track.aggregation, now: now);
+      Stats.current(observations, track.frequency, aggregation, now: now);
 
   String get currentText => current == null
       ? '—'
-      : Values.formatAggregate(current!, track.valueType, track.aggregation);
+      : Values.formatAggregate(current!, track.valueType, aggregation);
 
   String get unitText =>
-      Values.unitFor(track.unit, track.valueType, track.aggregation);
+      Values.unitFor(track.unit, track.valueType, aggregation);
 
   /// "Total this week", "Latest today", …
   String get periodCaption {
@@ -43,7 +52,7 @@ class TrackSummary {
       Frequency.weekly => 'this week',
       Frequency.monthly => 'this month',
     };
-    return '${track.aggregation.label} $period';
+    return '${aggregation.label} $period';
   }
 
   /// "Repetitions · Daily"
@@ -66,7 +75,7 @@ class TrackSummary {
   List<PeriodValue> series([int? periods]) => Stats.series(
     observations,
     track.frequency,
-    track.aggregation,
+    aggregation,
     now: now,
     periods: periods ?? chartPeriods,
   );
@@ -103,12 +112,8 @@ class TrackSummary {
         : null;
   }
 
-  List<MapEntry<String, double>> get contributions => Stats.contributions(
-    observations,
-    track.frequency,
-    track.aggregation,
-    now: now,
-  );
+  List<MapEntry<String, double>> get contributions =>
+      Stats.contributions(observations, track.frequency, aggregation, now: now);
 
   static String _capitalise(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

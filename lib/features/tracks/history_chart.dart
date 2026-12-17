@@ -16,8 +16,8 @@ class HistoryChart extends StatelessWidget {
   final double height;
 
   bool get _additive =>
-      summary.track.aggregation == Aggregation.sum ||
-      summary.track.aggregation == Aggregation.count;
+      summary.aggregation == Aggregation.sum ||
+      summary.aggregation == Aggregation.count;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +35,7 @@ class HistoryChart extends StatelessWidget {
     final track = summary.track;
 
     String fmt(double v) =>
-        Values.formatAggregate(v, track.valueType, track.aggregation);
+        Values.formatAggregate(v, track.valueType, summary.aggregation);
 
     final bottom = AxisTitles(
       sideTitles: SideTitles(

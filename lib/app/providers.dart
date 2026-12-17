@@ -117,6 +117,11 @@ final repositoryProvider = Provider<TrackRepository>((ref) {
   return repo;
 });
 
+/// The activity a track is linked to, if it is known on this device.
+final activityForProvider = FutureProvider.family<Activity?, String?>(
+  (ref, id) => ref.watch(repositoryProvider).activityFor(id),
+);
+
 final locationCaptureProvider = Provider<LocationCapture>(
   (ref) => LocationCapture(
     db: ref.watch(databaseProvider),

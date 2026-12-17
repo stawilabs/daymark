@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/track_repository.dart';
+import '../../domain/activity_x.dart';
 import '../../domain/track_types.dart';
 import '../../domain/values.dart';
 import '../../shared/widgets.dart';
+import '../rankings/ranking_card.dart';
 import 'entry_sheet.dart';
 import 'history_chart.dart';
 import 'share_sheet.dart';
@@ -42,15 +44,23 @@ class TrackDetailScreen extends ConsumerWidget {
   }
 }
 
-class _TrackDetail extends ConsumerWidget {
+class _TrackDetail extends ConsumerStatefulWidget {
   const _TrackDetail({required this.view});
 
   final TrackView view;
 
+  @override
+  ConsumerState<_TrackDetail> createState() => _TrackDetailState();
+}
+
+class _TrackDetailState extends ConsumerState<_TrackDetail> {
+  Aggregation? _viewAs;
+
+  TrackView get view => widget.view;
   Track get track => view.track;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final c = theme.colorScheme;
     final entries =
@@ -59,7 +69,10 @@ class _TrackDetail extends ConsumerWidget {
     final members =
         ref.watch(trackMembersProvider(track.id)).value ?? const <Member>[];
     final me = ref.watch(meProvider);
-    final summary = TrackSummary(track, entries);
+    final activity = ref.watch(activityForProvider(track.activityId)).value;
+    final options = allowedAggregations(track.valueType, activity);
+    final viewAs = options.contains(_viewAs) ? _viewAs! : track.aggregation;
+    final summary = TrackSummary(track, entries, viewAs: viewAs);
     final contributions = summary.contributions;
     final followers = members.where((m) => m.role != MemberRole.owner).length;
     final isGroup =
@@ -193,11 +206,42 @@ class _TrackDetail extends ConsumerWidget {
                       ),
                   ],
                 ),
+                if (options.length > 1) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'VIEW AS',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: c.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<Aggregation>(
+                      showSelectedIcon: false,
+                      segments: [
+                        for (final a in options)
+                          ButtonSegment(value: a, label: Text(a.label)),
+                      ],
+                      selected: {viewAs},
+                      onSelectionChanged: (s) =>
+                          setState(() => _viewAs = s.first),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 HistoryChart(summary: summary),
               ],
             ),
           ),
+          if (activity != null && track.inRankings)
+            SliverToBoxAdapter(
+              child: RankingCard(
+                track: track,
+                activity: activity,
+                aggregation: viewAs,
+              ),
+            ),
           if (isGroup && contributions.isNotEmpty) ...[
             const SliverToBoxAdapter(child: SectionLabel('Group this period')),
             SliverList.builder(
@@ -209,11 +253,7 @@ class _TrackDetail extends ConsumerWidget {
                   leading: PersonAvatar(person: person),
                   title: Text(part.key == me ? 'You' : personName(person)),
                   trailing: Text(
-                    Values.formatAggregate(
-                      part.value,
-                      track.valueType,
-                      track.aggregation,
-                    ),
+                    Values.formatAggregate(part.value, track.valueType, viewAs),
                     style: theme.textTheme.titleMedium,
                   ),
                 );
