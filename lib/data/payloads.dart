@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/track_types.dart';
+import '../location/place.dart';
 import 'database.dart';
 
 /// Wire format shared with the Supabase RPCs (snake_case, UTC ISO-8601).
@@ -18,6 +19,8 @@ abstract final class Payloads {
     'frequency': t.frequency.code,
     'visibility': t.visibility.code,
     'aggregation': t.aggregation.code,
+    'activity_id': t.activityId,
+    'in_rankings': t.inRankings,
     'version': t.version,
     'created_at': _ts(t.createdAt),
     'updated_at': _ts(t.updatedAt),
@@ -63,6 +66,8 @@ abstract final class Payloads {
         frequency: Frequency.fromCode(j['frequency'] as String),
         visibility: TrackVisibility.fromCode(j['visibility'] as String),
         aggregation: Aggregation.fromCode(j['aggregation'] as String),
+        activityId: Value(j['activity_id'] as String?),
+        inRankings: Value(j['in_rankings'] as bool? ?? true),
         version: Value(j['version'] as int),
         createdAt: _parse(j['created_at'])!,
         updatedAt: _parse(j['updated_at'])!,
@@ -83,6 +88,38 @@ abstract final class Payloads {
         updatedAt: _parse(j['updated_at'])!,
         deletedAt: Value(_parse(j['deleted_at'])),
         dirty: const Value(false),
+      );
+
+  static Map<String, Object?> entryPlace(
+    String entryId,
+    Place p,
+    DateTime capturedAt,
+  ) => {
+    'entry_id': entryId,
+    'country_code': p.countryCode,
+    'town': p.town,
+    'captured_at': _ts(capturedAt),
+  };
+
+  static ActivitiesCompanion activityFromServer(Map<String, dynamic> j) =>
+      ActivitiesCompanion.insert(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        nameKey: j['name_key'] as String,
+        valueType: j['value_type'] as String,
+        unit: Value((j['unit'] as String?) ?? ''),
+        aggregations: (j['aggregations'] as List).cast<String>().join(','),
+        better: Value((j['better'] as String?) ?? 'higher'),
+        status: Value((j['status'] as String?) ?? 'community'),
+        mergedInto: Value(j['merged_into'] as String?),
+        createdAt: _parse(j['created_at'])!,
+      );
+
+  /// The place columns of an entry, from a server `entry_places` row.
+  static EntriesCompanion placeFromServer(Map<String, dynamic> j) =>
+      EntriesCompanion(
+        placeTown: Value(j['town'] as String?),
+        placeCountry: Value(j['country_code'] as String?),
       );
 
   static MembersCompanion memberFromServer(Map<String, dynamic> j) =>

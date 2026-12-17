@@ -8,6 +8,7 @@ class RemoteException implements Exception {
     this.message, {
     this.permanent = false,
     this.offline = false,
+    this.code,
   });
 
   final String message;
@@ -15,6 +16,9 @@ class RemoteException implements Exception {
 
   /// The device could not reach the server at all.
   final bool offline;
+
+  /// The Postgres error code, when the server gave one.
+  final String? code;
 
   @override
   String toString() => 'RemoteException($message)';
@@ -29,6 +33,8 @@ class PullResult {
     required this.entries,
     required this.profiles,
     required this.revoked,
+    this.activities = const [],
+    this.entryPlaces = const [],
   });
 
   factory PullResult.fromJson(Map<String, dynamic> j) {
@@ -40,6 +46,8 @@ class PullResult {
       members: rows('members'),
       entries: rows('entries'),
       profiles: rows('profiles'),
+      activities: rows('activities'),
+      entryPlaces: rows('entry_places'),
       revoked: ((j['revoked'] as List?) ?? const []).cast<String>(),
     );
   }
@@ -50,6 +58,8 @@ class PullResult {
   final List<Map<String, dynamic>> entries;
   final List<Map<String, dynamic>> profiles;
   final List<String> revoked;
+  final List<Map<String, dynamic>> activities;
+  final List<Map<String, dynamic>> entryPlaces;
 }
 
 /// A public track found through discovery.
@@ -118,6 +128,20 @@ abstract class RemoteApi {
 
   /// Applies the snapshot if newer and returns the server's current row.
   Future<Map<String, dynamic>> pushEntry(Map<String, Object?> entry);
+
+  /// Creates a community activity (or returns the existing one by name).
+  Future<Map<String, dynamic>> createActivity(Map<String, Object?> a);
+
+  /// Stores where an entry was recorded. Transient while the entry has not
+  /// reached the server yet.
+  Future<void> pushEntryPlace(Map<String, Object?> p);
+
+  Future<Map<String, dynamic>> activityRanking({
+    required String activityId,
+    required String period,
+    required DateTime anchor,
+    required Aggregation aggregation,
+  });
 
   Future<void> follow(String trackId);
   Future<void> leave(String trackId, String userId);

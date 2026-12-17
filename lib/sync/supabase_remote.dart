@@ -5,6 +5,7 @@ import 'package:antinvestor_auth_runtime/antinvestor_auth_runtime.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase/supabase.dart';
 
+import '../domain/track_types.dart';
 import 'remote_api.dart';
 
 /// [RemoteApi] over Supabase PostgREST RPCs and Realtime.
@@ -19,9 +20,9 @@ class SupabaseRemote implements RemoteApi {
   /// Postgres errors that will fail identically on every retry.
   static const _permanentCodes = {
     '42501', // insufficient_privilege / RLS
-    'P0002', // no_data_found (bad invite code)
     '23505', // unique_violation
     '23514', // check_violation
+    '22023', // invalid_parameter_value
     '22P02', // invalid_text_representation
     '22007', // invalid_datetime_format
   };
@@ -37,10 +38,12 @@ class SupabaseRemote implements RemoteApi {
         onUnauthorized?.call();
         throw RemoteException(e.message);
       }
-      // 23503 (missing parent) is retried: the parent may still be on its way.
+      // 23503 (missing parent) and P0002 (entry not on the server yet) are
+      // retried: the parent may still be on its way.
       throw RemoteException(
         e.message,
         permanent: _permanentCodes.contains(e.code),
+        code: e.code,
       );
     } on AuthError catch (e) {
       final offline = {
@@ -80,6 +83,33 @@ class SupabaseRemote implements RemoteApi {
   @override
   Future<Map<String, dynamic>> pushEntry(Map<String, Object?> entry) =>
       _rpcRow('push_entry', {'p': entry});
+
+  @override
+  Future<Map<String, dynamic>> createActivity(Map<String, Object?> a) =>
+      _rpcRow('create_activity', {
+        'p_name': a['name'],
+        'p_value_type': a['value_type'],
+        'p_unit': a['unit'],
+        'p_aggregations': a['aggregations'],
+        'p_better': a['better'],
+      });
+
+  @override
+  Future<void> pushEntryPlace(Map<String, Object?> p) =>
+      _guard(() => client.rpc<dynamic>('push_entry_place', params: {'p': p}));
+
+  @override
+  Future<Map<String, dynamic>> activityRanking({
+    required String activityId,
+    required String period,
+    required DateTime anchor,
+    required Aggregation aggregation,
+  }) => _rpcRow('activity_ranking', {
+    'p_activity': activityId,
+    'p_period': period,
+    'p_anchor': anchor.toIso8601String().substring(0, 10),
+    'p_aggregation': aggregation.code,
+  });
 
   @override
   Future<void> follow(String trackId) => _guard(
@@ -130,8 +160,16 @@ class SupabaseRemote implements RemoteApi {
 
   @override
   Future<String> redeemInvitation(String code) async {
-    final row = await _rpcRow('redeem_invitation', {'p_code': code});
-    return row['track_id'] as String;
+    try {
+      final row = await _rpcRow('redeem_invitation', {'p_code': code});
+      return row['track_id'] as String;
+    } on RemoteException catch (e) {
+      // P0002 is transient for the outbox, but a bad code never becomes valid.
+      if (e.code == 'P0002') {
+        throw RemoteException(e.message, permanent: true);
+      }
+      rethrow;
+    }
   }
 
   @override

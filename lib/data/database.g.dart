@@ -412,6 +412,32 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<Aggregation>($TracksTable.$converteraggregation);
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _inRankingsMeta = const VerificationMeta(
+    'inRankings',
+  );
+  @override
+  late final GeneratedColumn<bool> inRankings = GeneratedColumn<bool>(
+    'in_rankings',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("in_rankings" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _versionMeta = const VerificationMeta(
     'version',
   );
@@ -481,6 +507,8 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
     frequency,
     visibility,
     aggregation,
+    activityId,
+    inRankings,
     version,
     createdAt,
     updatedAt,
@@ -533,6 +561,18 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
       context.handle(
         _unitMeta,
         unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    }
+    if (data.containsKey('in_rankings')) {
+      context.handle(
+        _inRankingsMeta,
+        inRankings.isAcceptableOrUnknown(data['in_rankings']!, _inRankingsMeta),
       );
     }
     if (data.containsKey('version')) {
@@ -622,6 +662,14 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
           data['${effectivePrefix}aggregation'],
         )!,
       ),
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      ),
+      inRankings: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}in_rankings'],
+      )!,
       version: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}version'],
@@ -673,6 +721,12 @@ class Track extends DataClass implements Insertable<Track> {
   final TrackVisibility visibility;
   final Aggregation aggregation;
 
+  /// The shared activity this track counts towards, if any.
+  final String? activityId;
+
+  /// Whether the track takes part in rankings.
+  final bool inRankings;
+
   /// Bumped on every local edit; the server keeps the highest version.
   final int version;
   final DateTime createdAt;
@@ -691,6 +745,8 @@ class Track extends DataClass implements Insertable<Track> {
     required this.frequency,
     required this.visibility,
     required this.aggregation,
+    this.activityId,
+    required this.inRankings,
     required this.version,
     required this.createdAt,
     required this.updatedAt,
@@ -725,6 +781,10 @@ class Track extends DataClass implements Insertable<Track> {
         $TracksTable.$converteraggregation.toSql(aggregation),
       );
     }
+    if (!nullToAbsent || activityId != null) {
+      map['activity_id'] = Variable<String>(activityId);
+    }
+    map['in_rankings'] = Variable<bool>(inRankings);
     map['version'] = Variable<int>(version);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -746,6 +806,10 @@ class Track extends DataClass implements Insertable<Track> {
       frequency: Value(frequency),
       visibility: Value(visibility),
       aggregation: Value(aggregation),
+      activityId: activityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activityId),
+      inRankings: Value(inRankings),
       version: Value(version),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -779,6 +843,8 @@ class Track extends DataClass implements Insertable<Track> {
       aggregation: $TracksTable.$converteraggregation.fromJson(
         serializer.fromJson<String>(json['aggregation']),
       ),
+      activityId: serializer.fromJson<String?>(json['activityId']),
+      inRankings: serializer.fromJson<bool>(json['inRankings']),
       version: serializer.fromJson<int>(json['version']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -807,6 +873,8 @@ class Track extends DataClass implements Insertable<Track> {
       'aggregation': serializer.toJson<String>(
         $TracksTable.$converteraggregation.toJson(aggregation),
       ),
+      'activityId': serializer.toJson<String?>(activityId),
+      'inRankings': serializer.toJson<bool>(inRankings),
       'version': serializer.toJson<int>(version),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -825,6 +893,8 @@ class Track extends DataClass implements Insertable<Track> {
     Frequency? frequency,
     TrackVisibility? visibility,
     Aggregation? aggregation,
+    Value<String?> activityId = const Value.absent(),
+    bool? inRankings,
     int? version,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -840,6 +910,8 @@ class Track extends DataClass implements Insertable<Track> {
     frequency: frequency ?? this.frequency,
     visibility: visibility ?? this.visibility,
     aggregation: aggregation ?? this.aggregation,
+    activityId: activityId.present ? activityId.value : this.activityId,
+    inRankings: inRankings ?? this.inRankings,
     version: version ?? this.version,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -863,6 +935,12 @@ class Track extends DataClass implements Insertable<Track> {
       aggregation: data.aggregation.present
           ? data.aggregation.value
           : this.aggregation,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+      inRankings: data.inRankings.present
+          ? data.inRankings.value
+          : this.inRankings,
       version: data.version.present ? data.version.value : this.version,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -883,6 +961,8 @@ class Track extends DataClass implements Insertable<Track> {
           ..write('frequency: $frequency, ')
           ..write('visibility: $visibility, ')
           ..write('aggregation: $aggregation, ')
+          ..write('activityId: $activityId, ')
+          ..write('inRankings: $inRankings, ')
           ..write('version: $version, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -903,6 +983,8 @@ class Track extends DataClass implements Insertable<Track> {
     frequency,
     visibility,
     aggregation,
+    activityId,
+    inRankings,
     version,
     createdAt,
     updatedAt,
@@ -922,6 +1004,8 @@ class Track extends DataClass implements Insertable<Track> {
           other.frequency == this.frequency &&
           other.visibility == this.visibility &&
           other.aggregation == this.aggregation &&
+          other.activityId == this.activityId &&
+          other.inRankings == this.inRankings &&
           other.version == this.version &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -939,6 +1023,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
   final Value<Frequency> frequency;
   final Value<TrackVisibility> visibility;
   final Value<Aggregation> aggregation;
+  final Value<String?> activityId;
+  final Value<bool> inRankings;
   final Value<int> version;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -955,6 +1041,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     this.frequency = const Value.absent(),
     this.visibility = const Value.absent(),
     this.aggregation = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.inRankings = const Value.absent(),
     this.version = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -972,6 +1060,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     required Frequency frequency,
     required TrackVisibility visibility,
     required Aggregation aggregation,
+    this.activityId = const Value.absent(),
+    this.inRankings = const Value.absent(),
     this.version = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -997,6 +1087,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     Expression<String>? frequency,
     Expression<String>? visibility,
     Expression<String>? aggregation,
+    Expression<String>? activityId,
+    Expression<bool>? inRankings,
     Expression<int>? version,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1014,6 +1106,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
       if (frequency != null) 'frequency': frequency,
       if (visibility != null) 'visibility': visibility,
       if (aggregation != null) 'aggregation': aggregation,
+      if (activityId != null) 'activity_id': activityId,
+      if (inRankings != null) 'in_rankings': inRankings,
       if (version != null) 'version': version,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1033,6 +1127,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     Value<Frequency>? frequency,
     Value<TrackVisibility>? visibility,
     Value<Aggregation>? aggregation,
+    Value<String?>? activityId,
+    Value<bool>? inRankings,
     Value<int>? version,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -1050,6 +1146,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
       frequency: frequency ?? this.frequency,
       visibility: visibility ?? this.visibility,
       aggregation: aggregation ?? this.aggregation,
+      activityId: activityId ?? this.activityId,
+      inRankings: inRankings ?? this.inRankings,
       version: version ?? this.version,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1097,6 +1195,12 @@ class TracksCompanion extends UpdateCompanion<Track> {
         $TracksTable.$converteraggregation.toSql(aggregation.value),
       );
     }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (inRankings.present) {
+      map['in_rankings'] = Variable<bool>(inRankings.value);
+    }
     if (version.present) {
       map['version'] = Variable<int>(version.value);
     }
@@ -1130,6 +1234,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
           ..write('frequency: $frequency, ')
           ..write('visibility: $visibility, ')
           ..write('aggregation: $aggregation, ')
+          ..write('activityId: $activityId, ')
+          ..write('inRankings: $inRankings, ')
           ..write('version: $version, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1190,6 +1296,28 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
     'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _placeTownMeta = const VerificationMeta(
+    'placeTown',
+  );
+  @override
+  late final GeneratedColumn<String> placeTown = GeneratedColumn<String>(
+    'place_town',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _placeCountryMeta = const VerificationMeta(
+    'placeCountry',
+  );
+  @override
+  late final GeneratedColumn<String> placeCountry = GeneratedColumn<String>(
+    'place_country',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -1271,6 +1399,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     recordedBy,
     value,
     note,
+    placeTown,
+    placeCountry,
     recordedAt,
     revision,
     createdAt,
@@ -1323,6 +1453,21 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       context.handle(
         _noteMeta,
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('place_town')) {
+      context.handle(
+        _placeTownMeta,
+        placeTown.isAcceptableOrUnknown(data['place_town']!, _placeTownMeta),
+      );
+    }
+    if (data.containsKey('place_country')) {
+      context.handle(
+        _placeCountryMeta,
+        placeCountry.isAcceptableOrUnknown(
+          data['place_country']!,
+          _placeCountryMeta,
+        ),
       );
     }
     if (data.containsKey('recorded_at')) {
@@ -1396,6 +1541,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      placeTown: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_town'],
+      ),
+      placeCountry: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_country'],
+      ),
       recordedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}recorded_at'],
@@ -1436,6 +1589,10 @@ class Entry extends DataClass implements Insertable<Entry> {
   final double value;
   final String? note;
 
+  /// Where the entry was recorded, when the person allowed location.
+  final String? placeTown;
+  final String? placeCountry;
+
   /// When the measurement happened, not when it synchronised.
   final DateTime recordedAt;
 
@@ -1451,6 +1608,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     required this.recordedBy,
     required this.value,
     this.note,
+    this.placeTown,
+    this.placeCountry,
     required this.recordedAt,
     required this.revision,
     required this.createdAt,
@@ -1467,6 +1626,12 @@ class Entry extends DataClass implements Insertable<Entry> {
     map['value'] = Variable<double>(value);
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || placeTown != null) {
+      map['place_town'] = Variable<String>(placeTown);
+    }
+    if (!nullToAbsent || placeCountry != null) {
+      map['place_country'] = Variable<String>(placeCountry);
     }
     map['recorded_at'] = Variable<DateTime>(recordedAt);
     map['revision'] = Variable<int>(revision);
@@ -1486,6 +1651,12 @@ class Entry extends DataClass implements Insertable<Entry> {
       recordedBy: Value(recordedBy),
       value: Value(value),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      placeTown: placeTown == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeTown),
+      placeCountry: placeCountry == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeCountry),
       recordedAt: Value(recordedAt),
       revision: Value(revision),
       createdAt: Value(createdAt),
@@ -1508,6 +1679,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       recordedBy: serializer.fromJson<String>(json['recordedBy']),
       value: serializer.fromJson<double>(json['value']),
       note: serializer.fromJson<String?>(json['note']),
+      placeTown: serializer.fromJson<String?>(json['placeTown']),
+      placeCountry: serializer.fromJson<String?>(json['placeCountry']),
       recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
       revision: serializer.fromJson<int>(json['revision']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -1525,6 +1698,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       'recordedBy': serializer.toJson<String>(recordedBy),
       'value': serializer.toJson<double>(value),
       'note': serializer.toJson<String?>(note),
+      'placeTown': serializer.toJson<String?>(placeTown),
+      'placeCountry': serializer.toJson<String?>(placeCountry),
       'recordedAt': serializer.toJson<DateTime>(recordedAt),
       'revision': serializer.toJson<int>(revision),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -1540,6 +1715,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     String? recordedBy,
     double? value,
     Value<String?> note = const Value.absent(),
+    Value<String?> placeTown = const Value.absent(),
+    Value<String?> placeCountry = const Value.absent(),
     DateTime? recordedAt,
     int? revision,
     DateTime? createdAt,
@@ -1552,6 +1729,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     recordedBy: recordedBy ?? this.recordedBy,
     value: value ?? this.value,
     note: note.present ? note.value : this.note,
+    placeTown: placeTown.present ? placeTown.value : this.placeTown,
+    placeCountry: placeCountry.present ? placeCountry.value : this.placeCountry,
     recordedAt: recordedAt ?? this.recordedAt,
     revision: revision ?? this.revision,
     createdAt: createdAt ?? this.createdAt,
@@ -1568,6 +1747,10 @@ class Entry extends DataClass implements Insertable<Entry> {
           : this.recordedBy,
       value: data.value.present ? data.value.value : this.value,
       note: data.note.present ? data.note.value : this.note,
+      placeTown: data.placeTown.present ? data.placeTown.value : this.placeTown,
+      placeCountry: data.placeCountry.present
+          ? data.placeCountry.value
+          : this.placeCountry,
       recordedAt: data.recordedAt.present
           ? data.recordedAt.value
           : this.recordedAt,
@@ -1587,6 +1770,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('recordedBy: $recordedBy, ')
           ..write('value: $value, ')
           ..write('note: $note, ')
+          ..write('placeTown: $placeTown, ')
+          ..write('placeCountry: $placeCountry, ')
           ..write('recordedAt: $recordedAt, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
@@ -1604,6 +1789,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     recordedBy,
     value,
     note,
+    placeTown,
+    placeCountry,
     recordedAt,
     revision,
     createdAt,
@@ -1620,6 +1807,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.recordedBy == this.recordedBy &&
           other.value == this.value &&
           other.note == this.note &&
+          other.placeTown == this.placeTown &&
+          other.placeCountry == this.placeCountry &&
           other.recordedAt == this.recordedAt &&
           other.revision == this.revision &&
           other.createdAt == this.createdAt &&
@@ -1634,6 +1823,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String> recordedBy;
   final Value<double> value;
   final Value<String?> note;
+  final Value<String?> placeTown;
+  final Value<String?> placeCountry;
   final Value<DateTime> recordedAt;
   final Value<int> revision;
   final Value<DateTime> createdAt;
@@ -1647,6 +1838,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.recordedBy = const Value.absent(),
     this.value = const Value.absent(),
     this.note = const Value.absent(),
+    this.placeTown = const Value.absent(),
+    this.placeCountry = const Value.absent(),
     this.recordedAt = const Value.absent(),
     this.revision = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1661,6 +1854,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     required String recordedBy,
     required double value,
     this.note = const Value.absent(),
+    this.placeTown = const Value.absent(),
+    this.placeCountry = const Value.absent(),
     required DateTime recordedAt,
     this.revision = const Value.absent(),
     required DateTime createdAt,
@@ -1681,6 +1876,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? recordedBy,
     Expression<double>? value,
     Expression<String>? note,
+    Expression<String>? placeTown,
+    Expression<String>? placeCountry,
     Expression<DateTime>? recordedAt,
     Expression<int>? revision,
     Expression<DateTime>? createdAt,
@@ -1695,6 +1892,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (recordedBy != null) 'recorded_by': recordedBy,
       if (value != null) 'value': value,
       if (note != null) 'note': note,
+      if (placeTown != null) 'place_town': placeTown,
+      if (placeCountry != null) 'place_country': placeCountry,
       if (recordedAt != null) 'recorded_at': recordedAt,
       if (revision != null) 'revision': revision,
       if (createdAt != null) 'created_at': createdAt,
@@ -1711,6 +1910,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String>? recordedBy,
     Value<double>? value,
     Value<String?>? note,
+    Value<String?>? placeTown,
+    Value<String?>? placeCountry,
     Value<DateTime>? recordedAt,
     Value<int>? revision,
     Value<DateTime>? createdAt,
@@ -1725,6 +1926,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       recordedBy: recordedBy ?? this.recordedBy,
       value: value ?? this.value,
       note: note ?? this.note,
+      placeTown: placeTown ?? this.placeTown,
+      placeCountry: placeCountry ?? this.placeCountry,
       recordedAt: recordedAt ?? this.recordedAt,
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
@@ -1752,6 +1955,12 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
+    }
+    if (placeTown.present) {
+      map['place_town'] = Variable<String>(placeTown.value);
+    }
+    if (placeCountry.present) {
+      map['place_country'] = Variable<String>(placeCountry.value);
     }
     if (recordedAt.present) {
       map['recorded_at'] = Variable<DateTime>(recordedAt.value);
@@ -1785,6 +1994,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('recordedBy: $recordedBy, ')
           ..write('value: $value, ')
           ..write('note: $note, ')
+          ..write('placeTown: $placeTown, ')
+          ..write('placeCountry: $placeCountry, ')
           ..write('recordedAt: $recordedAt, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
@@ -3427,6 +3638,612 @@ class KeyValuesCompanion extends UpdateCompanion<KeyValue> {
   }
 }
 
+class $ActivitiesTable extends Activities
+    with TableInfo<$ActivitiesTable, Activity> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActivitiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameKeyMeta = const VerificationMeta(
+    'nameKey',
+  );
+  @override
+  late final GeneratedColumn<String> nameKey = GeneratedColumn<String>(
+    'name_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueTypeMeta = const VerificationMeta(
+    'valueType',
+  );
+  @override
+  late final GeneratedColumn<String> valueType = GeneratedColumn<String>(
+    'value_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _aggregationsMeta = const VerificationMeta(
+    'aggregations',
+  );
+  @override
+  late final GeneratedColumn<String> aggregations = GeneratedColumn<String>(
+    'aggregations',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _betterMeta = const VerificationMeta('better');
+  @override
+  late final GeneratedColumn<String> better = GeneratedColumn<String>(
+    'better',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('higher'),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('community'),
+  );
+  static const VerificationMeta _mergedIntoMeta = const VerificationMeta(
+    'mergedInto',
+  );
+  @override
+  late final GeneratedColumn<String> mergedInto = GeneratedColumn<String>(
+    'merged_into',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    nameKey,
+    valueType,
+    unit,
+    aggregations,
+    better,
+    status,
+    mergedInto,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'activities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Activity> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('name_key')) {
+      context.handle(
+        _nameKeyMeta,
+        nameKey.isAcceptableOrUnknown(data['name_key']!, _nameKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameKeyMeta);
+    }
+    if (data.containsKey('value_type')) {
+      context.handle(
+        _valueTypeMeta,
+        valueType.isAcceptableOrUnknown(data['value_type']!, _valueTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueTypeMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('aggregations')) {
+      context.handle(
+        _aggregationsMeta,
+        aggregations.isAcceptableOrUnknown(
+          data['aggregations']!,
+          _aggregationsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_aggregationsMeta);
+    }
+    if (data.containsKey('better')) {
+      context.handle(
+        _betterMeta,
+        better.isAcceptableOrUnknown(data['better']!, _betterMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('merged_into')) {
+      context.handle(
+        _mergedIntoMeta,
+        mergedInto.isAcceptableOrUnknown(data['merged_into']!, _mergedIntoMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Activity map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Activity(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      nameKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_key'],
+      )!,
+      valueType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value_type'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      aggregations: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}aggregations'],
+      )!,
+      better: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}better'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      mergedInto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merged_into'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ActivitiesTable createAlias(String alias) {
+    return $ActivitiesTable(attachedDatabase, alias);
+  }
+}
+
+class Activity extends DataClass implements Insertable<Activity> {
+  final String id;
+  final String name;
+  final String nameKey;
+  final String valueType;
+  final String unit;
+
+  /// Comma-joined aggregation codes allowed for rankings.
+  final String aggregations;
+  final String better;
+
+  /// `curated` or `community`.
+  final String status;
+  final String? mergedInto;
+  final DateTime createdAt;
+  const Activity({
+    required this.id,
+    required this.name,
+    required this.nameKey,
+    required this.valueType,
+    required this.unit,
+    required this.aggregations,
+    required this.better,
+    required this.status,
+    this.mergedInto,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['name_key'] = Variable<String>(nameKey);
+    map['value_type'] = Variable<String>(valueType);
+    map['unit'] = Variable<String>(unit);
+    map['aggregations'] = Variable<String>(aggregations);
+    map['better'] = Variable<String>(better);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || mergedInto != null) {
+      map['merged_into'] = Variable<String>(mergedInto);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ActivitiesCompanion toCompanion(bool nullToAbsent) {
+    return ActivitiesCompanion(
+      id: Value(id),
+      name: Value(name),
+      nameKey: Value(nameKey),
+      valueType: Value(valueType),
+      unit: Value(unit),
+      aggregations: Value(aggregations),
+      better: Value(better),
+      status: Value(status),
+      mergedInto: mergedInto == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mergedInto),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Activity.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Activity(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      nameKey: serializer.fromJson<String>(json['nameKey']),
+      valueType: serializer.fromJson<String>(json['valueType']),
+      unit: serializer.fromJson<String>(json['unit']),
+      aggregations: serializer.fromJson<String>(json['aggregations']),
+      better: serializer.fromJson<String>(json['better']),
+      status: serializer.fromJson<String>(json['status']),
+      mergedInto: serializer.fromJson<String?>(json['mergedInto']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'nameKey': serializer.toJson<String>(nameKey),
+      'valueType': serializer.toJson<String>(valueType),
+      'unit': serializer.toJson<String>(unit),
+      'aggregations': serializer.toJson<String>(aggregations),
+      'better': serializer.toJson<String>(better),
+      'status': serializer.toJson<String>(status),
+      'mergedInto': serializer.toJson<String?>(mergedInto),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Activity copyWith({
+    String? id,
+    String? name,
+    String? nameKey,
+    String? valueType,
+    String? unit,
+    String? aggregations,
+    String? better,
+    String? status,
+    Value<String?> mergedInto = const Value.absent(),
+    DateTime? createdAt,
+  }) => Activity(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    nameKey: nameKey ?? this.nameKey,
+    valueType: valueType ?? this.valueType,
+    unit: unit ?? this.unit,
+    aggregations: aggregations ?? this.aggregations,
+    better: better ?? this.better,
+    status: status ?? this.status,
+    mergedInto: mergedInto.present ? mergedInto.value : this.mergedInto,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Activity copyWithCompanion(ActivitiesCompanion data) {
+    return Activity(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      nameKey: data.nameKey.present ? data.nameKey.value : this.nameKey,
+      valueType: data.valueType.present ? data.valueType.value : this.valueType,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      aggregations: data.aggregations.present
+          ? data.aggregations.value
+          : this.aggregations,
+      better: data.better.present ? data.better.value : this.better,
+      status: data.status.present ? data.status.value : this.status,
+      mergedInto: data.mergedInto.present
+          ? data.mergedInto.value
+          : this.mergedInto,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Activity(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('nameKey: $nameKey, ')
+          ..write('valueType: $valueType, ')
+          ..write('unit: $unit, ')
+          ..write('aggregations: $aggregations, ')
+          ..write('better: $better, ')
+          ..write('status: $status, ')
+          ..write('mergedInto: $mergedInto, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    nameKey,
+    valueType,
+    unit,
+    aggregations,
+    better,
+    status,
+    mergedInto,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Activity &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.nameKey == this.nameKey &&
+          other.valueType == this.valueType &&
+          other.unit == this.unit &&
+          other.aggregations == this.aggregations &&
+          other.better == this.better &&
+          other.status == this.status &&
+          other.mergedInto == this.mergedInto &&
+          other.createdAt == this.createdAt);
+}
+
+class ActivitiesCompanion extends UpdateCompanion<Activity> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> nameKey;
+  final Value<String> valueType;
+  final Value<String> unit;
+  final Value<String> aggregations;
+  final Value<String> better;
+  final Value<String> status;
+  final Value<String?> mergedInto;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ActivitiesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.nameKey = const Value.absent(),
+    this.valueType = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.aggregations = const Value.absent(),
+    this.better = const Value.absent(),
+    this.status = const Value.absent(),
+    this.mergedInto = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ActivitiesCompanion.insert({
+    required String id,
+    required String name,
+    required String nameKey,
+    required String valueType,
+    this.unit = const Value.absent(),
+    required String aggregations,
+    this.better = const Value.absent(),
+    this.status = const Value.absent(),
+    this.mergedInto = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       nameKey = Value(nameKey),
+       valueType = Value(valueType),
+       aggregations = Value(aggregations),
+       createdAt = Value(createdAt);
+  static Insertable<Activity> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? nameKey,
+    Expression<String>? valueType,
+    Expression<String>? unit,
+    Expression<String>? aggregations,
+    Expression<String>? better,
+    Expression<String>? status,
+    Expression<String>? mergedInto,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (nameKey != null) 'name_key': nameKey,
+      if (valueType != null) 'value_type': valueType,
+      if (unit != null) 'unit': unit,
+      if (aggregations != null) 'aggregations': aggregations,
+      if (better != null) 'better': better,
+      if (status != null) 'status': status,
+      if (mergedInto != null) 'merged_into': mergedInto,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ActivitiesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? nameKey,
+    Value<String>? valueType,
+    Value<String>? unit,
+    Value<String>? aggregations,
+    Value<String>? better,
+    Value<String>? status,
+    Value<String?>? mergedInto,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ActivitiesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      nameKey: nameKey ?? this.nameKey,
+      valueType: valueType ?? this.valueType,
+      unit: unit ?? this.unit,
+      aggregations: aggregations ?? this.aggregations,
+      better: better ?? this.better,
+      status: status ?? this.status,
+      mergedInto: mergedInto ?? this.mergedInto,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (nameKey.present) {
+      map['name_key'] = Variable<String>(nameKey.value);
+    }
+    if (valueType.present) {
+      map['value_type'] = Variable<String>(valueType.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (aggregations.present) {
+      map['aggregations'] = Variable<String>(aggregations.value);
+    }
+    if (better.present) {
+      map['better'] = Variable<String>(better.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (mergedInto.present) {
+      map['merged_into'] = Variable<String>(mergedInto.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivitiesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('nameKey: $nameKey, ')
+          ..write('valueType: $valueType, ')
+          ..write('unit: $unit, ')
+          ..write('aggregations: $aggregations, ')
+          ..write('better: $better, ')
+          ..write('status: $status, ')
+          ..write('mergedInto: $mergedInto, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3437,6 +4254,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $InvitationsTable invitations = $InvitationsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $KeyValuesTable keyValues = $KeyValuesTable(this);
+  late final $ActivitiesTable activities = $ActivitiesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3449,6 +4267,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     invitations,
     outbox,
     keyValues,
+    activities,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -3649,6 +4468,8 @@ typedef $$TracksTableCreateCompanionBuilder = TracksCompanion Function({
   required Frequency frequency,
   required TrackVisibility visibility,
   required Aggregation aggregation,
+  Value<String?> activityId,
+  Value<bool> inRankings,
   Value<int> version,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -3666,6 +4487,8 @@ typedef $$TracksTableUpdateCompanionBuilder = TracksCompanion Function({
   Value<Frequency> frequency,
   Value<TrackVisibility> visibility,
   Value<Aggregation> aggregation,
+  Value<String?> activityId,
+  Value<bool> inRankings,
   Value<int> version,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -3730,6 +4553,16 @@ class $$TracksTableFilterComposer
   get aggregation => $composableBuilder(
     column: $table.aggregation,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inRankings => $composableBuilder(
+    column: $table.inRankings,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<int> get version => $composableBuilder(
@@ -3812,6 +4645,16 @@ class $$TracksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get inRankings => $composableBuilder(
+    column: $table.inRankings,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get version => $composableBuilder(
     column: $table.version,
     builder: (column) => ColumnOrderings(column),
@@ -3882,6 +4725,16 @@ class $$TracksTableAnnotationComposer
         builder: (column) => column,
       );
 
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get inRankings => $composableBuilder(
+    column: $table.inRankings,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get version =>
       $composableBuilder(column: $table.version, builder: (column) => column);
 
@@ -3935,6 +4788,8 @@ class $$TracksTableTableManager
                 Value<Frequency> frequency = const Value.absent(),
                 Value<TrackVisibility> visibility = const Value.absent(),
                 Value<Aggregation> aggregation = const Value.absent(),
+                Value<String?> activityId = const Value.absent(),
+                Value<bool> inRankings = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -3951,6 +4806,8 @@ class $$TracksTableTableManager
                 frequency: frequency,
                 visibility: visibility,
                 aggregation: aggregation,
+                activityId: activityId,
+                inRankings: inRankings,
                 version: version,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -3969,6 +4826,8 @@ class $$TracksTableTableManager
                 required Frequency frequency,
                 required TrackVisibility visibility,
                 required Aggregation aggregation,
+                Value<String?> activityId = const Value.absent(),
+                Value<bool> inRankings = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -3985,6 +4844,8 @@ class $$TracksTableTableManager
                 frequency: frequency,
                 visibility: visibility,
                 aggregation: aggregation,
+                activityId: activityId,
+                inRankings: inRankings,
                 version: version,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -4029,6 +4890,8 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   required String recordedBy,
   required double value,
   Value<String?> note,
+  Value<String?> placeTown,
+  Value<String?> placeCountry,
   required DateTime recordedAt,
   Value<int> revision,
   required DateTime createdAt,
@@ -4043,6 +4906,8 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String> recordedBy,
   Value<double> value,
   Value<String?> note,
+  Value<String?> placeTown,
+  Value<String?> placeCountry,
   Value<DateTime> recordedAt,
   Value<int> revision,
   Value<DateTime> createdAt,
@@ -4083,6 +4948,16 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeTown => $composableBuilder(
+    column: $table.placeTown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeCountry => $composableBuilder(
+    column: $table.placeCountry,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4151,6 +5026,16 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get placeTown => $composableBuilder(
+    column: $table.placeTown,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeCountry => $composableBuilder(
+    column: $table.placeCountry,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
     column: $table.recordedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4208,6 +5093,14 @@ class $$EntriesTableAnnotationComposer
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
+  GeneratedColumn<String> get placeTown =>
+      $composableBuilder(column: $table.placeTown, builder: (column) => column);
+
+  GeneratedColumn<String> get placeCountry => $composableBuilder(
+    column: $table.placeCountry,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
     column: $table.recordedAt,
     builder: (column) => column,
@@ -4262,6 +5155,8 @@ class $$EntriesTableTableManager
                 Value<String> recordedBy = const Value.absent(),
                 Value<double> value = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String?> placeTown = const Value.absent(),
+                Value<String?> placeCountry = const Value.absent(),
                 Value<DateTime> recordedAt = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -4275,6 +5170,8 @@ class $$EntriesTableTableManager
                 recordedBy: recordedBy,
                 value: value,
                 note: note,
+                placeTown: placeTown,
+                placeCountry: placeCountry,
                 recordedAt: recordedAt,
                 revision: revision,
                 createdAt: createdAt,
@@ -4290,6 +5187,8 @@ class $$EntriesTableTableManager
                 required String recordedBy,
                 required double value,
                 Value<String?> note = const Value.absent(),
+                Value<String?> placeTown = const Value.absent(),
+                Value<String?> placeCountry = const Value.absent(),
                 required DateTime recordedAt,
                 Value<int> revision = const Value.absent(),
                 required DateTime createdAt,
@@ -4303,6 +5202,8 @@ class $$EntriesTableTableManager
                 recordedBy: recordedBy,
                 value: value,
                 note: note,
+                placeTown: placeTown,
+                placeCountry: placeCountry,
                 recordedAt: recordedAt,
                 revision: revision,
                 createdAt: createdAt,
@@ -5219,6 +6120,306 @@ typedef $$KeyValuesTableProcessedTableManager =
       KeyValue,
       PrefetchHooks Function()
     >;
+typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
+  required String id,
+  required String name,
+  required String nameKey,
+  required String valueType,
+  Value<String> unit,
+  required String aggregations,
+  Value<String> better,
+  Value<String> status,
+  Value<String?> mergedInto,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> nameKey,
+  Value<String> valueType,
+  Value<String> unit,
+  Value<String> aggregations,
+  Value<String> better,
+  Value<String> status,
+  Value<String?> mergedInto,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$ActivitiesTableFilterComposer
+    extends Composer<_$AppDatabase, $ActivitiesTable> {
+  $$ActivitiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameKey => $composableBuilder(
+    column: $table.nameKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get valueType => $composableBuilder(
+    column: $table.valueType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aggregations => $composableBuilder(
+    column: $table.aggregations,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get better => $composableBuilder(
+    column: $table.better,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActivitiesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ActivitiesTable> {
+  $$ActivitiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameKey => $composableBuilder(
+    column: $table.nameKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get valueType => $composableBuilder(
+    column: $table.valueType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aggregations => $composableBuilder(
+    column: $table.aggregations,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get better => $composableBuilder(
+    column: $table.better,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActivitiesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ActivitiesTable> {
+  $$ActivitiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get nameKey =>
+      $composableBuilder(column: $table.nameKey, builder: (column) => column);
+
+  GeneratedColumn<String> get valueType =>
+      $composableBuilder(column: $table.valueType, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get aggregations => $composableBuilder(
+    column: $table.aggregations,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get better =>
+      $composableBuilder(column: $table.better, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ActivitiesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ActivitiesTable,
+          Activity,
+          $$ActivitiesTableFilterComposer,
+          $$ActivitiesTableOrderingComposer,
+          $$ActivitiesTableAnnotationComposer,
+          $$ActivitiesTableCreateCompanionBuilder,
+          $$ActivitiesTableUpdateCompanionBuilder,
+          (Activity, BaseReferences<_$AppDatabase, $ActivitiesTable, Activity>),
+          Activity,
+          PrefetchHooks Function()
+        > {
+  $$ActivitiesTableTableManager(_$AppDatabase db, $ActivitiesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActivitiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActivitiesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActivitiesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> nameKey = const Value.absent(),
+                Value<String> valueType = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<String> aggregations = const Value.absent(),
+                Value<String> better = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> mergedInto = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivitiesCompanion(
+                id: id,
+                name: name,
+                nameKey: nameKey,
+                valueType: valueType,
+                unit: unit,
+                aggregations: aggregations,
+                better: better,
+                status: status,
+                mergedInto: mergedInto,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String nameKey,
+                required String valueType,
+                Value<String> unit = const Value.absent(),
+                required String aggregations,
+                Value<String> better = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> mergedInto = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ActivitiesCompanion.insert(
+                id: id,
+                name: name,
+                nameKey: nameKey,
+                valueType: valueType,
+                unit: unit,
+                aggregations: aggregations,
+                better: better,
+                status: status,
+                mergedInto: mergedInto,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActivitiesTable, Activity>(table),
+                  BaseReferences<_$AppDatabase, $ActivitiesTable, Activity>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActivitiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ActivitiesTable,
+      Activity,
+      $$ActivitiesTableFilterComposer,
+      $$ActivitiesTableOrderingComposer,
+      $$ActivitiesTableAnnotationComposer,
+      $$ActivitiesTableCreateCompanionBuilder,
+      $$ActivitiesTableUpdateCompanionBuilder,
+      (Activity, BaseReferences<_$AppDatabase, $ActivitiesTable, Activity>),
+      Activity,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5237,4 +6438,6 @@ class $AppDatabaseManager {
       $$OutboxTableTableManager(_db, _db.outbox);
   $$KeyValuesTableTableManager get keyValues =>
       $$KeyValuesTableTableManager(_db, _db.keyValues);
+  $$ActivitiesTableTableManager get activities =>
+      $$ActivitiesTableTableManager(_db, _db.activities);
 }

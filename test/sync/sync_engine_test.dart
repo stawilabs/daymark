@@ -1,5 +1,6 @@
 import 'package:daymark/data/database.dart';
 import 'package:daymark/data/track_repository.dart';
+import 'package:daymark/domain/activity_x.dart';
 import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/sync/sync_engine.dart';
 import 'package:drift/native.dart';
@@ -382,5 +383,43 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     await engine.sync();
     expect(remote.entries, hasLength(1));
+  });
+
+  test('pull stores activities and applies own places to entries', () async {
+    final track = await pushups();
+    final entry = await repo.recordEntry(trackId: track.id, value: 10);
+    await engine.sync();
+
+    remote.activities['a1'] = {
+      'id': 'a1',
+      'name': 'Push-ups',
+      'name_key': 'push-ups',
+      'value_type': 'number',
+      'unit': 'reps',
+      'aggregations': ['sum', 'max'],
+      'better': 'higher',
+      'status': 'curated',
+      'merged_into': null,
+      'created_at': DateTime.utc(2026, 12, 10).toIso8601String(),
+      '_t': DateTime.utc(2026, 12, 10),
+    };
+    remote.places[entry.id] = {
+      'entry_id': entry.id,
+      'profile_id': 'john',
+      'country_code': 'KE',
+      'town': 'Nairobi',
+      'captured_at': DateTime.utc(2026, 12, 10).toIso8601String(),
+      '_t': DateTime.utc(2026, 12, 10),
+    };
+    await engine.sync();
+
+    expect(await db.select(db.activities).get(), hasLength(1));
+    final row = await (db.select(
+      db.entries,
+    )..where((e) => e.id.equals(entry.id))).getSingle();
+    expect(row.placeTown, 'Nairobi');
+    expect(row.placeCountry, 'KE');
+    final a = await repo.activityFor('a1');
+    expect(a!.allowed, [Aggregation.sum, Aggregation.max]);
   });
 }

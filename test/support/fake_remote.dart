@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/sync/remote_api.dart';
 
 /// In-memory server with the same version/revision rules as the SQL RPCs.
@@ -21,6 +22,10 @@ class FakeRemote implements RemoteApi {
   final members = <String, Map<String, dynamic>>{};
   final invitations = <String, Map<String, Object?>>{};
   final revoked = <String>[];
+  final activities = <String, Map<String, dynamic>>{};
+
+  /// Own entry places by entry id, in `entry_places` row shape.
+  final places = <String, Map<String, dynamic>>{};
   int pushCalls = 0;
 
   /// Runs while an entry push is "on the wire", before it returns.
@@ -90,6 +95,55 @@ class FakeRemote implements RemoteApi {
     'deleted_at': null,
     '_t': _now(),
   };
+
+  @override
+  Future<Map<String, dynamic>> createActivity(Map<String, Object?> a) async {
+    if (offline) throw const RemoteException('offline', offline: true);
+    final key = (a['name'] as String).trim().toLowerCase();
+    for (final existing in activities.values) {
+      if (existing['name_key'] == key) return _public(existing);
+    }
+    final id = 'act-${activities.length + 1}';
+    final row = {
+      'id': id,
+      'name': a['name'],
+      'name_key': key,
+      'value_type': a['value_type'],
+      'unit': a['unit'] ?? '',
+      'aggregations': a['aggregations'],
+      'better': a['better'] ?? 'higher',
+      'status': 'community',
+      'merged_into': null,
+      'created_at': _now().toIso8601String(),
+      '_t': _now(),
+    };
+    activities[id] = row;
+    return _public(row);
+  }
+
+  @override
+  Future<void> pushEntryPlace(Map<String, Object?> p) async {
+    final id = p['entry_id'] as String;
+    _check(id);
+    if (!entries.containsKey(id)) {
+      throw const RemoteException('entry not found', code: 'P0002');
+    }
+    places[id] = {...p, 'profile_id': me, '_t': _now()};
+  }
+
+  /// Rankings are computed in SQL; tests set the answer they need.
+  Map<String, dynamic> rankingResult = const {};
+
+  @override
+  Future<Map<String, dynamic>> activityRanking({
+    required String activityId,
+    required String period,
+    required DateTime anchor,
+    required Aggregation aggregation,
+  }) async {
+    if (offline) throw const RemoteException('offline', offline: true);
+    return rankingResult;
+  }
 
   @override
   Future<void> follow(String trackId) async {
@@ -180,6 +234,14 @@ class FakeRemote implements RemoteApi {
       profiles: [
         for (final p in profiles.values) {...p}..remove('_t'),
       ].cast<Map<String, dynamic>>(),
+      activities: [
+        for (final a in activities.values)
+          if (changed(a)) _public(a),
+      ],
+      entryPlaces: [
+        for (final p in places.values)
+          if (p['profile_id'] == me && changed(p)) _public(p),
+      ],
       revoked: List.of(revoked),
     );
     revoked.clear();

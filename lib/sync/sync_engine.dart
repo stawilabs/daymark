@@ -318,6 +318,12 @@ class SyncEngine {
             .insertOnConflictUpdate(Payloads.profileFromServer(p));
       }
 
+      for (final a in result.activities) {
+        await db
+            .into(db.activities)
+            .insertOnConflictUpdate(Payloads.activityFromServer(a));
+      }
+
       for (final t in result.tracks) {
         final row = Payloads.trackFromServer(t);
         final local = await (db.select(
@@ -388,6 +394,13 @@ class SyncEngine {
             ),
           );
         }
+      }
+
+      for (final p in result.entryPlaces) {
+        if (p['profile_id'] != me) continue;
+        await (db.update(db.entries)
+              ..where((x) => x.id.equals(p['entry_id'] as String)))
+            .write(Payloads.placeFromServer(p));
       }
 
       for (final trackId in result.revoked) {

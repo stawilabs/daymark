@@ -83,3 +83,16 @@ enum MemberRole {
   static MemberRole fromCode(String code) =>
       values.firstWhere((v) => v.code == code, orElse: () => follower);
 }
+
+/// Which direction is an improvement for an activity.
+enum Better {
+  higher('higher'),
+  lower('lower'),
+  none('none');
+
+  const Better(this.code);
+  final String code;
+
+  static Better fromCode(String code) =>
+      values.firstWhere((v) => v.code == code, orElse: () => higher);
+}

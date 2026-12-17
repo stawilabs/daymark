@@ -29,6 +29,12 @@ class Tracks extends Table {
   TextColumn get visibility => textEnum<TrackVisibility>()();
   TextColumn get aggregation => textEnum<Aggregation>()();
 
+  /// The shared activity this track counts towards, if any.
+  TextColumn get activityId => text().nullable()();
+
+  /// Whether the track takes part in rankings.
+  BoolColumn get inRankings => boolean().withDefault(const Constant(true))();
+
   /// Bumped on every local edit; the server keeps the highest version.
   IntColumn get version => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
@@ -42,6 +48,28 @@ class Tracks extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// The shared vocabulary of what people measure, curated or community made.
+@DataClassName('Activity')
+class Activities extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get nameKey => text()();
+  TextColumn get valueType => text()();
+  TextColumn get unit => text().withDefault(const Constant(''))();
+
+  /// Comma-joined aggregation codes allowed for rankings.
+  TextColumn get aggregations => text()();
+  TextColumn get better => text().withDefault(const Constant('higher'))();
+
+  /// `curated` or `community`.
+  TextColumn get status => text().withDefault(const Constant('community'))();
+  TextColumn get mergedInto => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// An observation of a track.
 class Entries extends Table {
   TextColumn get id => text()();
@@ -49,6 +77,10 @@ class Entries extends Table {
   TextColumn get recordedBy => text()();
   RealColumn get value => real()();
   TextColumn get note => text().nullable()();
+
+  /// Where the entry was recorded, when the person allowed location.
+  TextColumn get placeTown => text().nullable()();
+  TextColumn get placeCountry => text().nullable()();
 
   /// When the measurement happened, not when it synchronised.
   DateTimeColumn get recordedAt => dateTime()();
@@ -123,13 +155,22 @@ class KeyValues extends Table {
 }
 
 @DriftDatabase(
-  tables: [Profiles, Tracks, Entries, Members, Invitations, Outbox, KeyValues],
+  tables: [
+    Profiles,
+    Tracks,
+    Entries,
+    Members,
+    Invitations,
+    Outbox,
+    KeyValues,
+    Activities,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -139,6 +180,15 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX entries_track_time ON entries (track_id, recorded_at)',
       );
       await customStatement('CREATE INDEX members_user ON members (user_id)');
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(activities);
+        await m.addColumn(tracks, tracks.activityId);
+        await m.addColumn(tracks, tracks.inRankings);
+        await m.addColumn(entries, entries.placeTown);
+        await m.addColumn(entries, entries.placeCountry);
+      }
     },
   );
 

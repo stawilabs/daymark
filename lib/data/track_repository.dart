@@ -68,6 +68,30 @@ class TrackRepository {
 
   // ---------------------------------------------------------------- reads
 
+  /// Unmerged activities, curated first, then by name.
+  Stream<List<Activity>> watchActivities() =>
+      (db.select(db.activities)
+            ..where((a) => a.mergedInto.isNull())
+            ..orderBy([
+              (a) => OrderingTerm.desc(a.status.equals('curated')),
+              (a) => OrderingTerm.asc(a.name),
+            ]))
+          .watch();
+
+  /// The activity with this id, following merges to the surviving one.
+  Future<Activity?> activityFor(String? id) async {
+    final seen = <String>{};
+    var current = id;
+    while (current != null && seen.add(current)) {
+      final a = await (db.select(
+        db.activities,
+      )..where((x) => x.id.equals(current!))).getSingleOrNull();
+      if (a == null || a.mergedInto == null) return a;
+      current = a.mergedInto;
+    }
+    return null;
+  }
+
   Stream<List<TrackView>> watchMyTracks() {
     final m = db.members;
     final query =
@@ -252,6 +276,7 @@ class TrackRepository {
       frequency: frequency,
       visibility: visibility,
       aggregation: aggregation,
+      inRankings: true,
       version: 1,
       createdAt: now,
       updatedAt: now,
