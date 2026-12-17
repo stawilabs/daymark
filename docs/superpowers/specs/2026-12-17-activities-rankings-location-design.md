@@ -164,7 +164,8 @@ The picker hides merged activities. A client that pushes a track still linked to
   - When `better` is `none`, `my_rank` and `top_value` are always null. The card shows "You 6.1 · median in Kenya 5.8 · 62% are below you".
     - For this, the output also carries `below_share`: the share of participants whose value is below yours.
     - It's returned only when the threshold is met, for every `better` value.
-  - If a scope has **fewer than 5 participants**, only `participants` is returned and the other fields are null. That includes `my_value`, which the client already knows. The UI then says "Not enough people in Nairobi yet".
+  - **Anti-inference hardening (security review, 2026-12-17):** thresholds count **other** participants only, never the caller. `top_value` appears only when there are at least 20 others. `top_value` and `median` are rounded to 2 significant figures, and `below_share` to the nearest 0.05. Together these stop fake accounts or self-chosen places from isolating one real person's value.
+  - If a scope has **fewer than 5 other participants**, only `participants` is returned and the other fields are null. That includes `my_value`, which the client already knows. The UI then says "Not enough people in Nairobi yet".
   - If the caller has no value in the period, `my_value` and `my_rank` are null, and the other fields are still shown if allowed.
 - **Never returned:** profile ids, names, or anyone's individual value other than the caller's own.
 - **Security:** security definer, scoped to `current_profile_id()`.
