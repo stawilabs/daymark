@@ -211,4 +211,33 @@ void main() {
 
     await tearDownApp(tester);
   });
+
+  testWidgets('track cards show the current streak; detail shows the best', (
+    tester,
+  ) async {
+    final t = DateTime.now();
+    DateTime daysAgo(int n) => DateTime(t.year, t.month, t.day - n, 12);
+    remote.serverTrack('t-peter', 'peter');
+    // Current run: today and yesterday. Best run: 5 to 3 days ago.
+    for (final n in [0, 1, 3, 4, 5]) {
+      remote.serverEntry('e$n', 't-peter', 'peter', 1, recordedAt: daysAgo(n));
+    }
+    await remote.follow('t-peter');
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    await container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Following').last);
+    await tester.pumpAndSettle();
+    expect(find.text('2 days in a row'), findsOneWidget);
+
+    await tester.tap(find.text('Running'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 days in a row · best 3'), findsOneWidget);
+
+    await tearDownApp(tester);
+  });
 }

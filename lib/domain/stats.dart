@@ -154,4 +154,29 @@ abstract final class Stats {
     }
     return n;
   }
+
+  /// The longest run of consecutive periods ever recorded, under the same
+  /// rules as [streak].
+  static int longestStreak(
+    Iterable<Observation> obs,
+    Frequency f, {
+    bool requireTruthy = false,
+  }) {
+    final periods =
+        obs
+            .where((o) => !requireTruthy || o.value != 0)
+            .map((o) => periodStart(o.recordedAt, f))
+            .toSet()
+            .toList()
+          ..sort();
+    var best = 0;
+    var run = 0;
+    DateTime? previous;
+    for (final p in periods) {
+      run = previous != null && shift(previous, f, 1) == p ? run + 1 : 1;
+      if (run > best) best = run;
+      previous = p;
+    }
+    return best;
+  }
 }

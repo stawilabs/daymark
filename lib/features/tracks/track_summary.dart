@@ -78,6 +78,31 @@ class TrackSummary {
     requireTruthy: track.valueType == ValueType.boolean,
   );
 
+  int get longestStreak => Stats.longestStreak(
+    observations,
+    track.frequency,
+    requireTruthy: track.valueType == ValueType.boolean,
+  );
+
+  /// "5 days in a row", or null below two periods.
+  String? get streakText {
+    final n = streak;
+    return n > 1 ? '$n ${track.frequency.periodNoun}s in a row' : null;
+  }
+
+  /// The streak with the best run when that is longer: "2 days in a row ·
+  /// best 9", or "Best streak: 9 days" when there is no current run.
+  String? get streakWithBestText {
+    final best = longestStreak;
+    final current = streakText;
+    if (current != null) {
+      return best > streak ? '$current · best $best' : current;
+    }
+    return best > 1
+        ? 'Best streak: $best ${track.frequency.periodNoun}s'
+        : null;
+  }
+
   List<MapEntry<String, double>> get contributions => Stats.contributions(
     observations,
     track.frequency,

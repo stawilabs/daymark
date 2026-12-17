@@ -174,11 +174,10 @@ class _TrackDetail extends ConsumerWidget {
                 Wrap(
                   spacing: 16,
                   children: [
-                    if (summary.streak > 1)
+                    if (summary.streakWithBestText case final streak?)
                       _Fact(
                         icon: Icons.local_fire_department_outlined,
-                        text:
-                            '${summary.streak} ${track.frequency.periodNoun}s in a row',
+                        text: streak,
                       ),
                     if (view.isOwner &&
                         track.visibility != TrackVisibility.personal)

@@ -30,6 +30,7 @@ class TrackCard extends StatelessWidget {
     final c = theme.colorScheme;
     final summary = TrackSummary(view.track, entries);
     final latest = summary.latest;
+    final streak = summary.streakText;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -97,6 +98,25 @@ class TrackCard extends StatelessWidget {
                         color: c.onSurfaceVariant,
                       ),
                     ),
+                    if (streak != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 16,
+                            color: c.tertiary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            streak,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: c.tertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
