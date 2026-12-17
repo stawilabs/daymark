@@ -11,7 +11,9 @@ import '../core/profile_service.dart';
 import '../core/supabase_auth.dart';
 import '../data/database.dart';
 import '../data/track_repository.dart';
+import '../location/device_location.dart';
 import '../location/geo_sink.dart';
+import '../location/location_capture.dart';
 import '../sync/remote_api.dart';
 import '../sync/supabase_remote.dart';
 import '../sync/sync_engine.dart';
@@ -113,6 +115,15 @@ final repositoryProvider = Provider<TrackRepository>((ref) {
   repo.onLocalChange = () => ref.read(syncEngineProvider).requestSync();
   return repo;
 });
+
+final locationCaptureProvider = Provider<LocationCapture>(
+  (ref) => LocationCapture(
+    db: ref.watch(databaseProvider),
+    repo: ref.watch(repositoryProvider),
+    source: GeolocatorSource(),
+    resolver: GeocodingResolver(),
+  ),
+);
 
 /// Syncs for the signed-in user: on local writes, on reconnect, on
 /// realtime change events, and every few minutes as a fallback.
