@@ -235,4 +235,210 @@ delete from track_members where track_id = 'd0000000-0000-0000-0000-000000000001
 delete from tracks where id = 'd0000000-0000-0000-0000-000000000001';
 delete from profiles where id in ('jo', 'ma');
 
+-- ---------------------------------------------------------------------------
+-- Rankings: anonymous, thresholded, following merges.
+reset role;
+insert into profiles (id, username) values
+  ('r1', 'r1'), ('r2', 'r2'), ('r3', 'r3'), ('r4', 'r4'), ('r5', 'r5'), ('r6', 'r6');
+
+create or replace function pg_temp.wk(h int) returns timestamptz language sql as $$
+  select (date_trunc('week', now() at time zone 'utc') at time zone 'utc') + make_interval(hours => h)
+$$;
+create or replace function pg_temp.rank_as(p_user text, p_activity text, p_agg text,
+  p_period text default 'week') returns jsonb language plpgsql as $$
+declare
+  r jsonb;
+begin
+  perform pg_temp.act_as(p_user);
+  r := activity_ranking((select id from activities where name = p_activity), p_period,
+                        (now() at time zone 'utc')::date, p_agg);
+  reset role;
+  return r;
+end $$;
+
+insert into tracks (id, owner_id, name, value_type, unit, frequency, visibility, aggregation,
+                    created_at, updated_at, activity_id, in_rankings)
+select ('f1000000-0000-0000-0000-00000000000' || n)::uuid, o, 'Rank track ' || n, 'number', u,
+       'daily', 'personal', ag, now(), now(), (select id from activities where name = act), inr
+from (values (1, 'r1', 'km', 'sum', 'Running', true), (2, 'r2', 'km', 'sum', 'Running', true),
+             (3, 'r3', 'km', 'sum', 'Running', true), (4, 'r4', 'km', 'sum', 'Running', true),
+             (5, 'r5', 'km', 'sum', 'Running', true), (6, 'r6', 'km', 'sum', 'Running', true),
+             (7, 'r1', 'kg', 'last', 'Weight', true), (8, 'r1', 'km', 'sum', 'Running', false))
+  as v(n, o, u, ag, act, inr);
+insert into tracks (id, owner_id, name, value_type, unit, frequency, visibility, aggregation,
+                    created_at, updated_at, deleted_at, activity_id)
+values ('f1000000-0000-0000-0000-000000000009', 'r2', 'Deleted runs', 'number', 'km', 'daily',
+        'personal', 'sum', now(), now(), now(), (select id from activities where name = 'Running'));
+
+insert into entries (id, track_id, recorded_by, value, recorded_at, created_at, updated_at, deleted_at)
+select ('f2000000-0000-0000-0000-0000000000' || e)::uuid,
+       ('f1000000-0000-0000-0000-00000000000' || t)::uuid, who, val, rec, now(), now(),
+       case when del then now() end
+from (values
+  -- Running: sums r5 20, r2 16, r4 15, r1 12, r3 8, r6 3; maxes 20, 10, 10, 8, 5, 3
+  ('01', 1, 'r1', 10, pg_temp.wk(1), false), ('02', 1, 'r1', 2, pg_temp.wk(2), false),
+  ('03', 2, 'r2', 10, pg_temp.wk(1), false), ('04', 2, 'r2', 6, pg_temp.wk(2), false),
+  ('05', 3, 'r3', 8, pg_temp.wk(1), false),
+  ('06', 4, 'r4', 5, pg_temp.wk(1), false), ('07', 4, 'r4', 5, pg_temp.wk(2), false),
+  ('08', 4, 'r4', 5, pg_temp.wk(3), false),
+  ('09', 5, 'r5', 20, pg_temp.wk(1), false),
+  ('10', 6, 'r6', 3, pg_temp.wk(1), false),
+  -- excluded: deleted entry, last week, opted-out track, deleted track
+  ('11', 1, 'r1', 100, pg_temp.wk(3), true),
+  ('12', 1, 'r1', 50, pg_temp.wk(-24), false),
+  ('13', 8, 'r1', 1000, pg_temp.wk(1), false),
+  ('14', 9, 'r2', 1000, pg_temp.wk(1), false),
+  -- Weight, one shared track: last per person r1 72, r2 60, r3 65, r4 80, r5 90
+  ('21', 7, 'r1', 70, pg_temp.wk(1), false), ('22', 7, 'r1', 72, pg_temp.wk(2), false),
+  ('23', 7, 'r2', 60, pg_temp.wk(1), false), ('24', 7, 'r3', 65, pg_temp.wk(1), false),
+  ('25', 7, 'r4', 80, pg_temp.wk(1), false), ('26', 7, 'r5', 90, pg_temp.wk(1), false)
+) as v(e, t, who, val, rec, del);
+
+-- Places: Nairobi, KE except r6 in Mombasa. r1 has one of each; the later
+-- capture (Nairobi) wins the tie. r4's third entry has no place.
+insert into entry_places (entry_id, profile_id, country_code, town, captured_at)
+select ('f2000000-0000-0000-0000-0000000000' || e)::uuid, who, 'KE', town, pg_temp.wk(h)
+from (values ('01', 'r1', 'Mombasa', 1), ('02', 'r1', 'Nairobi', 2), ('03', 'r2', 'Nairobi', 1),
+             ('04', 'r2', 'Nairobi', 2), ('05', 'r3', 'Nairobi', 1), ('06', 'r4', 'Nairobi', 1),
+             ('07', 'r4', 'Nairobi', 2), ('09', 'r5', 'Nairobi', 1), ('10', 'r6', 'Mombasa', 1),
+             ('13', 'r1', 'Mombasa', 1), ('14', 'r2', 'Mombasa', 1))
+  as v(e, who, town, h);
+
+select pg_temp.rank_as('r1', 'Running', 'sum') as r \gset
+select pg_temp.check((:'r'::jsonb->>'period_start')::timestamptz = pg_temp.wk(0)
+  and (:'r'::jsonb->>'period_end')::timestamptz = pg_temp.wk(24 * 7), 'week bounds are UTC Monday to Monday');
+select pg_temp.check(:'r'::jsonb->>'aggregation' = 'sum' and :'r'::jsonb->>'better' = 'higher',
+  'result carries aggregation and better');
+select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(:'r'::jsonb->'world') k)
+  = array['below_share','median','my_rank','my_value','name','participants','top_value'],
+  'scope carries exactly the documented fields');
+select pg_temp.check(:'r'::jsonb->'world'->'name' = 'null'::jsonb
+  and (:'r'::jsonb->'world'->>'participants')::int = 6, 'world: 6 participants, no name');
+select pg_temp.check((:'r'::jsonb->'world'->>'my_value')::float = 12
+  and (:'r'::jsonb->'world'->>'my_rank')::int = 4
+  and (:'r'::jsonb->'world'->>'top_value')::float = 20, 'world sum: my value 12, rank 4, top 20');
+select pg_temp.check((:'r'::jsonb->'world'->>'median')::float = 13.5
+  and round((:'r'::jsonb->'world'->>'below_share')::numeric, 4) = 0.3333, 'world sum: median 13.5, a third below');
+select pg_temp.check(:'r'::jsonb->'country'->>'name' = 'KE'
+  and (:'r'::jsonb->'country'->>'participants')::int = 6
+  and (:'r'::jsonb->'country'->>'my_rank')::int = 4, 'country: KE has 6 participants');
+select pg_temp.check(:'r'::jsonb->'town'->>'name' = 'Nairobi'
+  and (:'r'::jsonb->'town'->>'participants')::int = 5
+  and (:'r'::jsonb->'town'->>'my_rank')::int = 4
+  and (:'r'::jsonb->'town'->>'median')::float = 15, 'town: Nairobi has 5 participants and is shown (tie goes to latest capture)');
+select pg_temp.check(:'r'::jsonb::text not like '%r1%' and :'r'::jsonb::text not like '%r2%',
+  'no profile ids leak');
+
+select pg_temp.check((pg_temp.rank_as('r1', 'Running', 'max')->'world'->>'my_rank')::int = 2
+  and (pg_temp.rank_as('r2', 'Running', 'max')->'world'->>'my_rank')::int = 2
+  and (pg_temp.rank_as('r3', 'Running', 'max')->'world'->>'my_rank')::int = 4
+  and (pg_temp.rank_as('r5', 'Running', 'max')->'world'->>'my_rank')::int = 1
+  and (pg_temp.rank_as('r1', 'Running', 'max')->'world'->>'top_value')::float = 20,
+  'world max: competition ranks 1, 2, 2, 4 and top 20');
+select pg_temp.check((pg_temp.rank_as('r1', 'Running', 'average')->'world'->>'my_value')::float = 6,
+  'average aggregation');
+
+select pg_temp.rank_as('r6', 'Running', 'sum') as r6 \gset
+select pg_temp.check(:'r6'::jsonb->'town' = '{"name": "Mombasa", "participants": 1, "my_value": null,
+  "my_rank": null, "top_value": null, "median": null, "below_share": null}'::jsonb,
+  'small group: Mombasa shows only name and participants');
+select pg_temp.check((:'r6'::jsonb->'country'->>'my_value')::float = 3
+  and (:'r6'::jsonb->'country'->>'my_rank')::int = 6, 'r6 still ranked in KE');
+
+do $$ begin
+  begin
+    perform pg_temp.rank_as('r1', 'Running', 'count');
+    raise exception 'FAILED: disallowed aggregation accepted';
+  exception when sqlstate '22023' then raise notice 'ok: aggregation not allowed for the activity rejected';
+  end;
+  begin
+    perform pg_temp.rank_as('r1', 'Running', 'sum', 'decade');
+    raise exception 'FAILED: unknown period accepted';
+  exception when sqlstate '22023' then raise notice 'ok: unknown period rejected';
+  end;
+  begin
+    perform pg_temp.act_as('r1');
+    perform activity_ranking((select id from activities where name = 'Running'), 'week',
+                             current_date - 400, 'sum');
+    raise exception 'FAILED: old anchor accepted';
+  exception when sqlstate '22023' then raise notice 'ok: anchor more than a year back rejected';
+  end;
+  begin
+    perform pg_temp.act_as('r1');
+    perform activity_person_values((select id from activities where name = 'Running'),
+                                   now() - interval '1 day', now(), 'sum');
+    raise exception 'FAILED: authenticated called activity_person_values';
+  exception when insufficient_privilege then raise notice 'ok: activity_person_values not callable by authenticated';
+  end;
+  begin
+    perform set_config('request.jwt.claims', '{"role": "authenticated"}', false);
+    perform activity_ranking((select id from activities where name = 'Running'), 'week',
+                             current_date, 'sum');
+    raise exception 'FAILED: ranking without a profile';
+  exception when insufficient_privilege then raise notice 'ok: ranking needs a profile';
+  end;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  begin
+    perform activity_ranking((select id from activities where name = 'Running'), 'week', current_date, 'sum');
+    raise exception 'FAILED: anon called activity_ranking';
+  exception when insufficient_privilege then raise notice 'ok: anon cannot rank';
+  end;
+end $$;
+reset role;
+
+update profiles set in_rankings = false where id = 'r2';
+select pg_temp.check((pg_temp.rank_as('r1', 'Running', 'sum')->'world'->>'participants')::int = 5,
+  'switch off: r2 opted out leaves 5 participants');
+select pg_temp.check(pg_temp.rank_as('r2', 'Running', 'sum')->'world'->'my_value' = 'null'::jsonb
+  and (pg_temp.rank_as('r2', 'Running', 'sum')->'world'->>'participants')::int = 5,
+  'opted-out caller sees no own value');
+update profiles set in_rankings = true where id = 'r2';
+
+select pg_temp.rank_as('r1', 'Weight', 'last') as w \gset
+select pg_temp.check(:'w'::jsonb->>'better' = 'none'
+  and (:'w'::jsonb->'world'->>'participants')::int = 5
+  and (:'w'::jsonb->'world'->>'my_value')::float = 72
+  and :'w'::jsonb->'world'->'my_rank' = 'null'::jsonb
+  and :'w'::jsonb->'world'->'top_value' = 'null'::jsonb
+  and (:'w'::jsonb->'world'->>'median')::float = 72
+  and (:'w'::jsonb->'world'->>'below_share')::float = 0.4,
+  'better none: last value, null rank and top, median and below share shown');
+select pg_temp.check(:'w'::jsonb->'country' = 'null'::jsonb and :'w'::jsonb->'town' = 'null'::jsonb,
+  'no place for the period: country and town null');
+
+select pg_temp.rank_as('r1', 'Swimming', 'sum') as sw \gset
+select pg_temp.check(:'sw'::jsonb->'world' = '{"name": null, "participants": 0, "my_value": null,
+  "my_rank": null, "top_value": null, "median": null, "below_share": null}'::jsonb
+  and :'sw'::jsonb->'country' = 'null'::jsonb and :'sw'::jsonb->'town' = 'null'::jsonb,
+  'empty activity: 0 participants, everything else null');
+
+-- Membership follows merges, on both the requested and the track side.
+select pg_temp.act_as('r3');
+select create_activity('Jog rank', 'number', 'km', array['sum'], 'higher');
+reset role;
+select (select id from activities where name = 'Jog rank') as jog_id,
+       (select id from activities where name = 'Running') as run_id \gset
+set role service_role;
+select merge_activity(:'jog_id', :'run_id');
+reset role;
+alter table tracks disable trigger tracks_activity_guard;
+update tracks set activity_id = :'jog_id' where id = 'f1000000-0000-0000-0000-000000000003';
+alter table tracks enable trigger tracks_activity_guard;
+select pg_temp.check((pg_temp.rank_as('r3', 'Running', 'sum')->'world'->>'participants')::int = 6
+  and (pg_temp.rank_as('r3', 'Running', 'sum')->'world'->>'my_value')::float = 8,
+  'a track still on a merged activity counts for the target');
+select pg_temp.check((pg_temp.rank_as('r1', 'Jog rank', 'sum')->'world'->>'participants')::int = 6,
+  'ranking a merged activity ranks its target');
+
+-- Later test files count rows in shared tables; remove this section's data.
+delete from entry_places where profile_id in ('r1', 'r2', 'r3', 'r4', 'r5', 'r6');
+delete from entries where track_id::text like 'f1000000-%';
+delete from track_members where track_id::text like 'f1000000-%';
+delete from tracks where id::text like 'f1000000-%';
+delete from activities where name = 'Jog rank';
+delete from profiles where id in ('r1', 'r2', 'r3', 'r4', 'r5', 'r6');
+
 select 'ALL TESTS PASSED' as result;
