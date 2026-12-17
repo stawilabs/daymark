@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,19 +9,30 @@ import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../domain/track_types.dart';
 import '../../domain/values.dart';
+import '../location/location_disclosure.dart';
 
 /// Records a new entry, or corrects [existing]. Saves locally and closes
 /// at once; syncing happens in the background.
+///
+/// Once the sheet has closed, a newly recorded entry may prompt for the
+/// location setting (first time only) and then gets its place captured in
+/// the background. Neither delays or can fail the save.
 Future<void> showEntrySheet(
   BuildContext context,
+  WidgetRef ref,
   Track track, {
   Entry? existing,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (_) => EntrySheet(track: track, existing: existing),
-);
+}) async {
+  final recorded = await showModalBottomSheet<Entry>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => EntrySheet(track: track, existing: existing),
+  );
+  if (recorded == null || !context.mounted) return;
+  await maybeAskForLocation(context, ref);
+  unawaited(ref.read(locationCaptureProvider).captureFor(recorded));
+}
 
 class EntrySheet extends ConsumerStatefulWidget {
   const EntrySheet({super.key, required this.track, this.existing});
@@ -39,6 +52,9 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   late bool _yes;
   late DateTime _when;
   String? _error;
+
+  /// The server rejects entry values beyond this.
+  static const _maxValue = 1e12;
 
   ValueType get _type => widget.track.valueType;
 
@@ -106,10 +122,15 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
       );
       return;
     }
+    if (!value.isFinite || value.abs() > _maxValue) {
+      setState(() => _error = 'That number is too large');
+      return;
+    }
     final repo = ref.read(repositoryProvider);
     final existing = widget.existing;
+    Entry? recorded;
     if (existing == null) {
-      await repo.recordEntry(
+      recorded = await repo.recordEntry(
         trackId: widget.track.id,
         value: value,
         recordedAt: _when,
@@ -123,7 +144,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         note: _note.text,
       );
     }
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(recorded);
   }
 
   Future<void> _pickWhen() async {

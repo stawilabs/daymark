@@ -33,6 +33,8 @@ void main() {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+    // Already decided, so recording never raises the location disclosure.
+    await db.writeValue('location_enabled', 'off');
 
     await tester.pumpWidget(
       ProviderScope(

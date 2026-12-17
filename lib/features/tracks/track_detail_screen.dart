@@ -111,7 +111,7 @@ class _TrackDetail extends ConsumerWidget {
       ),
       floatingActionButton: view.canRecord
           ? FloatingActionButton.extended(
-              onPressed: () => showEntrySheet(context, track),
+              onPressed: () => showEntrySheet(context, ref, track),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Record'),
             )
@@ -329,7 +329,7 @@ class _EntryTile extends ConsumerWidget {
             )
           : null,
       onTap: mine
-          ? () => showEntrySheet(context, track, existing: entry)
+          ? () => showEntrySheet(context, ref, track, existing: entry)
           : null,
     );
 

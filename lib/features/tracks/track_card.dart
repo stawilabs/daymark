@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/database.dart';
@@ -10,7 +11,7 @@ import 'track_summary.dart';
 
 /// A track at a glance: what it is, its value for the current period,
 /// and a one-tap way to record.
-class TrackCard extends StatelessWidget {
+class TrackCard extends ConsumerWidget {
   const TrackCard({
     super.key,
     required this.view,
@@ -25,7 +26,7 @@ class TrackCard extends StatelessWidget {
   final Person? owner;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final c = theme.colorScheme;
     final summary = TrackSummary(view.track, entries);
@@ -127,7 +128,7 @@ class TrackCard extends StatelessWidget {
                   if (view.canRecord)
                     IconButton.filled(
                       tooltip: 'Record ${view.track.name}',
-                      onPressed: () => showEntrySheet(context, view.track),
+                      onPressed: () => showEntrySheet(context, ref, view.track),
                       icon: const Icon(Icons.add_rounded),
                     ),
                   const SizedBox(height: 12),

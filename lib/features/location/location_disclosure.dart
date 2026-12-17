@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../location/location_capture.dart';
+
+enum _Choice { allow, notNow }
+
+/// Asks once whether to save where entries are recorded. Does nothing
+/// unless the setting is still undecided. Dismissing the sheet leaves it
+/// undecided, so it is asked again next time.
+Future<void> maybeAskForLocation(BuildContext context, WidgetRef ref) async {
+  final capture = ref.read(locationCaptureProvider);
+  try {
+    if (await capture.setting() != LocationSetting.undecided) return;
+    if (!context.mounted) return;
+    final choice = await showModalBottomSheet<_Choice>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => const _DisclosureSheet(),
+    );
+    switch (choice) {
+      case _Choice.allow:
+        final granted = await capture.requestPermission();
+        await capture.setSetting(
+          granted ? LocationSetting.on : LocationSetting.off,
+        );
+      case _Choice.notNow:
+        await capture.setSetting(LocationSetting.off);
+      case null:
+        break;
+    }
+  } catch (_) {
+    // Location is optional; never surface a failure here.
+  }
+}
+
+class _DisclosureSheet extends StatelessWidget {
+  const _DisclosureSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Save where you record?', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 12),
+          Text(
+            'Daymark can save your location with each entry. Exact '
+            'coordinates stay private to you; your town and country power '
+            'anonymous rankings. You can change this in Profile.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_Choice.allow),
+            child: const Text('Allow'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_Choice.notNow),
+            child: const Text('Not now'),
+          ),
+        ],
+      ),
+    );
+  }
+}

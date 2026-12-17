@@ -55,6 +55,16 @@ class LocationCapture {
   Future<void> setSetting(LocationSetting s) =>
       db.writeValue(settingKey, s.name);
 
+  /// Asks the system for permission. Never throws; false on any error.
+  Future<bool> requestPermission() async {
+    try {
+      return await source.requestPermission();
+    } catch (err) {
+      debugPrint('Location permission request failed: $err');
+      return false;
+    }
+  }
+
   Future<void> captureFor(Entry e) async {
     try {
       if (await setting() != LocationSetting.on) return;
