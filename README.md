@@ -103,18 +103,32 @@ supabase functions deploy exchange-token --no-verify-jwt
 Optional: `ANTINVESTOR_AUDIENCE` (comma-separated accepted audiences) and
 `DAYMARK_TOKEN_TTL` (seconds, default 900).
 
-### 2. Antinvestor OAuth client
+### 2. Antinvestor OAuth clients
 
-Register a public client (PKCE) for Daymark with the redirect URI
-`org.stawi.daymark://sso/redirect`.
+Daymark has two public PKCE clients, seeded by migrations in
+`antinvestor/service-authentication`
+(`apps/tenancy/migrations/0001/20261217_partition_daymark*.sql`). Each
+lives in its own partition under the platform root, redirects to
+`org.stawi.daymark://sso/redirect`, and carries the
+`https://api.stawi.org/profile` audience.
+
+| | client_id | partition |
+|---|---|---|
+| Production | `dchut14pf2t1tsu24sr0` | `dchut14pf2t1tsu24sog` (Daymark) |
+| Development | `dchut1spf2t1vemum170` | `dchut1spf2t1vemum14g` (Daymark Development) |
+
+The release workflow builds with the production client (repository
+variable `OAUTH2_CLIENT_ID`). Local and test builds use the development
+client. `exchange-token` accepts both (`ANTINVESTOR_CLIENT_IDS`), because
+both talk to the one Supabase project.
 
 ### 3. App
 
 ```sh
 flutter run \
-  --dart-define=OAUTH2_CLIENT_ID=<client id> \
-  --dart-define=SUPABASE_URL=https://<ref>.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<anon or publishable key>
+  --dart-define=OAUTH2_CLIENT_ID=dchut1spf2t1vemum170 \
+  --dart-define=SUPABASE_URL=https://hefvlzaqaxpsfrzvopfr.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=sb_publishable_IbdvqPQ6BG9HCJO8IONBbw_KsqHUbDw
 # optional: OAUTH2_ISSUER_URL, OAUTH2_AUDIENCES, API_BASE_URL, PROFILE_URL, SHARE_LINK_BASE
 ```
 
