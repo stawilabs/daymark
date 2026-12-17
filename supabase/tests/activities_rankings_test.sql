@@ -44,7 +44,7 @@ end $$;
 select pg_temp.check(activity_name_key('Ушу тренировки') <> '', 'name key survives non-latin names');
 
 select pg_temp.check((select (a).status = 'community' and (a).created_by = 'ann'
-  from (select create_activity('Pushups x', 'number', 'reps', array['sum'], 'higher') a) s),
+  from (select create_activity('Pushups x', 'number', 'reps', array['sum','min'], 'higher') a) s),
   'new activity is community and owned by creator');
 
 -- Linking through push_track
@@ -111,5 +111,32 @@ select push_track(jsonb_build_object('id', 'c0000000-0000-0000-0000-000000000006
 select pg_temp.check((select activity_id from tracks where id = 'c0000000-0000-0000-0000-000000000006')
   = (select id from activities where name = 'Push-ups'), 'push to a merged activity stores the target');
 
+-- Direct table writes cannot bypass activity validation
+select pg_temp.act_as('ann');
+do $$ begin
+  begin
+    update tracks set activity_id = (select id from activities where name = 'Running'), unit = 'mi'
+    where id = 'c0000000-0000-0000-0000-000000000003';
+    raise exception 'FAILED: direct update bypassed the activity shape check';
+  exception when sqlstate '22023' then raise notice 'ok: direct update with wrong unit rejected';
+  end;
+end $$;
+update tracks set activity_id = (select id from activities where name = 'Pushups x'), unit = 'reps'
+where id = 'c0000000-0000-0000-0000-000000000006';
+select pg_temp.check((select activity_id from tracks where id = 'c0000000-0000-0000-0000-000000000006')
+  = (select id from activities where name = 'Push-ups'), 'direct update to a merged activity stores the target');
+
+-- created_by is hidden
+do $$ begin
+  begin
+    perform created_by from activities;
+    raise exception 'FAILED: created_by readable';
+  exception when insufficient_privilege then raise notice 'ok: created_by not readable';
+  end;
+end $$;
+select pg_temp.check((select count(*) from (select id, name from activities) s) >= 22, 'id and name readable');
+
 reset role;
+select pg_temp.check((select aggregations from activities where name = 'Push-ups')
+  = array['sum','average','max','min'], 'merge unions aggregations into the target, target order first');
 select 'ALL TESTS PASSED' as result;

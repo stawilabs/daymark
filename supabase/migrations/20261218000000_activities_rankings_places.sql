@@ -37,7 +37,10 @@ create trigger activities_touch before insert or update on public.activities
 
 alter table public.activities enable row level security;
 create policy activities_read on public.activities for select to authenticated using (true);
-grant select on public.activities to authenticated;
+-- created_by is not exposed: column-level select on everything else.
+grant select (id, name, name_key, value_type, unit, aggregations, better, status,
+              merged_into, created_at, server_updated_at)
+  on public.activities to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- tracks and profiles
@@ -139,33 +142,41 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Linked tracks must match their activity, whoever writes them (RLS lets
+-- owners write tracks directly, so this cannot live only in push_track).
+-- A merged activity is replaced by its final target.
+create or replace function public.tracks_activity_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  act activities;
+begin
+  loop
+    select * into act from activities where id = new.activity_id;
+    if not found then
+      raise exception 'unknown activity' using errcode = '22023';
+    end if;
+    exit when act.merged_into is null;
+    new.activity_id := act.merged_into;
+  end loop;
+  if act.value_type <> new.value_type or act.unit <> new.unit then
+    raise exception 'track value type or unit differs from its activity' using errcode = '22023';
+  end if;
+  if not (new.aggregation = any (act.aggregations)) then
+    raise exception 'aggregation not allowed for this activity' using errcode = '22023';
+  end if;
+  return new;
+end $$;
+create trigger tracks_activity_guard before insert or update on public.tracks
+  for each row when (new.activity_id is not null)
+  execute function public.tracks_activity_guard();
+
 -- push_track: now carries activity_id and in_rankings. Same version-wins
--- rule as before; a merged activity is swapped for its final target, and a
--- linked track must match the activity's shape.
+-- rule as before; activity validation is the tracks trigger's job.
 create or replace function public.push_track(p jsonb) returns public.tracks
 language plpgsql security invoker set search_path = public as $$
 declare
   result tracks;
-  act_id uuid := (p->>'activity_id')::uuid;
-  act activities;
 begin
-  if act_id is not null then
-    loop
-      select * into act from activities where id = act_id;
-      if not found then
-        raise exception 'unknown activity' using errcode = '22023';
-      end if;
-      exit when act.merged_into is null;
-      act_id := act.merged_into;
-    end loop;
-    if act.value_type <> p->>'value_type' or act.unit <> coalesce(p->>'unit', '') then
-      raise exception 'track value type or unit differs from its activity' using errcode = '22023';
-    end if;
-    if not (p->>'aggregation' = any (act.aggregations)) then
-      raise exception 'aggregation not allowed for this activity' using errcode = '22023';
-    end if;
-  end if;
-
   insert into tracks as t (id, owner_id, name, description, value_type, unit, frequency,
                            visibility, aggregation, version, created_at, updated_at, deleted_at,
                            activity_id, in_rankings)
@@ -173,7 +184,7 @@ begin
           p->>'value_type', coalesce(p->>'unit', ''), p->>'frequency', p->>'visibility',
           p->>'aggregation', (p->>'version')::int, (p->>'created_at')::timestamptz,
           (p->>'updated_at')::timestamptz, (p->>'deleted_at')::timestamptz,
-          act_id, coalesce((p->>'in_rankings')::boolean, true))
+          (p->>'activity_id')::uuid, coalesce((p->>'in_rankings')::boolean, true))
   on conflict (id) do update set
     name = excluded.name, description = excluded.description, unit = excluded.unit,
     frequency = excluded.frequency, visibility = excluded.visibility,
