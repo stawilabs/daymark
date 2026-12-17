@@ -1,10 +1,11 @@
 # Tag vX.Y.Z → tests → signed AAB → Play internal track + GitHub release.
-# Promote internal → production in Play Console (or with the Play API).
+# Promote internal → production with the "Promote" workflow (Actions → Promote → Run).
 #
 # Repository variables: OAUTH2_CLIENT_ID, SUPABASE_URL, SUPABASE_ANON_KEY
 # Repository secrets:   ANDROID_SIGNING_KEY (base64 upload.jks),
 #                       ANDROID_KEYSTORE_PASSWORD, ANDROID_SIGNING_KEY_PASSWORD,
 #                       GOOGLE_PLAY_SERVICE_ACCOUNT (JSON; optional, skips Play upload if unset)
+# Repository variable:  PLAY_RELEASE_STATUS (optional: "draft" while the app is unpublished)
 name: Release
 
 on:
@@ -27,6 +28,8 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -93,9 +96,14 @@ jobs:
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           cp build/app/outputs/bundle/release/app-release.aab "daymark-${{ steps.version.outputs.version }}.aab"
 
+      - name: Release notes
+        run: |
+          mkdir -p whatsnew
+          NOTES=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | head -c 480)
+          [ -n "$NOTES" ] || NOTES="Improvements and fixes."
+          printf '%s\n' "$NOTES" > whatsnew/whatsnew-en-US
+
       - name: Upload to Play internal track
-        env:
-          PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
         if: env.PLAY_SA != ''
         uses: r0adkll/upload-google-play@v1
         with:
@@ -103,7 +111,13 @@ jobs:
           packageName: org.stawi.daymark
           releaseFiles: daymark-${{ steps.version.outputs.version }}.aab
           track: internal
-          status: completed
+          # "draft" until the app's first production release is live, then "completed".
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          whatsNewDirectory: whatsnew
+
+      - name: Play upload skipped
+        if: env.PLAY_SA == ''
+        run: echo "::notice::GOOGLE_PLAY_SERVICE_ACCOUNT is not set; upload the AAB from the GitHub release by hand."
 
       - name: GitHub release
         env:
