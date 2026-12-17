@@ -52,3 +52,4 @@ app.*.map.json
 *.jks
 *.keystore
 /android/build/
+WORK_STATE.md

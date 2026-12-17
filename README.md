@@ -78,6 +78,16 @@ supabase/
 
 ### 1. Supabase
 
+Production is project `hefvlzaqaxpsfrzvopfr`, connected to this repo through
+the Supabase GitHub integration (working directory `.`). Every push to
+`main` applies new files in `supabase/migrations/` and deploys the functions
+declared in `supabase/config.toml`. Migrations run inside one transaction
+each, so avoid non-transactional statements such as `create index
+concurrently`. The integration does not set function secrets, and it does
+not apply the rest of `config.toml`: set those once, as below.
+
+For a project without the integration:
+
 ```sh
 supabase link --project-ref <ref>
 supabase db push
