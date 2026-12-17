@@ -29,4 +29,6 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   run < "$f"
 done
 
-run < "$ROOT/supabase/tests/sync_and_rls_test.sql"
+for f in "$ROOT"/supabase/tests/*.sql; do
+  run < "$f"
+done
