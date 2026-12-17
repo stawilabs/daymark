@@ -144,6 +144,17 @@ end $$;
 select pg_temp.check((select count(*) from (select id, name from activities) s) >= 22, 'id and name readable');
 
 reset role;
+set role anon;
+do $$ begin
+  begin
+    perform id from activities;
+    raise exception 'FAILED: anon read activities';
+  exception when insufficient_privilege then raise notice 'ok: anon cannot read activities';
+  end;
+end $$;
+select pg_temp.act_as('ann');
+
+reset role;
 select pg_temp.check((select aggregations from activities where name = 'Push-ups')
   = array['sum','average','max','min'], 'merge unions aggregations into the target, target order first');
 select 'ALL TESTS PASSED' as result;

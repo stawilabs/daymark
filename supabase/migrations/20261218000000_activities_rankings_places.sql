@@ -37,6 +37,8 @@ create trigger activities_touch before insert or update on public.activities
 
 alter table public.activities enable row level security;
 create policy activities_read on public.activities for select to authenticated using (true);
+-- Supabase default privileges grant ALL on new tables; drop them first.
+revoke all on public.activities from anon, authenticated;
 -- created_by is not exposed: column-level select on everything else.
 grant select (id, name, name_key, value_type, unit, aggregations, better, status,
               merged_into, created_at, server_updated_at)
