@@ -16,6 +16,9 @@ Three parts:
 
 ## Goals
 
+- **An activity defines what is measured, not how it is read.** It fixes the value type and unit, the only things that must match for values to be comparable. How values add up (total, average, best, latest, …) is chosen per track and can be switched while viewing or ranking, within the ways that make sense for that activity. For example, blood sugar is never summed, but distance walked can be a weekly total or a weekly average. *(User correction, 2026-12-17.)*
+- **Extensible by data, not code changes.** New activities, units, allowed ways of adding up and ranking directions are rows and columns. A new way of adding up (say, median) is one enum value plus one case in the shared SQL helper and one in `Stats`.
+
 - Linking a track to an activity takes one step when the track is created. Unlinked tracks behave exactly as today.
 - Rankings are fair: everyone on an activity uses the same unit, value type and way of adding up.
 - **No one is identifiable from a ranking.** No names, no other people's individual values, and no group shown until it has at least 5 people.
@@ -66,45 +69,48 @@ Location storage was decided by the user: coordinates go to the existing geoloca
 | `name_key text` unique | lowercased, punctuation and spaces stripped, e.g. "pushups". Blocks exact duplicates and drives "did you mean". |
 | `value_type` | same enum as tracks |
 | `unit text` | e.g. "reps", "km"; empty for duration and boolean |
-| `aggregation` | same enum as tracks: how one person's entries add up in a period |
-| `better text` | `higher` or `lower`, which direction ranks first (e.g. screen time is `lower`) |
+| `aggregations text[]` | the ways of adding up that make sense for this activity, from the tracks enum, at least one; **the first is the default** |
+| `better text` | `higher`, `lower` or `none`. `none` is for measures with no "better" direction, such as blood sugar or weight: the ranking shows where you sit against the median but gives no position or top value. |
 | `status text` | `curated` or `community` |
 | `merged_into uuid` | null, or the activity it was merged into |
 | `created_by text` | profile id, null for curated |
 | `created_at`, `server_updated_at` | `server_updated_at` lets activities sync via `pull_changes` |
 
 - **RLS:** everyone signed in can read activities.
-- **Creating:** only through the RPC `create_activity(name, value_type, unit, aggregation, better)`. It returns the existing row if `name_key` already exists with the same shape, and errors if it exists with a different shape.
-- **Seeded curated list** (value type, unit, aggregation, better):
+- **Creating:** only through the RPC `create_activity(name, value_type, unit, aggregations, better)`. It returns the existing row if `name_key` already exists with the same value type and unit, and errors if it exists with a different value type or unit. Curators can widen a community activity's `aggregations` later.
+- **Seeded curated list.** In the ways-of-adding-up column, the first is the default.
 
-| activity | value type | unit | aggregation | better |
+| activity | value type | unit | ways of adding up | better |
 |---|---|---|---|---|
-| Steps | number | steps | sum | higher |
-| Push-ups | number | reps | sum | higher |
-| Sit-ups | number | reps | sum | higher |
-| Squats | number | reps | sum | higher |
-| Running | number | km | sum | higher |
-| Walking | number | km | sum | higher |
-| Cycling | number | km | sum | higher |
-| Swimming | number | m | sum | higher |
-| Workout time | duration | | sum | higher |
-| Reading time | duration | | sum | higher |
-| Pages read | number | pages | sum | higher |
-| Meditation | duration | | sum | higher |
-| Sleep | duration | | average | higher |
-| Water | number | glasses | sum | higher |
-| Fruit and veg | number | servings | sum | higher |
-| Screen time | duration | | sum | lower |
+| Steps | number | steps | sum, average, max | higher |
+| Push-ups | number | reps | sum, average, max | higher |
+| Sit-ups | number | reps | sum, average, max | higher |
+| Squats | number | reps | sum, average, max | higher |
+| Running | number | km | sum, average, max | higher |
+| Walking | number | km | sum, average, max | higher |
+| Cycling | number | km | sum, average, max | higher |
+| Swimming | number | m | sum, average, max | higher |
+| Workout time | duration | | sum, average, max | higher |
+| Reading time | duration | | sum, average, max | higher |
+| Pages read | number | pages | sum, average, max | higher |
+| Meditation | duration | | sum, average, max | higher |
+| Sleep | duration | | average, min, max | higher |
+| Water | number | glasses | sum, average | higher |
+| Fruit and veg | number | servings | sum, average | higher |
+| Screen time | duration | | sum, average | lower |
 | Workout days | boolean | | count | higher |
 | Alcohol-free days | boolean | | count | higher |
+| Blood sugar | number | mmol/L | average, last, min, max | none |
+| Weight | number | kg | last, average, min, max | none |
+| Resting heart rate | number | bpm | average, min, max, last | none |
 
 **`tracks`** gains:
 - `activity_id uuid null` referencing activities.
 - `in_rankings boolean not null default true`.
 
-When `activity_id` is set, `push_track` rejects the track unless its `value_type`, `unit` and `aggregation` match the activity's. The client copies them when linking, and the form locks those fields while linked.
+When `activity_id` is set, `push_track` rejects the track unless its `value_type` and `unit` match the activity's and its `aggregation` is one of the activity's `aggregations`. Linking copies the value type and unit, which are then locked. The track's own way of adding up stays the person's choice, defaulting to the activity's first, and can be changed any time without affecting stored entries.
 
-The owner can link or unlink an existing track, but only to an activity with the same value type, unit and aggregation as the track already has. A track is never reshaped by linking, so old entries can never be misread. To track the same thing in a different unit, start a new track. *(Builder-check call.)*
+The owner can link or unlink an existing track, but only to an activity with the same value type and unit as the track already has. If the track's way of adding up isn't allowed for that activity, linking switches it to the activity's default and says so. A track is never reshaped by linking, so old entries can never be misread. To track the same thing in a different unit, start a new track. *(Builder-check call.)*
 
 **`profiles`** gains `in_rankings boolean not null default true`, which each person sets for themselves.
 
@@ -124,7 +130,8 @@ The owner can link or unlink an existing track, but only to an activity with the
 - **Reading:** the ranking function reads it as security definer.
 - **No coordinates are stored here.**
 
-**Merging:** `merge_activity(from_id, to_id)` is callable only with the service role. It refuses unless both have the same `value_type`, `unit` and `aggregation`. It then:
+**Merging:** `merge_activity(from_id, to_id)` is callable only with the service role. It refuses unless both have the same `value_type` and `unit`. It then:
+- adds `from`'s `aggregations` to `to`'s, so no track loses its way of adding up
 - sets `from.merged_into = to`
 - points every track on `from` at `to`, bumping `server_updated_at` so the change syncs
 
@@ -134,7 +141,9 @@ The picker hides merged activities. A client that pushes a track still linked to
 
 ### Rankings RPC
 
-`activity_ranking(activity_id uuid, period text, anchor date) returns jsonb`
+`activity_ranking(activity_id uuid, period text, anchor date, aggregation text) returns jsonb`
+
+- **`aggregation`** must be one of the activity's `aggregations`, so "weekly total" and "weekly average" distance are two views of the same people.
 
 - **Period** is `day`, `week`, `month` or `year`, with bounds fixed in UTC around `anchor`. Weeks start on Monday.
   - No caller-chosen time zone, so nobody can slide windows across zones and subtract results to isolate one person's entries.
@@ -143,7 +152,7 @@ The picker hides merged activities. A client that pushes a track still linked to
   - Top and median are real values but carry no identity; that's the agreed trade-off.
 - **Participants:** people (`entries.recorded_by`) with at least one non-deleted entry in the period, on a non-deleted track where `activity_id` matches (following merges) and `in_rankings` is true, **and** whose own `profiles.in_rankings` is true.
   - Consent is per person: the track owner's switch controls the track, and each person's switch in Profile ("Include me in anonymous rankings", default on) controls their own entries on any track, including other people's shared ones. *(Builder-check call.)* A person with several linked tracks on the same activity is one participant, with all their entries combined.
-- **Value:** the activity's aggregation over that person's entries in the period: sum, count, average, last (by `recorded_at`), min or max.
+- **Value:** the requested aggregation over that person's raw entries in the period: sum, count, average, last (by `recorded_at`), min or max. This uses one shared SQL helper, `aggregate_values(values, aggregation)`, which is the single place a new way of adding up is added. Rankings work from raw entries, so any allowed aggregation is available with nothing precomputed.
 - **Town and country:** a person's place for the period is the most frequent (town, country) among their entries in it that have places. Ties go to the latest entry. People with no places count in the world scope only.
 - **Output, per scope** (`world`, `country`, `town`):
 
@@ -152,6 +161,9 @@ The picker hides merged activities. A client that pushes a track still linked to
   ```
 
   - `my_rank` uses competition ranking ("1, 2, 2, 4") in the activity's `better` direction.
+  - When `better` is `none`, `my_rank` and `top_value` are always null. The card shows "You 6.1 · median in Kenya 5.8 · 62% are below you".
+    - For this, the output also carries `below_share`: the share of participants whose value is below yours.
+    - It's returned only when the threshold is met, for every `better` value.
   - If a scope has **fewer than 5 participants**, only `participants` is returned and the other fields are null. That includes `my_value`, which the client already knows. The UI then says "Not enough people in Nairobi yet".
   - If the caller has no value in the period, `my_value` and `my_rank` are null, and the other fields are still shown if allowed.
 - **Never returned:** profile ids, names, or anyone's individual value other than the caller's own.
@@ -164,13 +176,24 @@ The picker hides merged activities. A client that pushes a track still linked to
   - search over curated activities first, then community ones
   - "did you mean" suggestions based on `name_key`
   - "Create '…'" at the bottom
-- Picking an activity fills in and locks value type, unit and how it adds up.
+- Picking an activity fills in and locks value type and unit. "How it adds up" stays editable but only offers the activity's allowed ways, with the default preselected.
 - "None (personal)" is the default and keeps today's form.
-- Creating an activity asks for unit, how it adds up and whether higher or lower is better, then calls `create_activity`.
+- Creating an activity asks for:
+  - its unit
+  - which ways of adding up make sense, with sensible ones prechecked by value type (number: sum, average, max; duration: sum, average, max; boolean: count)
+  - whether higher, lower or neither is better
+
+  It then calls `create_activity`.
 - Offline, the picker searches the locally synced activities. Creating needs to be online; otherwise the track saves unlinked with a note to link it later.
 
-**Track detail.** For a linked track, a **Rankings card**:
+**Track detail: flexible viewing.** On any track, linked or not, the summary and history chart get a "View as" selector with the track's allowed ways of adding up. An unlinked track offers all that fit its value type. The default is the track's own setting.
+- Switching the view is temporary and changes no data.
+- Stats are already computed on the device from raw entries, so this is a parameter to `Stats`, not new storage.
+- Future targets will use the same parameter, so a target can be "average ≤ 7 mmol/L per week" or "≥ 30 km total per week".
+
+For a linked track, a **Rankings card**:
 - Period chips: Day, Week, Month, Year. The default is the track's frequency period.
+- The aggregation follows the "View as" selector, so rankings and the chart always agree.
 - Three rows: Town, Country, World, each with "You 420 · #12 of 340 · top 1,150 · median 210" or the not-enough-people message.
 - A short line: "Rankings are anonymous. Turn off in track settings." That links to the `in_rankings` toggle.
 - Offline, it shows the last cached result with its time, or "Rankings need a connection".
@@ -243,7 +266,10 @@ The picker hides merged activities. A client that pushes a track still linked to
   - activity creation and dedupe by `name_key`
   - `push_track` shape check
   - `entry_places` RLS: another member of a shared track can't read your place
-  - ranking aggregation per type, ranking direction, tie ranks, and the 5-person threshold per scope
+  - every aggregation, including a non-default one on the same activity
+  - rejection of an aggregation the activity doesn't allow
+  - `better = none` returning no rank or top but a median and `below_share`
+  - ranking direction, tie ranks, and the 5-person threshold per scope
   - town as the period's most frequent place
   - merges re-pointing tracks
   - `in_rankings = false` excluded, deleted entries excluded
