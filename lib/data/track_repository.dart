@@ -680,9 +680,14 @@ class TrackRepository {
     _changed();
   }
 
-  /// Whether the user takes part in anonymous rankings (default yes).
-  static Future<bool> readInRankings(AppDatabase db) async =>
-      (await db.readValue(inRankingsKey)) != 'false';
+  /// The stored consent, or null when this device has no choice yet. Callers
+  /// must not send a default to the server: it may hold an opt-out.
+  static Future<bool?> readInRankings(AppDatabase db) async =>
+      switch (await db.readValue(inRankingsKey)) {
+        'true' => true,
+        'false' => false,
+        _ => null,
+      };
 
   static const inRankingsKey = 'in_rankings';
 

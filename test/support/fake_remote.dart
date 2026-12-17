@@ -50,7 +50,9 @@ class FakeRemote implements RemoteApi {
   @override
   Future<void> upsertProfile(Map<String, Object?> profile) async {
     _check(profile['id'] as String);
-    profiles[profile['id'] as String] = {...profile, '_t': _now()};
+    // Like a PostgREST upsert, columns that are not sent keep their value.
+    final id = profile['id'] as String;
+    profiles[id] = {...?profiles[id], ...profile, '_t': _now()};
   }
 
   @override

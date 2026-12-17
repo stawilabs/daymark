@@ -161,13 +161,13 @@ class SyncEngine {
     final person = await loadProfile();
     await db.into(db.profiles).insertOnConflictUpdate(person);
     await remote.upsertProfile(
-      Payloads.profile(person, inRankings: await readInRankings()),
+      Payloads.profile(
+        person,
+        inRankings: await TrackRepository.readInRankings(db),
+      ),
     );
     await db.writeValue(profileSyncedKey, _clock().toIso8601String());
   }
-
-  Future<bool> readInRankings() async =>
-      (await db.readValue('in_rankings')) != 'false';
 
   /// Forces the profile to be fetched and mirrored on the next sync.
   Future<void> invalidateProfile() => (db.delete(
@@ -190,7 +190,12 @@ class SyncEngine {
       return p != 0 ? p : a.enqueuedAt.compareTo(b.enqueuedAt);
     });
 
+    // One failed location point means the service is down or slow: leave the
+    // rest queued until the next cycle so entries and the pull never wait.
+    var geoStopped = false;
     for (final op in due) {
+      final isGeo = op.kind == OutboxKind.geoPoint.name;
+      if (isGeo && geoStopped) continue;
       try {
         await _send(op);
         // Only clear the exact change that was sent; a newer one may have
@@ -203,7 +208,11 @@ class SyncEngine {
             ))
             .go();
       } on RemoteException catch (e) {
-        if (e.offline) rethrow; // nothing else will get through either
+        if (isGeo) {
+          geoStopped = true;
+        } else if (e.offline) {
+          rethrow; // nothing else will get through either
+        }
         await _recordFailure(op, e);
       }
     }
@@ -351,6 +360,8 @@ class SyncEngine {
             .insertOnConflictUpdate(Payloads.profileFromServer(p));
       }
 
+      await _adoptServerConsent(result.profiles);
+
       for (final a in result.activities) {
         await db
             .into(db.activities)
@@ -445,6 +456,26 @@ class SyncEngine {
 
     for (final n in notices) {
       _activity.add(n);
+    }
+  }
+
+  /// The server holds the consent after a reinstall or on a new device. Take
+  /// it unless this device has a choice that has not been pushed yet.
+  Future<void> _adoptServerConsent(List<Map<String, dynamic>> profiles) async {
+    for (final p in profiles) {
+      final server = p['in_rankings'];
+      if (p['id'] != me || server is! bool) continue;
+      final pending =
+          await (db.select(db.outbox)..where(
+                (o) =>
+                    o.kind.equals(OutboxKind.profile.name) &
+                    o.entityId.equals(me),
+              ))
+              .getSingleOrNull();
+      final local = await TrackRepository.readInRankings(db);
+      if (local == null || pending == null) {
+        await db.writeValue(TrackRepository.inRankingsKey, server.toString());
+      }
     }
   }
 

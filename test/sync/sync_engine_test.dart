@@ -3,6 +3,7 @@ import 'package:daymark/data/track_repository.dart';
 import 'package:daymark/domain/activity_x.dart';
 import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/location/geo_fix.dart';
+import 'package:daymark/location/geo_sink.dart';
 import 'package:daymark/location/place.dart';
 import 'package:daymark/sync/remote_api.dart';
 import 'package:daymark/sync/sync_engine.dart';
@@ -430,6 +431,58 @@ void main() {
     expect(a!.allowed, [Aggregation.sum, Aggregation.max]);
   });
 
+  group('rankings consent', () {
+    test(
+      'absent local key leaves in_rankings out of the profile push',
+      () async {
+        await engine.sync();
+        expect(remote.profiles['john']!.containsKey('in_rankings'), isFalse);
+      },
+    );
+
+    test('an explicit false is sent', () async {
+      await db.writeValue('in_rankings', 'false');
+      await engine.sync();
+      expect(remote.profiles['john']!['in_rankings'], false);
+    });
+
+    test('server false with no local key is adopted on pull', () async {
+      remote.profiles['john'] = {
+        'id': 'john',
+        'in_rankings': false,
+        '_t': DateTime(2026, 12, 1),
+      };
+      await engine.sync();
+      expect(remote.profiles['john']!['in_rankings'], false);
+      expect(await db.readValue('in_rankings'), 'false');
+      expect(await repo.watchInRankings().first, isFalse);
+    });
+
+    test('a pending local choice beats the server value', () async {
+      remote.profiles['john'] = {
+        'id': 'john',
+        'in_rankings': true,
+        '_t': DateTime(2026, 12, 1),
+      };
+      await engine.sync();
+      remote.offline = true;
+      await repo.saveOwnProfile(
+        const Person(
+          id: 'john',
+          username: 'john',
+          displayName: 'J',
+          avatarUrl: null,
+        ),
+      );
+      await repo.setInRankings(false);
+      remote.offline = false;
+      remote.profiles['john']!['in_rankings'] = true;
+      await engine.sync();
+      expect(remote.profiles['john']!['in_rankings'], false);
+      expect(await db.readValue('in_rankings'), 'false');
+    });
+  });
+
   group('places and location points', () {
     final fix = GeoFix(
       lat: -1.29,
@@ -468,6 +521,48 @@ void main() {
       expect(rows.single.attempts, 1);
       expect(rows.single.failedReason, isNull);
     });
+
+    test(
+      'after the first geo failure the cycle sends no more points',
+      () async {
+        geo.failWith = Exception('boom');
+        var calls = 0;
+        final counting = _CountingSink(geo, () => calls++);
+        final e = SyncEngine(
+          db: db,
+          remote: remote,
+          me: 'john',
+          clock: () => clock,
+          geo: counting,
+          loadProfile: () async => const Person(
+            id: 'john',
+            username: 'john',
+            displayName: 'J',
+            avatarUrl: null,
+          ),
+        );
+        addTearDown(e.dispose);
+        final track = await pushups();
+        for (var i = 0; i < 3; i++) {
+          final entry = await repo.recordEntry(
+            trackId: track.id,
+            value: 1.0 + i,
+          );
+          await repo.attachPlace(entry.id, place, fix);
+        }
+        await e.sync();
+
+        expect(calls, 1);
+        expect(remote.entries, hasLength(3));
+        expect(remote.places, hasLength(3));
+        expect(await db.readValue(SyncEngine.pullCursorKey), isNotNull);
+        final points = (await db.select(db.outbox).get())
+            .where((o) => o.kind == 'geoPoint')
+            .toList();
+        expect(points, hasLength(3));
+        expect(points.map((o) => o.attempts).toList()..sort(), [0, 0, 1]);
+      },
+    );
 
     test('rejected geo point is dropped for good', () async {
       geo.rejected = 1;
@@ -545,4 +640,18 @@ void main() {
       expect(kinds, isNot(contains('entryPlace')));
     });
   });
+}
+
+class _CountingSink implements GeoSink {
+  _CountingSink(this.inner, this.onCall);
+  final GeoSink inner;
+  final void Function() onCall;
+  @override
+  Future<GeoIngestResult> ingest(
+    String subjectId,
+    List<Map<String, Object?>> points,
+  ) {
+    onCall();
+    return inner.ingest(subjectId, points);
+  }
 }
