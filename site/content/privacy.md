@@ -31,13 +31,13 @@ Only to run the app: to store your tracks and entries, sync them between your de
 ## Location
 
 - **When:** Daymark asks for your precise location only while the app is open, at the moment you record an entry, and only if you have allowed it. It never tracks you in the background.
-- **Coordinates:** your exact coordinates are stored in Stawi's geolocation service. They are visible only to you and are kept for 90 days.
+- **Coordinates:** your exact coordinates are sent to Stawi's geolocation service together with your Stawi profile id and a random ID created for this installation of the app (it identifies nothing else about your phone). They are visible only to you and are kept for 90 days.
 - **Town and country:** the town and country are stored with the entry. They are used for your own places timeline and for anonymous rankings, and are never shown to other people.
 - **Optional:** location is not required. The app works fully without it, and you can turn it off at any time in **Profile**.
 
 ## Anonymous rankings
 
-When a track is linked to an activity (such as push-ups, running or sleep), Daymark can show where you stand in your town, your country and the world: your position, the top value and the median. Rankings never show anyone's name or anyone else's individual values, and any group with fewer than 5 people is hidden. You can turn rankings off at any time in **Profile**.
+When a track is linked to an activity (such as push-ups, running or sleep), Daymark can show where you stand in your town, your country and the world: your position, the median and, in larger groups, the top value, rounded. Rankings never show anyone's name or anyone else's individual values. While fewer than 5 other people take part, only the number of people taking part is shown, and the top value appears only once at least 20 others take part. You can turn rankings off at any time in **Profile**.
 
 ## Who can see your data
 
