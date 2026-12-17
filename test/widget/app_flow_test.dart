@@ -1,0 +1,214 @@
+import 'package:daymark/app/app.dart';
+import 'package:daymark/app/providers.dart';
+import 'package:daymark/app/router.dart';
+import 'package:daymark/data/database.dart';
+import 'package:daymark/domain/track_types.dart';
+import 'package:daymark/sync/remote_api.dart';
+import 'package:daymark/sync/sync_engine.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_remote.dart';
+
+class _SignedIn extends SessionController {
+  _SignedIn(this.id);
+  final String? id;
+
+  @override
+  Future<Session?> build() async => id == null ? null : Session(id!);
+}
+
+void main() {
+  late AppDatabase db;
+  late FakeRemote remote;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    remote = FakeRemote(me: 'john');
+  });
+
+  Future<void> pumpApp(WidgetTester tester, {String? user = 'john'}) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          missingConfigProvider.overrideWithValue(const []),
+          databaseProvider.overrideWithValue(db),
+          remoteApiProvider.overrideWithValue(remote),
+          sessionProvider.overrideWith(() => _SignedIn(user)),
+          syncEngineProvider.overrideWith((ref) {
+            final engine = SyncEngine(
+              db: db,
+              remote: ref.watch(remoteApiProvider),
+              me: ref.watch(meProvider),
+              loadProfile: () async => const Person(
+                id: 'john',
+                username: 'john',
+                displayName: 'John Doe',
+                avatarUrl: null,
+              ),
+            );
+            ref.onDispose(engine.dispose);
+            return engine;
+          }),
+        ],
+        child: const DaymarkApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  // The in-memory database lives in the test's fake-async zone, so its
+  // close has to be pumped rather than awaited directly.
+  Future<void> tearDownApp(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final closing = db.close();
+    await tester.pump(const Duration(seconds: 1));
+    await closing;
+  }
+
+  testWidgets('signed-out users see the sign-in screen', (tester) async {
+    await pumpApp(tester, user: null);
+    expect(find.text('Continue with Stawi account'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('create a track, record offline, and see it on home', (
+    tester,
+  ) async {
+    remote.offline = true;
+    await pumpApp(tester);
+
+    expect(find.text('Your overview'), findsOneWidget);
+    expect(find.text('Create your first track'), findsOneWidget);
+
+    await tester.tap(find.text('Create your first track'));
+    await tester.pumpAndSettle();
+
+    // Name is required.
+    await tester.tap(find.text('Create track'));
+    await tester.pumpAndSettle();
+    expect(find.text('Give it a name'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, 'Push-ups');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Unit, e.g. km, repetitions, litres'),
+      'reps',
+    );
+    await tester.tap(find.text('Create track'));
+    await tester.pumpAndSettle();
+
+    // Lands on the new track.
+    expect(find.text('Push-ups'), findsOneWidget);
+    expect(find.text('Nothing recorded yet'), findsOneWidget);
+
+    await tester.tap(find.text('Record'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '35');
+    await tester.tap(find.widgetWithText(FilledButton, 'Record'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('35'), findsWidgets);
+    expect(find.text('Not synced yet'), findsOneWidget);
+    expect(remote.entries, isEmpty);
+
+    // Back home, the card shows today's total.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Push-ups'), findsOneWidget);
+    expect(find.text('Reps · Daily'), findsOneWidget);
+    expect(find.text('35'), findsOneWidget);
+
+    // Reconnect: the outbox drains.
+    remote.offline = false;
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+    expect(remote.entries.values.single['value'], 35);
+
+    await tearDownApp(tester);
+  });
+
+  testWidgets(
+    'a share link for a personal track asks to make it shared first',
+    (tester) async {
+      await pumpApp(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(DaymarkApp)),
+      );
+      final pending = container
+          .read(repositoryProvider)
+          .createTrack(
+            name: 'Water',
+            valueType: ValueType.number,
+            frequency: Frequency.daily,
+            visibility: TrackVisibility.personal,
+            aggregation: Aggregation.sum,
+          );
+      await tester.pumpAndSettle();
+      final track = await pending;
+      container.read(routerProvider).push('/track/${track.id}');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Share'));
+      await tester.pumpAndSettle();
+      expect(find.text('Make it shared'), findsOneWidget);
+
+      await tester.tap(find.text('Make it shared'));
+      await tester.pumpAndSettle();
+      expect(find.text('Share invite link'), findsOneWidget);
+
+      await tearDownApp(tester);
+    },
+  );
+
+  testWidgets('discover lists public tracks and follows them', (tester) async {
+    remote.discoverResults = [
+      DiscoveredTrack.fromJson({
+        'id': 't-peter',
+        'owner_id': 'peter',
+        'owner_name': 'Peter',
+        'name': 'Running',
+        'description': 'Morning runs',
+        'value_type': 'number',
+        'unit': 'km',
+        'frequency': 'daily',
+        'aggregation': 'sum',
+        'follower_count': 3,
+      }),
+    ];
+    remote.serverTrack('t-peter', 'peter');
+    remote.serverEntry('e1', 't-peter', 'peter', 5.2);
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Following').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Not following anything yet'), findsOneWidget);
+
+    await tester.tap(find.text('Discover').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Running'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Follow'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Following').at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Running'), findsOneWidget);
+    expect(find.text('5.2'), findsOneWidget);
+
+    await tearDownApp(tester);
+  });
+}

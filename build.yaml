@@ -1,0 +1,8 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Keep millisecond precision and time zones for recorded_at.
+          store_date_time_values_as_text: true
+

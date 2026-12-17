@@ -1,0 +1,431 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:drift/drift.dart';
+
+import '../data/database.dart';
+import '../data/payloads.dart';
+import '../data/track_repository.dart';
+import 'remote_api.dart';
+
+/// Snapshot of synchronisation for the UI.
+class SyncStatus {
+  const SyncStatus({
+    this.online = true,
+    this.syncing = false,
+    this.lastSyncedAt,
+    this.lastError,
+  });
+
+  final bool online;
+  final bool syncing;
+  final DateTime? lastSyncedAt;
+  final String? lastError;
+
+  SyncStatus copyWith({
+    bool? online,
+    bool? syncing,
+    DateTime? lastSyncedAt,
+    String? lastError,
+    bool clearError = false,
+  }) => SyncStatus(
+    online: online ?? this.online,
+    syncing: syncing ?? this.syncing,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+    lastError: clearError ? null : (lastError ?? this.lastError),
+  );
+}
+
+/// A new entry from someone else on a track with notifications on.
+class ActivityNotice {
+  const ActivityNotice(this.entry, this.trackName, this.who);
+
+  final Entry entry;
+  final String trackName;
+  final String who;
+}
+
+/// Supplies the signed-in user's profile from the profile service.
+typedef ProfileLoader = Future<Person> Function();
+
+/// Pushes the outbox, then pulls what changed. Local data is always the
+/// source of truth for the UI; this only reconciles it with the server.
+class SyncEngine {
+  SyncEngine({
+    required this.db,
+    required this.remote,
+    required this.me,
+    required this.loadProfile,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  final AppDatabase db;
+  final RemoteApi remote;
+  final String me;
+  final ProfileLoader loadProfile;
+  final DateTime Function() _clock;
+
+  static const pullCursorKey = 'pull_cursor';
+  static const profileSyncedKey = 'profile_synced_at';
+
+  /// Pulls overlap the previous cursor so rows committed out of order are
+  /// not missed. Applying them twice is harmless.
+  static const pullOverlap = Duration(minutes: 2);
+  static const profileRefresh = Duration(hours: 12);
+
+  final _status = StreamController<SyncStatus>.broadcast();
+  final _activity = StreamController<ActivityNotice>.broadcast();
+  SyncStatus _current = const SyncStatus();
+  Future<void>? _running;
+  bool _again = false;
+  Timer? _debounce;
+
+  Stream<SyncStatus> get status => _status.stream;
+  SyncStatus get currentStatus => _current;
+  Stream<ActivityNotice> get activity => _activity.stream;
+
+  void _emit(SyncStatus s) {
+    _current = s;
+    if (!_status.isClosed) _status.add(s);
+  }
+
+  void setOnline(bool online) {
+    final cameBack = online && !_current.online;
+    _emit(_current.copyWith(online: online));
+    if (cameBack) requestSync();
+  }
+
+  /// Coalesces bursts of triggers (typing, realtime events) into one run.
+  void requestSync({Duration delay = const Duration(milliseconds: 400)}) {
+    _debounce?.cancel();
+    _debounce = Timer(delay, () => unawaited(sync()));
+  }
+
+  /// Runs one full cycle. Concurrent calls join the running cycle and
+  /// schedule one more, so no trigger is lost.
+  Future<void> sync() {
+    if (_running != null) {
+      _again = true;
+      return _running!;
+    }
+    final run = _cycle().whenComplete(() {
+      _running = null;
+      if (_again) {
+        _again = false;
+        unawaited(sync());
+      }
+    });
+    _running = run;
+    return run;
+  }
+
+  Future<void> _cycle() async {
+    _emit(_current.copyWith(syncing: true));
+    try {
+      await _ensureProfile();
+      await pushOutbox();
+      await pull();
+      _emit(
+        _current.copyWith(
+          syncing: false,
+          online: true,
+          lastSyncedAt: _clock(),
+          clearError: true,
+        ),
+      );
+    } on RemoteException catch (e) {
+      _emit(
+        _current.copyWith(
+          syncing: false,
+          online: !e.offline,
+          lastError: e.offline ? null : e.message,
+        ),
+      );
+    } catch (e) {
+      _emit(_current.copyWith(syncing: false, lastError: '$e'));
+    }
+  }
+
+  /// Mirrors the Antinvestor profile into Supabase. The server needs it
+  /// before any track or entry that references the user.
+  Future<void> _ensureProfile() async {
+    final last = await db.readValue(profileSyncedKey);
+    if (last != null &&
+        _clock().difference(DateTime.parse(last)) < profileRefresh) {
+      return;
+    }
+    final person = await loadProfile();
+    await db.into(db.profiles).insertOnConflictUpdate(person);
+    await remote.upsertProfile(Payloads.profile(person));
+    await db.writeValue(profileSyncedKey, _clock().toIso8601String());
+  }
+
+  /// Forces the profile to be fetched and mirrored on the next sync.
+  Future<void> invalidateProfile() => (db.delete(
+    db.keyValues,
+  )..where((k) => k.key.equals(profileSyncedKey))).go();
+
+  // ------------------------------------------------------------------ push
+
+  Future<void> pushOutbox() async {
+    final due =
+        await (db.select(db.outbox)..where(
+              (o) =>
+                  o.failedReason.isNull() &
+                  o.nextAttemptAt.isSmallerOrEqualValue(_clock()),
+            ))
+            .get();
+    due.sort((a, b) {
+      final p = OutboxKind.fromName(a.kind).priority
+          .compareTo(OutboxKind.fromName(b.kind).priority);
+      return p != 0 ? p : a.enqueuedAt.compareTo(b.enqueuedAt);
+    });
+
+    for (final op in due) {
+      try {
+        await _send(op);
+        // Only clear the exact change that was sent; a newer one may have
+        // replaced it while the request was in flight.
+        await (db.delete(db.outbox)..where(
+              (o) =>
+                  o.kind.equals(op.kind) &
+                  o.entityId.equals(op.entityId) &
+                  o.token.equals(op.token),
+            ))
+            .go();
+      } on RemoteException catch (e) {
+        if (e.offline) rethrow; // nothing else will get through either
+        await _recordFailure(op, e);
+      }
+    }
+  }
+
+  Future<void> _send(PendingChange op) async {
+    final payload = jsonDecode(op.payload) as Map<String, dynamic>;
+    switch (OutboxKind.fromName(op.kind)) {
+      case OutboxKind.profile:
+        await remote.upsertProfile(payload);
+      case OutboxKind.track:
+        final server = await remote.pushTrack(payload);
+        await _acceptTrack(server);
+      case OutboxKind.entry:
+        final server = await remote.pushEntry(payload);
+        await _acceptEntry(server);
+      case OutboxKind.invitation:
+        await remote.createInvitation(payload);
+      case OutboxKind.memberAdd:
+        await remote.addMember(payload);
+        await _cleanMember(
+          payload['track_id'] as String,
+          payload['user_id'] as String,
+        );
+      case OutboxKind.membership:
+        final trackId = op.entityId;
+        switch (payload['action']) {
+          case 'follow':
+            await remote.follow(trackId);
+          case 'leave':
+            await remote.leave(trackId, me);
+        }
+        final notify = payload['notification_enabled'];
+        if (notify is bool && payload['action'] != 'leave') {
+          await remote.setNotifications(trackId, me, notify);
+        }
+        await _cleanMember(trackId, me);
+    }
+  }
+
+  Future<void> _recordFailure(PendingChange op, RemoteException e) async {
+    final attempts = op.attempts + 1;
+    if (e.permanent) {
+      await _update(
+        op,
+        OutboxCompanion(
+          attempts: Value(attempts),
+          failedReason: Value(e.message),
+        ),
+      );
+      return;
+    }
+    // 5s, 10s, 20s … capped at 30 minutes, with jitter.
+    final base = Duration(seconds: 5 * pow(2, min(attempts - 1, 9)).toInt());
+    final capped = base > const Duration(minutes: 30)
+        ? const Duration(minutes: 30)
+        : base;
+    final jitter = Duration(
+      milliseconds: Random().nextInt(capped.inMilliseconds ~/ 5 + 1),
+    );
+    await _update(
+      op,
+      OutboxCompanion(
+        attempts: Value(attempts),
+        nextAttemptAt: Value(_clock().add(capped + jitter)),
+      ),
+    );
+  }
+
+  Future<void> _update(PendingChange op, OutboxCompanion values) =>
+      (db.update(db.outbox)..where(
+            (o) =>
+                o.kind.equals(op.kind) &
+                o.entityId.equals(op.entityId) &
+                o.token.equals(op.token),
+          ))
+          .write(values);
+
+  /// Adopts the server's row when it is at least as new as ours. A newer
+  /// local edit stays dirty and goes out on its own outbox entry.
+  Future<void> _acceptTrack(Map<String, dynamic> server) async {
+    final row = Payloads.trackFromServer(server);
+    final local = await (db.select(
+      db.tracks,
+    )..where((t) => t.id.equals(row.id.value))).getSingleOrNull();
+    if (local == null || row.version.value >= local.version) {
+      await db.into(db.tracks).insertOnConflictUpdate(row);
+    }
+  }
+
+  Future<void> _acceptEntry(Map<String, dynamic> server) async {
+    final row = Payloads.entryFromServer(server);
+    final local = await (db.select(
+      db.entries,
+    )..where((e) => e.id.equals(row.id.value))).getSingleOrNull();
+    if (local == null || row.revision.value >= local.revision) {
+      await db.into(db.entries).insertOnConflictUpdate(row);
+    }
+  }
+
+  Future<void> _cleanMember(String trackId, String userId) =>
+      (db.update(db.members)
+            ..where((m) => m.trackId.equals(trackId) & m.userId.equals(userId)))
+          .write(const MembersCompanion(dirty: Value(false)));
+
+  // ------------------------------------------------------------------ pull
+
+  Future<void> pull() async {
+    final cursor = await db.readValue(pullCursorKey);
+    final since = cursor == null
+        ? null
+        : DateTime.parse(cursor).subtract(pullOverlap);
+    final result = await remote.pull(since);
+    final notices = <ActivityNotice>[];
+
+    await db.transaction(() async {
+      for (final p in result.profiles) {
+        await db
+            .into(db.profiles)
+            .insertOnConflictUpdate(Payloads.profileFromServer(p));
+      }
+
+      for (final t in result.tracks) {
+        final row = Payloads.trackFromServer(t);
+        final local = await (db.select(
+          db.tracks,
+        )..where((x) => x.id.equals(row.id.value))).getSingleOrNull();
+        // A pending local edit with a higher version wins until it is pushed.
+        if (local == null ||
+            !local.dirty ||
+            row.version.value >= local.version) {
+          await db.into(db.tracks).insertOnConflictUpdate(row);
+        }
+      }
+
+      for (final m in result.members) {
+        final row = Payloads.memberFromServer(m);
+        final local =
+            await (db.select(db.members)..where(
+                  (x) =>
+                      x.trackId.equals(row.trackId.value) &
+                      x.userId.equals(row.userId.value),
+                ))
+                .getSingleOrNull();
+        if (local == null || !local.dirty) {
+          await db.into(db.members).insertOnConflictUpdate(row);
+        }
+      }
+
+      final memberships = {
+        for (final m in await (db.select(
+          db.members,
+        )..where((m) => m.userId.equals(me))).get())
+          m.trackId: m,
+      };
+      final names = {
+        for (final p in await db.select(db.profiles).get())
+          p.id: p.displayName ?? p.username ?? 'Someone',
+      };
+
+      for (final e in result.entries) {
+        final row = Payloads.entryFromServer(e);
+        final local = await (db.select(
+          db.entries,
+        )..where((x) => x.id.equals(row.id.value))).getSingleOrNull();
+        if (local != null &&
+            local.dirty &&
+            row.revision.value < local.revision) {
+          continue;
+        }
+        await db.into(db.entries).insertOnConflictUpdate(row);
+
+        final membership = memberships[row.trackId.value];
+        if (local == null &&
+            cursor != null &&
+            row.recordedBy.value != me &&
+            row.deletedAt.value == null &&
+            (membership?.notificationEnabled ?? false)) {
+          final track = await (db.select(
+            db.tracks,
+          )..where((t) => t.id.equals(row.trackId.value))).getSingleOrNull();
+          final entry = await (db.select(
+            db.entries,
+          )..where((x) => x.id.equals(row.id.value))).getSingle();
+          notices.add(
+            ActivityNotice(
+              entry,
+              track?.name ?? 'a track',
+              names[row.recordedBy.value] ?? 'Someone',
+            ),
+          );
+        }
+      }
+
+      for (final trackId in result.revoked) {
+        await _dropTrack(trackId);
+      }
+
+      await db.writeValue(pullCursorKey, result.serverTime.toIso8601String());
+    });
+
+    for (final n in notices) {
+      _activity.add(n);
+    }
+  }
+
+  /// Removes a track the user can no longer see. Their own tracks are kept.
+  Future<void> _dropTrack(String trackId) async {
+    final track = await (db.select(
+      db.tracks,
+    )..where((t) => t.id.equals(trackId))).getSingleOrNull();
+    if (track != null && track.ownerId == me) return;
+    final myMembership =
+        await (db.select(db.members)
+              ..where((m) => m.trackId.equals(trackId) & m.userId.equals(me)))
+            .getSingleOrNull();
+    // A re-follow that has not been pushed yet must survive.
+    if (myMembership != null &&
+        myMembership.dirty &&
+        myMembership.deletedAt == null) {
+      return;
+    }
+    await (db.delete(db.entries)..where((e) => e.trackId.equals(trackId))).go();
+    await (db.delete(db.members)..where((m) => m.trackId.equals(trackId))).go();
+    await (db.delete(db.tracks)..where((t) => t.id.equals(trackId))).go();
+  }
+
+  void dispose() {
+    _debounce?.cancel();
+    _status.close();
+    _activity.close();
+  }
+}

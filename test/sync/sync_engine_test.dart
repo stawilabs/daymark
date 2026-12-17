@@ -1,0 +1,386 @@
+import 'package:daymark/data/database.dart';
+import 'package:daymark/data/track_repository.dart';
+import 'package:daymark/domain/track_types.dart';
+import 'package:daymark/sync/sync_engine.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_remote.dart';
+
+void main() {
+  late AppDatabase db;
+  late FakeRemote remote;
+  late TrackRepository repo;
+  late SyncEngine engine;
+  var clock = DateTime(2026, 12, 9, 8);
+
+  SyncEngine engineFor(String me) => SyncEngine(
+    db: db,
+    remote: remote,
+    me: me,
+    clock: () => clock,
+    loadProfile: () async => Person(
+      id: me,
+      username: me,
+      displayName: me.toUpperCase(),
+      avatarUrl: null,
+    ),
+  );
+
+  setUp(() {
+    clock = DateTime(2026, 12, 9, 8);
+    db = AppDatabase(NativeDatabase.memory());
+    remote = FakeRemote(me: 'john');
+    repo = TrackRepository(db, 'john', clock: () => clock);
+    engine = engineFor('john');
+  });
+
+  tearDown(() async {
+    engine.dispose();
+    await db.close();
+  });
+
+  Future<Track> pushups() => repo.createTrack(
+    name: 'Push-ups',
+    valueType: ValueType.number,
+    unit: 'reps',
+    frequency: Frequency.daily,
+    visibility: TrackVisibility.public,
+    aggregation: Aggregation.sum,
+  );
+
+  Future<int> outboxCount() async => (await db.select(db.outbox).get()).length;
+
+  test('recording works fully offline and is queued', () async {
+    remote.offline = true;
+    final track = await pushups();
+    await repo.recordEntry(trackId: track.id, value: 35);
+
+    await engine.sync();
+
+    expect(engine.currentStatus.online, isFalse);
+    expect(await outboxCount(), 2);
+    final entries = await repo.watchEntries(track.id).first;
+    expect(entries.single.value, 35);
+    expect(entries.single.dirty, isTrue);
+  });
+
+  test(
+    'pending changes reach the server once back online, profile first',
+    () async {
+      remote.offline = true;
+      final track = await pushups();
+      await repo.recordEntry(trackId: track.id, value: 35);
+      await engine.sync();
+
+      remote.offline = false;
+      await engine.sync();
+
+      expect(remote.profiles.keys, contains('john'));
+      expect(remote.tracks[track.id]!['name'], 'Push-ups');
+      expect(remote.entries.values.single['value'], 35);
+      expect(await outboxCount(), 0);
+      final local = await repo.watchEntries(track.id).first;
+      expect(local.single.dirty, isFalse);
+    },
+  );
+
+  test('retrying a push does not duplicate entries', () async {
+    final track = await pushups();
+    final entry = await repo.recordEntry(trackId: track.id, value: 35);
+    await engine.sync();
+    // Same snapshot sent again, e.g. the ack was lost on a flaky network.
+    await remote.pushEntry({
+      'id': entry.id,
+      'track_id': track.id,
+      'value': 35.0,
+      'recorded_at': entry.recordedAt.toUtc().toIso8601String(),
+      'revision': 1,
+      'created_at': entry.createdAt.toUtc().toIso8601String(),
+      'updated_at': entry.updatedAt.toUtc().toIso8601String(),
+    });
+    expect(remote.entries.length, 1);
+  });
+
+  test('several edits before a sync coalesce into one push', () async {
+    final track = await pushups();
+    var entry = await repo.recordEntry(trackId: track.id, value: 10);
+    entry = await repo.correctEntry(entry, value: 20);
+    entry = await repo.correctEntry(entry, value: 30);
+    expect(await outboxCount(), 2); // the track and the entry
+
+    await engine.sync();
+
+    expect(remote.entries[entry.id]!['value'], 30);
+    expect(remote.entries[entry.id]!['revision'], 3);
+  });
+
+  test('an edit made while a push is in flight is not lost', () async {
+    final track = await pushups();
+    final entry = await repo.recordEntry(trackId: track.id, value: 10);
+    var edited = false;
+    remote.duringPush = () async {
+      if (edited) return;
+      edited = true;
+      await repo.correctEntry(entry, value: 11);
+    };
+
+    await engine.sync();
+    // The first push carried value 10; the correction must still be queued.
+    expect(remote.entries[entry.id]!['value'], 10);
+    expect(await outboxCount(), 1);
+
+    remote.duringPush = null;
+    await engine.sync();
+    expect(remote.entries[entry.id]!['value'], 11);
+    expect(await outboxCount(), 0);
+  });
+
+  test('transient failures back off; permanent ones are parked', () async {
+    final track = await pushups();
+    final flaky = await repo.recordEntry(trackId: track.id, value: 1);
+    final bad = await repo.recordEntry(trackId: track.id, value: 2);
+    remote.flakyIds.add(flaky.id);
+    remote.rejectIds.add(bad.id);
+
+    await engine.sync();
+
+    final rows = {
+      for (final o in await db.select(db.outbox).get()) o.entityId: o,
+    };
+    expect(rows[flaky.id]!.failedReason, isNull);
+    expect(rows[flaky.id]!.nextAttemptAt.isAfter(clock), isTrue);
+    expect(rows[bad.id]!.failedReason, 'permission denied');
+
+    // Not retried before its backoff expires.
+    remote.flakyIds.clear();
+    await engine.sync();
+    expect(remote.entries.containsKey(flaky.id), isFalse);
+
+    clock = clock.add(const Duration(minutes: 1));
+    await engine.sync();
+    expect(remote.entries.containsKey(flaky.id), isTrue);
+    expect(await repo.watchFailed().first, hasLength(1));
+  });
+
+  test('server keeps the newer track version; client adopts it', () async {
+    final track = await pushups();
+    await engine.sync();
+    // Another device of the same owner pushed version 3.
+    remote.tracks[track.id] = {
+      ...remote.tracks[track.id]!,
+      'name': 'Push-ups (morning)',
+      'version': 3,
+      '_t': DateTime.utc(2027),
+    };
+    // This device edits from version 1 → 2 and pushes.
+    await repo.updateTrack(track.copyWith(name: 'Push-ups daily'));
+    await engine.sync();
+
+    final local = await repo.watchTrack(track.id).first;
+    expect(local!.track.name, 'Push-ups (morning)');
+    expect(local.track.version, 3);
+    expect(local.track.dirty, isFalse);
+  });
+
+  test('deletes are tombstones that replicate', () async {
+    final track = await pushups();
+    final entry = await repo.recordEntry(trackId: track.id, value: 5);
+    await engine.sync();
+    await repo.deleteEntry(entry);
+    await engine.sync();
+    expect(remote.entries[entry.id]!['deleted_at'], isNotNull);
+    expect(await repo.watchEntries(track.id).first, isEmpty);
+  });
+
+  group('following', () {
+    setUp(() {
+      remote.serverTrack('t-peter', 'peter');
+      remote.serverEntry('e1', 't-peter', 'peter', 5.2);
+      remote.serverEntry('e2', 't-peter', 'peter', 4.8);
+      remote.me = 'john';
+    });
+
+    test('following a track pulls its full history', () async {
+      await engine.sync(); // establish a cursor
+      await repo.follow(
+        TracksCompanion.insert(
+          id: 't-peter',
+          ownerId: 'peter',
+          name: 'Running',
+          valueType: ValueType.number,
+          frequency: Frequency.daily,
+          visibility: TrackVisibility.public,
+          aggregation: Aggregation.sum,
+          createdAt: clock,
+          updatedAt: clock,
+        ),
+      );
+      await engine.sync();
+
+      final followed = await repo.watchFollowedTracks().first;
+      expect(followed.single.track.id, 't-peter');
+      expect(followed.single.canRecord, isFalse);
+      expect(await repo.watchEntries('t-peter').first, hasLength(2));
+    });
+
+    test(
+      'new entries from others raise a notice; own entries do not',
+      () async {
+        await repo.follow(
+          TracksCompanion.insert(
+            id: 't-peter',
+            ownerId: 'peter',
+            name: 'Running',
+            valueType: ValueType.number,
+            frequency: Frequency.daily,
+            visibility: TrackVisibility.public,
+            aggregation: Aggregation.sum,
+            createdAt: clock,
+            updatedAt: clock,
+          ),
+        );
+        await engine.sync();
+        final notices = <ActivityNotice>[];
+        final sub = engine.activity.listen(notices.add);
+
+        remote.serverEntry('e3', 't-peter', 'peter', 6.1);
+        await engine.sync();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(notices.single.entry.value, 6.1);
+        expect(notices.single.trackName, 'Running');
+        await sub.cancel();
+      },
+    );
+
+    test('a revoked track is removed locally', () async {
+      remote.members['t-peter|john'] = {
+        'track_id': 't-peter',
+        'user_id': 'john',
+        'role': 'follower',
+        'notification_enabled': true,
+        'created_at': DateTime.utc(2026).toIso8601String(),
+        'deleted_at': null,
+        '_t': DateTime.utc(2027),
+      };
+      await engine.sync();
+      expect(await repo.watchFollowedTracks().first, hasLength(1));
+
+      remote.revoked.add('t-peter');
+      await engine.sync();
+
+      expect(await repo.watchFollowedTracks().first, isEmpty);
+      expect(await repo.watchEntries('t-peter').first, isEmpty);
+    });
+
+    test('unfollow drops local copies immediately and syncs', () async {
+      remote.members['t-peter|john'] = {
+        'track_id': 't-peter',
+        'user_id': 'john',
+        'role': 'follower',
+        'notification_enabled': true,
+        'created_at': DateTime.utc(2026).toIso8601String(),
+        'deleted_at': null,
+        '_t': DateTime.utc(2027),
+      };
+      await engine.sync();
+      remote.offline = true;
+      await repo.unfollow('t-peter');
+      expect(await repo.watchFollowedTracks().first, isEmpty);
+
+      remote.offline = false;
+      await engine.sync();
+      expect(remote.members['t-peter|john']!['deleted_at'], isNotNull);
+    });
+  });
+
+  test('contributors can record into a shared track', () async {
+    remote.serverTrack('t-group', 'peter', visibility: 'shared');
+    remote.members['t-group|john'] = {
+      'track_id': 't-group',
+      'user_id': 'john',
+      'role': 'contributor',
+      'notification_enabled': true,
+      'created_at': DateTime.utc(2026).toIso8601String(),
+      'deleted_at': null,
+      '_t': DateTime.utc(2027),
+    };
+    await engine.sync();
+    final mine = await repo.watchMyTracks().first;
+    expect(mine.single.canRecord, isTrue);
+    expect(mine.single.isOwner, isFalse);
+
+    await repo.recordEntry(trackId: 't-group', value: 40);
+    await engine.sync();
+    expect(remote.entries.values.single['recorded_by'], 'john');
+  });
+
+  test('only the owner can edit a track', () async {
+    remote.serverTrack('t-peter', 'peter');
+    remote.members['t-peter|john'] = {
+      'track_id': 't-peter',
+      'user_id': 'john',
+      'role': 'follower',
+      'notification_enabled': true,
+      'created_at': DateTime.utc(2026).toIso8601String(),
+      'deleted_at': null,
+      '_t': DateTime.utc(2027),
+    };
+    await engine.sync();
+    final view = await repo.watchTrack('t-peter').first;
+    expect(
+      () => repo.updateTrack(view!.track.copyWith(name: 'x')),
+      throwsStateError,
+    );
+  });
+
+  test('follower count counts distinct people on my tracks', () async {
+    final a = await pushups();
+    final b = await repo.createTrack(
+      name: 'Water',
+      valueType: ValueType.number,
+      unit: 'L',
+      frequency: Frequency.daily,
+      visibility: TrackVisibility.shared,
+      aggregation: Aggregation.sum,
+    );
+    for (final (track, user) in [(a, 'peter'), (b, 'peter'), (b, 'mary')]) {
+      await db
+          .into(db.members)
+          .insert(
+            MembersCompanion.insert(
+              trackId: track.id,
+              userId: user,
+              role: MemberRole.follower,
+              createdAt: clock,
+            ),
+          );
+    }
+    expect(await repo.watchFollowerCount().first, 2);
+  });
+
+  test('invitation codes are created offline and pushed later', () async {
+    final track = await pushups();
+    remote.offline = true;
+    final inv = await repo.createInvitation(
+      track.id,
+      role: MemberRole.contributor,
+    );
+    expect(inv.inviteCode, hasLength(12));
+    remote.offline = false;
+    await engine.sync();
+    expect(remote.invitations[inv.inviteCode]!['role'], 'contributor');
+  });
+
+  test('sync calls made while a sync runs are not lost', () async {
+    final track = await pushups();
+    final first = engine.sync();
+    await repo.recordEntry(trackId: track.id, value: 1);
+    final second = engine.sync();
+    await Future.wait([first, second]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await engine.sync();
+    expect(remote.entries, hasLength(1));
+  });
+}

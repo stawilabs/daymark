@@ -1,0 +1,113 @@
+# Tag vX.Y.Z → tests → signed AAB → Play internal track + GitHub release.
+# Promote internal → production in Play Console (or with the Play API).
+#
+# Repository variables: OAUTH2_CLIENT_ID, SUPABASE_URL, SUPABASE_ANON_KEY
+# Repository secrets:   ANDROID_SIGNING_KEY (base64 upload.jks),
+#                       ANDROID_KEYSTORE_PASSWORD, ANDROID_SIGNING_KEY_PASSWORD,
+#                       GOOGLE_PLAY_SERVICE_ACCOUNT (JSON; optional, skips Play upload if unset)
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  android:
+    name: Android release
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check release configuration
+        env:
+          OAUTH2_CLIENT_ID: ${{ vars.OAUTH2_CLIENT_ID }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: |
+          missing=0
+          for v in OAUTH2_CLIENT_ID SUPABASE_URL SUPABASE_ANON_KEY SIGNING_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::$v is not configured"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Version
+        id: version
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          # Strictly increasing per commit, distinct across the first 10 re-runs.
+          CODE=$(( $(git rev-list HEAD --count) * 10 + (${GITHUB_RUN_ATTEMPT:-1} - 1) % 10 ))
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION ($CODE)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      - name: Signing
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+        run: |
+          echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cat > android/key.properties <<PROPS
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=upload
+          storeFile=$RUNNER_TEMP/upload.jks
+          PROPS
+
+      - name: Build
+        env:
+          OAUTH2_CLIENT_ID: ${{ vars.OAUTH2_CLIENT_ID }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build appbundle --release \
+            --build-name=${{ steps.version.outputs.version }} \
+            --build-number=${{ steps.version.outputs.code }} \
+            --dart-define=OAUTH2_CLIENT_ID="$OAUTH2_CLIENT_ID" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          cp build/app/outputs/bundle/release/app-release.aab "daymark-${{ steps.version.outputs.version }}.aab"
+
+      - name: Upload to Play internal track
+        env:
+          PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+        if: env.PLAY_SA != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          packageName: org.stawi.daymark
+          releaseFiles: daymark-${{ steps.version.outputs.version }}.aab
+          track: internal
+          status: completed
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "daymark-${{ steps.version.outputs.version }}.aab" \
+            --title "Daymark ${{ steps.version.outputs.version }}" --generate-notes

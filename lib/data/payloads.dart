@@ -1,0 +1,106 @@
+import 'package:drift/drift.dart';
+
+import '../domain/track_types.dart';
+import 'database.dart';
+
+/// Wire format shared with the Supabase RPCs (snake_case, UTC ISO-8601).
+abstract final class Payloads {
+  static String? _ts(DateTime? t) => t?.toUtc().toIso8601String();
+  static DateTime? _parse(Object? v) =>
+      v == null ? null : DateTime.parse(v as String);
+
+  static Map<String, Object?> track(Track t) => {
+    'id': t.id,
+    'name': t.name,
+    'description': t.description,
+    'value_type': t.valueType.code,
+    'unit': t.unit,
+    'frequency': t.frequency.code,
+    'visibility': t.visibility.code,
+    'aggregation': t.aggregation.code,
+    'version': t.version,
+    'created_at': _ts(t.createdAt),
+    'updated_at': _ts(t.updatedAt),
+    'deleted_at': _ts(t.deletedAt),
+  };
+
+  static Map<String, Object?> entry(Entry e) => {
+    'id': e.id,
+    'track_id': e.trackId,
+    'value': e.value,
+    'note': e.note,
+    'recorded_at': _ts(e.recordedAt),
+    'revision': e.revision,
+    'created_at': _ts(e.createdAt),
+    'updated_at': _ts(e.updatedAt),
+    'deleted_at': _ts(e.deletedAt),
+  };
+
+  static Map<String, Object?> profile(Person p) => {
+    'id': p.id,
+    'username': p.username,
+    'display_name': p.displayName,
+    'avatar_url': p.avatarUrl,
+  };
+
+  static Map<String, Object?> invitation(Invitation i, String invitedBy) => {
+    'id': i.id,
+    'track_id': i.trackId,
+    'invited_by': invitedBy,
+    'invite_code': i.inviteCode,
+    'role': i.role.code,
+    'expires_at': _ts(i.expiresAt),
+  };
+
+  static TracksCompanion trackFromServer(Map<String, dynamic> j) =>
+      TracksCompanion.insert(
+        id: j['id'] as String,
+        ownerId: j['owner_id'] as String,
+        name: j['name'] as String,
+        description: Value((j['description'] as String?) ?? ''),
+        valueType: ValueType.fromCode(j['value_type'] as String),
+        unit: Value((j['unit'] as String?) ?? ''),
+        frequency: Frequency.fromCode(j['frequency'] as String),
+        visibility: TrackVisibility.fromCode(j['visibility'] as String),
+        aggregation: Aggregation.fromCode(j['aggregation'] as String),
+        version: Value(j['version'] as int),
+        createdAt: _parse(j['created_at'])!,
+        updatedAt: _parse(j['updated_at'])!,
+        deletedAt: Value(_parse(j['deleted_at'])),
+        dirty: const Value(false),
+      );
+
+  static EntriesCompanion entryFromServer(Map<String, dynamic> j) =>
+      EntriesCompanion.insert(
+        id: j['id'] as String,
+        trackId: j['track_id'] as String,
+        recordedBy: j['recorded_by'] as String,
+        value: (j['value'] as num).toDouble(),
+        note: Value(j['note'] as String?),
+        recordedAt: _parse(j['recorded_at'])!,
+        revision: Value(j['revision'] as int),
+        createdAt: _parse(j['created_at'])!,
+        updatedAt: _parse(j['updated_at'])!,
+        deletedAt: Value(_parse(j['deleted_at'])),
+        dirty: const Value(false),
+      );
+
+  static MembersCompanion memberFromServer(Map<String, dynamic> j) =>
+      MembersCompanion.insert(
+        trackId: j['track_id'] as String,
+        userId: j['user_id'] as String,
+        role: MemberRole.fromCode(j['role'] as String),
+        notificationEnabled: Value(j['notification_enabled'] as bool? ?? true),
+        createdAt: _parse(j['created_at'])!,
+        deletedAt: Value(_parse(j['deleted_at'])),
+        dirty: const Value(false),
+      );
+
+  static ProfilesCompanion profileFromServer(Map<String, dynamic> j) =>
+      ProfilesCompanion.insert(
+        id: j['id'] as String,
+        username: Value(j['username'] as String?),
+        displayName: Value(j['display_name'] as String?),
+        avatarUrl: Value(j['avatar_url'] as String?),
+      );
+}

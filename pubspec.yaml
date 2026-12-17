@@ -1,0 +1,54 @@
+name: daymark
+description: "Track anything. Share it. Follow what matters."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Accounts: Antinvestor auth runtime + profile service
+  antinvestor_api_profile: ^2.0.0
+  antinvestor_auth_runtime:
+    git:
+      url: https://github.com/antinvestor/service-authentication.git
+      ref: ui/runtime/v0.4.4
+      path: ui/runtime
+  connectrpc: ^2.0.0
+
+  # Data
+  supabase: ^2.16.6
+  drift: ^2.35.2
+  drift_flutter: ^0.3.0
+  path_provider: ^2.1.5
+
+  # State, navigation, UI
+  flutter_riverpod: ^3.4.3
+  go_router: ^18.0.2
+  fl_chart: ^1.2.0
+  intl: ^0.20.2
+  share_plus: ^13.3.1
+  app_links: ^7.0.0
+
+  # Sync
+  connectivity_plus: ^7.3.2
+  workmanager: ^0.10.10
+
+  http: ^1.6.0
+  uuid: ^4.5.3
+  collection: ^1.19.0
+  logger: ^2.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.16.2
+  drift_dev: ^2.35.1
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,90 @@
+import '../../data/database.dart';
+import '../../domain/stats.dart';
+import '../../domain/track_types.dart';
+import '../../domain/values.dart';
+
+/// Derived figures for one track, computed from its local entries.
+class TrackSummary {
+  TrackSummary(this.track, List<Entry> entries, {DateTime? now})
+    : now = now ?? DateTime.now(),
+      observations = [
+        for (final e in entries)
+          Observation(
+            value: e.value,
+            recordedAt: e.recordedAt,
+            recordedBy: e.recordedBy,
+          ),
+      ],
+      latest = entries.isEmpty
+          ? null
+          : entries.reduce(
+              (a, b) => b.recordedAt.isAfter(a.recordedAt) ? b : a,
+            );
+
+  final Track track;
+  final DateTime now;
+  final List<Observation> observations;
+  final Entry? latest;
+
+  double? get current =>
+      Stats.current(observations, track.frequency, track.aggregation, now: now);
+
+  String get currentText => current == null
+      ? '—'
+      : Values.formatAggregate(current!, track.valueType, track.aggregation);
+
+  String get unitText =>
+      Values.unitFor(track.unit, track.valueType, track.aggregation);
+
+  /// "Total this week", "Latest today", …
+  String get periodCaption {
+    final period = switch (track.frequency) {
+      Frequency.daily => 'today',
+      Frequency.weekly => 'this week',
+      Frequency.monthly => 'this month',
+    };
+    return '${track.aggregation.label} $period';
+  }
+
+  /// "Repetitions · Daily"
+  String get subtitle {
+    final unit = switch (track.valueType) {
+      ValueType.number =>
+        track.unit.isEmpty ? 'Number' : _capitalise(track.unit),
+      ValueType.boolean => 'Yes / no',
+      ValueType.duration => 'Duration',
+    };
+    return '$unit · ${track.frequency.label}';
+  }
+
+  int get chartPeriods => switch (track.frequency) {
+    Frequency.daily => 14,
+    Frequency.weekly => 12,
+    Frequency.monthly => 12,
+  };
+
+  List<PeriodValue> series([int? periods]) => Stats.series(
+    observations,
+    track.frequency,
+    track.aggregation,
+    now: now,
+    periods: periods ?? chartPeriods,
+  );
+
+  int get streak => Stats.streak(
+    observations,
+    track.frequency,
+    now: now,
+    requireTruthy: track.valueType == ValueType.boolean,
+  );
+
+  List<MapEntry<String, double>> get contributions => Stats.contributions(
+    observations,
+    track.frequency,
+    track.aggregation,
+    now: now,
+  );
+
+  static String _capitalise(String s) =>
+      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+}

@@ -1,0 +1,52 @@
+/// Build-time configuration, passed with --dart-define (see README).
+abstract final class Env {
+  /// Antinvestor OAuth2 issuer (Hydra).
+  static const oauth2IssuerUrl = String.fromEnvironment(
+    'OAUTH2_ISSUER_URL',
+    defaultValue: 'https://oauth2.stawi.org',
+  );
+
+  /// OAuth2 client registered for Daymark. Required.
+  static const oauth2ClientId = String.fromEnvironment('OAUTH2_CLIENT_ID');
+
+  /// Comma-separated audiences to request, if the client needs them.
+  static const oauth2Audiences = String.fromEnvironment('OAUTH2_AUDIENCES');
+
+  /// Unified Antinvestor API origin used by the auth runtime.
+  static const apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://api.stawi.org',
+  );
+
+  /// Antinvestor profile service (accounts).
+  static const profileUrl = String.fromEnvironment(
+    'PROFILE_URL',
+    defaultValue: 'https://api.stawi.org/profile',
+  );
+
+  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+
+  /// Public anon (or publishable) key; safe to ship in the app.
+  static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  /// Base of share links: `$shareLinkBase/join/<code>`.
+  static const shareLinkBase = String.fromEnvironment(
+    'SHARE_LINK_BASE',
+    defaultValue: 'https://daymark.stawi.org',
+  );
+
+  static const redirectScheme = 'org.stawi.daymark';
+  static const redirectUri = '$redirectScheme://sso/redirect';
+
+  static List<String> get audiences => [
+    for (final a in oauth2Audiences.split(','))
+      if (a.trim().isNotEmpty) a.trim(),
+  ];
+
+  /// Settings that must be provided for the app to talk to its backends.
+  static List<String> get missing => [
+    if (oauth2ClientId.isEmpty) 'OAUTH2_CLIENT_ID',
+    if (supabaseUrl.isEmpty) 'SUPABASE_URL',
+    if (supabaseAnonKey.isEmpty) 'SUPABASE_ANON_KEY',
+  ];
+}

@@ -1,0 +1,369 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../data/database.dart';
+import '../../data/track_repository.dart';
+import '../../domain/track_types.dart';
+import '../../domain/values.dart';
+import '../../shared/widgets.dart';
+import 'entry_sheet.dart';
+import 'history_chart.dart';
+import 'share_sheet.dart';
+import 'track_summary.dart';
+
+class TrackDetailScreen extends ConsumerWidget {
+  const TrackDetailScreen({super.key, required this.trackId});
+
+  final String trackId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final view = ref.watch(trackViewProvider(trackId));
+    return view.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text('$e')),
+      ),
+      data: (v) => v == null || v.track.deletedAt != null
+          ? Scaffold(
+              appBar: AppBar(),
+              body: const EmptyState(
+                icon: Icons.visibility_off_outlined,
+                title: 'Track unavailable',
+                message: 'It was deleted, or you no longer have access to it.',
+              ),
+            )
+          : _TrackDetail(view: v),
+    );
+  }
+}
+
+class _TrackDetail extends ConsumerWidget {
+  const _TrackDetail({required this.view});
+
+  final TrackView view;
+
+  Track get track => view.track;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
+    final entries =
+        ref.watch(trackEntriesProvider(track.id)).value ?? const <Entry>[];
+    final people = ref.watch(peopleProvider).value ?? const <String, Person>{};
+    final members =
+        ref.watch(trackMembersProvider(track.id)).value ?? const <Member>[];
+    final me = ref.watch(meProvider);
+    final summary = TrackSummary(track, entries);
+    final contributions = summary.contributions;
+    final followers = members.where((m) => m.role != MemberRole.owner).length;
+    final isGroup =
+        members.any((m) => m.role == MemberRole.contributor) ||
+        entries.any((e) => e.recordedBy != track.ownerId);
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          if (view.isOwner) ...[
+            IconButton(
+              tooltip: 'Share',
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: () => showShareSheet(context, track),
+            ),
+            IconButton(
+              tooltip: 'Edit track',
+              icon: const Icon(Icons.tune_rounded),
+              onPressed: () => context.push('/track/${track.id}/edit'),
+            ),
+          ] else if (view.myRole != null)
+            PopupMenuButton<String>(
+              onSelected: (action) async {
+                final repo = ref.read(repositoryProvider);
+                if (action == 'notify') {
+                  await repo.setNotifications(track.id, !view.notificationsOn);
+                } else if (action == 'leave') {
+                  await repo.unfollow(track.id);
+                  if (context.mounted) context.pop();
+                }
+              },
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(
+                  value: 'notify',
+                  checked: view.notificationsOn,
+                  child: const Text('Notify me of new entries'),
+                ),
+                PopupMenuItem(
+                  value: 'leave',
+                  child: Text(
+                    view.myRole == MemberRole.contributor
+                        ? 'Leave group'
+                        : 'Unfollow',
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+      floatingActionButton: view.canRecord
+          ? FloatingActionButton.extended(
+              onPressed: () => showEntrySheet(context, track),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Record'),
+            )
+          : null,
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            sliver: SliverList.list(
+              children: [
+                Text(track.name, style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    if (!view.isOwner)
+                      'by ${personName(people[track.ownerId])}',
+                    summary.subtitle,
+                    track.visibility.label,
+                  ].join(' · '),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: c.onSurfaceVariant,
+                  ),
+                ),
+                if (track.description.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(track.description, style: theme.textTheme.bodyMedium),
+                ],
+                const SizedBox(height: 24),
+                Text(
+                  summary.periodCaption.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: c.onSurfaceVariant,
+                  ),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        summary.currentText,
+                        style: theme.textTheme.displayLarge?.copyWith(
+                          fontSize: 64,
+                        ),
+                        maxLines: 1,
+                      ),
+                    ),
+                    if (summary.current != null &&
+                        summary.unitText.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        summary.unitText,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: c.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                Wrap(
+                  spacing: 16,
+                  children: [
+                    if (summary.streak > 1)
+                      _Fact(
+                        icon: Icons.local_fire_department_outlined,
+                        text:
+                            '${summary.streak} ${track.frequency.periodNoun}s in a row',
+                      ),
+                    if (view.isOwner &&
+                        track.visibility != TrackVisibility.personal)
+                      _Fact(
+                        icon: Icons.people_outline_rounded,
+                        text:
+                            '$followers ${followers == 1 ? 'person' : 'people'}',
+                      ),
+                    if (track.dirty)
+                      const _Fact(
+                        icon: Icons.cloud_upload_outlined,
+                        text: 'Not synced yet',
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                HistoryChart(summary: summary),
+              ],
+            ),
+          ),
+          if (isGroup && contributions.isNotEmpty) ...[
+            const SliverToBoxAdapter(child: SectionLabel('Group this period')),
+            SliverList.builder(
+              itemCount: contributions.length,
+              itemBuilder: (context, i) {
+                final part = contributions[i];
+                final person = people[part.key];
+                return ListTile(
+                  leading: PersonAvatar(person: person),
+                  title: Text(part.key == me ? 'You' : personName(person)),
+                  trailing: Text(
+                    Values.formatAggregate(
+                      part.value,
+                      track.valueType,
+                      track.aggregation,
+                    ),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                );
+              },
+            ),
+          ],
+          SliverToBoxAdapter(
+            child: SectionLabel(
+              'History',
+              trailing: Text(
+                '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: c.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          if (entries.isEmpty)
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.edit_note_rounded,
+                title: 'Nothing recorded yet',
+                message: view.canRecord
+                    ? 'Record the first measurement. It is saved on this device right away.'
+                    : 'Entries appear here as they are recorded.',
+              ),
+            )
+          else
+            SliverList.builder(
+              itemCount: entries.length,
+              itemBuilder: (context, i) => _EntryTile(
+                entry: entries[i],
+                track: track,
+                person: people[entries[i].recordedBy],
+                mine: entries[i].recordedBy == me,
+                showAuthor: isGroup,
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: c.onSurfaceVariant),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: c.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EntryTile extends ConsumerWidget {
+  const _EntryTile({
+    required this.entry,
+    required this.track,
+    required this.person,
+    required this.mine,
+    required this.showAuthor,
+  });
+
+  final Entry entry;
+  final Track track;
+  final Person? person;
+  final bool mine;
+  final bool showAuthor;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
+    final subtitle = [
+      relativeTime(entry.recordedAt),
+      if (showAuthor) mine ? 'you' : personName(person),
+      if (entry.note != null) entry.note!,
+    ].join(' · ');
+
+    final tile = ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      title: Text(
+        '${Values.format(entry.value, track.valueType)}'
+        '${track.valueType == ValueType.number && track.unit.isNotEmpty ? ' ${track.unit}' : ''}',
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+      subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: entry.dirty
+          ? Icon(
+              Icons.cloud_upload_outlined,
+              size: 18,
+              color: c.onSurfaceVariant,
+            )
+          : null,
+      onTap: mine
+          ? () => showEntrySheet(context, track, existing: entry)
+          : null,
+    );
+
+    if (!mine) return tile;
+    return Dismissible(
+      key: ValueKey(entry.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: c.errorContainer,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Icon(Icons.delete_outline_rounded, color: c.onErrorContainer),
+      ),
+      onDismissed: (_) async {
+        final repo = ref.read(repositoryProvider);
+        final messenger = ScaffoldMessenger.of(context);
+        await repo.deleteEntry(entry);
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Text('Entry deleted'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => repo.recordEntry(
+                trackId: entry.trackId,
+                value: entry.value,
+                recordedAt: entry.recordedAt,
+                note: entry.note,
+              ),
+            ),
+          ),
+        );
+      },
+      child: tile,
+    );
+  }
+}

@@ -1,0 +1,12 @@
+project_id = "daymark"
+
+[api]
+schemas = ["public"]
+
+[realtime]
+enabled = true
+
+# The exchange function receives Antinvestor tokens, not Supabase ones,
+# and verifies them itself.
+[functions.exchange-token]
+verify_jwt = false
