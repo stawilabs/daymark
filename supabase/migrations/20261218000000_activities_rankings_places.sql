@@ -432,10 +432,17 @@ language sql stable security definer set search_path = public as $$
   where vals.v is not null
 $$;
 
+-- Entry values must be finite; NaN or infinity would break ranking maths.
+alter table public.entries add constraint entries_value_finite
+  check (value <> 'NaN'::float8 and value <> 'Infinity'::float8 and value <> '-Infinity'::float8);
+
 -- Rounds to 2 significant figures (1234 -> 1200, 13.5 -> 14, 0.0347 -> 0.035).
+-- Non-finite input gives null.
 create or replace function public.round_sig2(p double precision) returns double precision
 language sql immutable as $$
-  select case when p is null then null when p = 0 then 0::double precision
+  select case
+    when p is null or p in ('NaN'::float8, 'Infinity'::float8, '-Infinity'::float8) then null
+    when p = 0 then 0::double precision
     else round(p::numeric, 1 - floor(log(abs(p::numeric)))::int)::double precision end
 $$;
 

@@ -302,6 +302,7 @@ from (values
   ('12', 1, 'r1', 50, pg_temp.wk(-24), false),
   ('13', 8, 'r1', 1000, pg_temp.wk(1), false),
   ('14', 9, 'r2', 1000, pg_temp.wk(1), false),
+  ('15', 9, 'r1', 1, pg_temp.wk(1), false),
   -- Weight, one shared track: last per person r1 72, r2 60, r3 65, r4 80, r5 90, r6 55
   ('21', 7, 'r1', 70, pg_temp.wk(1), false), ('22', 7, 'r1', 72, pg_temp.wk(2), false),
   ('23', 7, 'r2', 60, pg_temp.wk(1), false), ('24', 7, 'r3', 65, pg_temp.wk(1), false),
@@ -323,17 +324,48 @@ from generate_series(1, 25) i;
 
 -- Places: Nairobi, KE except r6 in Mombasa. r1 has one of each; the later
 -- capture (Nairobi) wins the tie. r3's only place is on a Weight entry, so
--- it comes from another activity. r4's third entry has no place.
+-- it comes from another activity. r4's third entry has no place. r1's later
+-- Mombasa places on a deleted entry (11) and on a deleted track (15) must be
+-- ignored; either one counted would make Mombasa win.
 insert into entry_places (entry_id, profile_id, country_code, town, captured_at)
 select ('f2000000-0000-0000-0000-0000000000' || e)::uuid, who, 'KE', town, pg_temp.wk(h)
 from (values ('01', 'r1', 'Mombasa', 1), ('02', 'r1', 'Nairobi', 2), ('03', 'r2', 'Nairobi', 1),
              ('04', 'r2', 'Nairobi', 2), ('24', 'r3', 'Nairobi', 1), ('06', 'r4', 'Nairobi', 1),
-             ('07', 'r4', 'Nairobi', 2), ('09', 'r5', 'Nairobi', 1), ('10', 'r6', 'Mombasa', 1))
+             ('07', 'r4', 'Nairobi', 2), ('09', 'r5', 'Nairobi', 1), ('10', 'r6', 'Mombasa', 1),
+             ('11', 'r1', 'Mombasa', 3), ('15', 'r1', 'Mombasa', 3))
   as v(e, who, town, h);
 
 select pg_temp.check(round_sig2(1234) = 1200 and round_sig2(13.5) = 14 and round_sig2(0.0347) = 0.035
   and round_sig2(0) = 0 and round_sig2(99.96) = 100 and round_sig2(-1234) = -1200,
   'round_sig2 keeps 2 significant figures');
+select pg_temp.check(round_sig2('NaN') is null and round_sig2('Infinity') is null
+  and round_sig2('-Infinity') is null, 'round_sig2 returns null for non-finite input');
+
+select pg_temp.act_as('r1');
+do $$ begin
+  begin
+    perform push_entry(jsonb_build_object('id', 'f2000000-0000-0000-0000-000000000090',
+      'track_id', 'f1000000-0000-0000-0000-000000000001', 'value', 'NaN', 'recorded_at', now(),
+      'revision', 1, 'created_at', now(), 'updated_at', now()));
+    raise exception 'FAILED: NaN entry accepted';
+  exception when check_violation then raise notice 'ok: NaN entry value rejected';
+  end;
+  begin
+    perform push_entry(jsonb_build_object('id', 'f2000000-0000-0000-0000-000000000091',
+      'track_id', 'f1000000-0000-0000-0000-000000000001', 'value', 'Infinity', 'recorded_at', now(),
+      'revision', 1, 'created_at', now(), 'updated_at', now()));
+    raise exception 'FAILED: Infinity entry accepted';
+  exception when check_violation then raise notice 'ok: Infinity entry value rejected';
+  end;
+  begin
+    perform push_entry(jsonb_build_object('id', 'f2000000-0000-0000-0000-000000000092',
+      'track_id', 'f1000000-0000-0000-0000-000000000001', 'value', '-Infinity', 'recorded_at', now(),
+      'revision', 1, 'created_at', now(), 'updated_at', now()));
+    raise exception 'FAILED: -Infinity entry accepted';
+  exception when check_violation then raise notice 'ok: -Infinity entry value rejected';
+  end;
+end $$;
+reset role;
 
 select pg_temp.rank_as('r1', 'Running', 'sum') as r \gset
 select pg_temp.check((:'r'::jsonb->>'period_start')::timestamptz = pg_temp.wk(0)
@@ -351,6 +383,8 @@ select pg_temp.check(:'r'::jsonb->'country'->>'name' = 'KE'
   and (:'r'::jsonb->'country'->>'my_rank')::int = 4, 'country: KE has 6 participants');
 select pg_temp.check(:'r'::jsonb->'town' = pg_temp.hidden('Nairobi', 5),
   'town: Nairobi has 5 participants but only 4 others, so it is hidden');
+select pg_temp.check(:'r'::jsonb->'town'->>'name' = 'Nairobi',
+  'places on a deleted entry and on a deleted track are ignored');
 select pg_temp.check(:'r'::jsonb::text not like '%r1%' and :'r'::jsonb::text not like '%r2%',
   'no profile ids leak');
 
@@ -394,6 +428,16 @@ select pg_temp.check((pg_temp.rank_as('p01', 'Screen time', 'sum')->'world'->>'m
   and (pg_temp.rank_as('p25', 'Screen time', 'sum')->'world'->>'my_rank')::int = 25
   and (pg_temp.rank_as('p01', 'Screen time', 'sum')->'world'->>'top_value')::float = 130,
   'better lower: smallest value ranks first and is the top');
+
+-- top_value boundary: 20 others shows it, 19 hides it.
+update profiles set in_rankings = false where id in ('p22', 'p23', 'p24', 'p25');
+select pg_temp.check((pg_temp.rank_as('p01', 'Steps', 'sum')->'world'->>'top_value')::float = 2100,
+  '20 others: top shown');
+update profiles set in_rankings = false where id = 'p21';
+select pg_temp.check(pg_temp.rank_as('p01', 'Steps', 'sum')->'world'->'top_value' = 'null'::jsonb
+  and (pg_temp.rank_as('p01', 'Steps', 'sum')->'world'->>'median')::float = 1100,
+  '19 others: top hidden, median still shown');
+update profiles set in_rankings = true where id ~ '^p2[1-5]$';
 
 do $$ begin
   begin
