@@ -24,6 +24,12 @@ abstract final class Env {
     defaultValue: 'https://api.stawi.org/profile',
   );
 
+  /// Antinvestor geolocation service (location points).
+  static const geolocationUrl = String.fromEnvironment(
+    'GEOLOCATION_URL',
+    defaultValue: 'https://api.stawi.org/geolocation',
+  );
+
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 
   /// Public anon (or publishable) key; safe to ship in the app.

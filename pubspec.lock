@@ -25,6 +25,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.0"
+  antinvestor_api_geolocation:
+    dependency: "direct main"
+    description:
+      name: antinvestor_api_geolocation
+      sha256: ca64ffacd99841882b07677fa84d0611dc2c4d9688ad6418c9a2d21417155834
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.0"
   antinvestor_api_profile:
     dependency: "direct main"
     description:

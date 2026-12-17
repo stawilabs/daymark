@@ -2,10 +2,14 @@ import 'package:daymark/data/database.dart';
 import 'package:daymark/data/track_repository.dart';
 import 'package:daymark/domain/activity_x.dart';
 import 'package:daymark/domain/track_types.dart';
+import 'package:daymark/location/geo_fix.dart';
+import 'package:daymark/location/place.dart';
+import 'package:daymark/sync/remote_api.dart';
 import 'package:daymark/sync/sync_engine.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_geo_sink.dart';
 import '../support/fake_remote.dart';
 
 void main() {
@@ -13,6 +17,7 @@ void main() {
   late FakeRemote remote;
   late TrackRepository repo;
   late SyncEngine engine;
+  late FakeGeoSink geo;
   var clock = DateTime(2026, 12, 9, 8);
 
   SyncEngine engineFor(String me) => SyncEngine(
@@ -20,6 +25,7 @@ void main() {
     remote: remote,
     me: me,
     clock: () => clock,
+    geo: geo,
     loadProfile: () async => Person(
       id: me,
       username: me,
@@ -30,6 +36,7 @@ void main() {
 
   setUp(() {
     clock = DateTime(2026, 12, 9, 8);
+    geo = FakeGeoSink();
     db = AppDatabase(NativeDatabase.memory());
     remote = FakeRemote(me: 'john');
     repo = TrackRepository(db, 'john', clock: () => clock);
@@ -421,5 +428,121 @@ void main() {
     expect(row.placeCountry, 'KE');
     final a = await repo.activityFor('a1');
     expect(a!.allowed, [Aggregation.sum, Aggregation.max]);
+  });
+
+  group('places and location points', () {
+    final fix = GeoFix(
+      lat: -1.29,
+      lng: 36.82,
+      accuracy: 12,
+      at: DateTime.utc(2026, 12, 9, 8),
+    );
+    const place = Place(countryCode: 'KE', town: 'Nairobi');
+
+    Future<Entry> recorded() async {
+      final track = await pushups();
+      final entry = await repo.recordEntry(trackId: track.id, value: 10);
+      await repo.attachPlace(entry.id, place, fix);
+      return entry;
+    }
+
+    test('place and point are sent after the entry', () async {
+      final entry = await recorded();
+      await engine.sync();
+
+      expect(remote.places[entry.id]?['town'], 'Nairobi');
+      expect(geo.received.single['device_id'], startsWith('daymark-'));
+      expect((geo.received.single['extra'] as Map)['entry_id'], entry.id);
+      expect(await outboxCount(), 0);
+    });
+
+    test('geo point failure does not block entries', () async {
+      geo.failWith = Exception('boom');
+      final entry = await recorded();
+      await engine.sync();
+
+      expect(remote.entries, contains(entry.id));
+      expect(remote.places, contains(entry.id));
+      final rows = await db.select(db.outbox).get();
+      expect(rows.single.kind, 'geoPoint');
+      expect(rows.single.attempts, 1);
+      expect(rows.single.failedReason, isNull);
+    });
+
+    test('rejected geo point is dropped for good', () async {
+      geo.rejected = 1;
+      await recorded();
+      await engine.sync();
+
+      final rows = await db.select(db.outbox).get();
+      expect(rows.single.kind, 'geoPoint');
+      expect(rows.single.failedReason, isNotNull);
+    });
+
+    test('deleting an entry drops its pending place and point', () async {
+      final entry = await recorded();
+      await repo.deleteEntry(entry);
+
+      final kinds = (await db.select(db.outbox).get()).map((o) => o.kind);
+      expect(kinds, unorderedEquals(['track', 'entry']));
+      expect(kinds, isNot(contains('entryPlace')));
+      expect(kinds, isNot(contains('geoPoint')));
+    });
+
+    test('place push waits for its entry', () async {
+      final entry = await recorded();
+      remote.flakyIds.add(entry.id);
+      await engine.sync();
+      expect(remote.places, isEmpty);
+      expect(
+        (await db.select(db.outbox).get()).map((o) => o.kind),
+        contains('entryPlace'),
+      );
+
+      remote.flakyIds.clear();
+      clock = clock.add(const Duration(hours: 1));
+      await engine.sync();
+      expect(remote.places[entry.id]?['town'], 'Nairobi');
+    });
+
+    test('geo sink unreachable does not mark the app offline', () async {
+      geo.failWith = const RemoteException('no route', offline: true);
+      await recorded();
+      await engine.sync();
+
+      expect(engine.currentStatus.online, isTrue);
+      expect(engine.currentStatus.lastSyncedAt, isNotNull);
+    });
+
+    test('missing geo sink is transient', () async {
+      final bare = SyncEngine(
+        db: db,
+        remote: remote,
+        me: 'john',
+        clock: () => clock,
+        loadProfile: () async => Person(
+          id: 'john',
+          username: 'john',
+          displayName: 'J',
+          avatarUrl: null,
+        ),
+      );
+      addTearDown(bare.dispose);
+      await recorded();
+      await bare.sync();
+
+      final row = (await db.select(db.outbox).get()).single;
+      expect(row.failedReason, isNull);
+      expect(row.attempts, 1);
+    });
+
+    test('place without a resolved town still queues the point', () async {
+      final track = await pushups();
+      final entry = await repo.recordEntry(trackId: track.id, value: 1);
+      await repo.attachPlace(entry.id, null, fix);
+      final kinds = (await db.select(db.outbox).get()).map((o) => o.kind);
+      expect(kinds, contains('geoPoint'));
+      expect(kinds, isNot(contains('entryPlace')));
+    });
   });
 }

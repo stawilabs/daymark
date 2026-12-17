@@ -11,6 +11,7 @@ import '../core/profile_service.dart';
 import '../core/supabase_auth.dart';
 import '../data/database.dart';
 import '../data/track_repository.dart';
+import '../location/geo_sink.dart';
 import '../sync/remote_api.dart';
 import '../sync/supabase_remote.dart';
 import '../sync/sync_engine.dart';
@@ -121,6 +122,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     remote: ref.watch(remoteApiProvider),
     me: ref.watch(meProvider),
     loadProfile: ref.watch(profileServiceProvider).me,
+    geo: GeolocationGeoSink(ref.watch(authRuntimeProvider)),
   );
 
   final subs = <StreamSubscription<Object?>>[

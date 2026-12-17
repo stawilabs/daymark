@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/track_types.dart';
+import '../location/geo_fix.dart';
+import '../location/place.dart';
 import 'database.dart';
 import 'payloads.dart';
 
@@ -16,7 +18,9 @@ enum OutboxKind {
   invitation(2),
   memberAdd(2),
   membership(2),
-  entry(3);
+  entry(3),
+  entryPlace(4),
+  geoPoint(5);
 
   const OutboxKind(this.priority);
   final int priority;
@@ -413,6 +417,62 @@ class TrackRepository {
     await db.transaction(() async {
       await db.update(db.entries).replace(next);
       await _enqueue(OutboxKind.entry, next.id, Payloads.entry(next));
+      // A deleted entry's place and point must not be sent afterwards.
+      await (db.delete(db.outbox)..where(
+            (o) =>
+                o.entityId.equals(next.id) &
+                o.kind.isIn([
+                  OutboxKind.entryPlace.name,
+                  OutboxKind.geoPoint.name,
+                ]),
+          ))
+          .go();
+    });
+    _changed();
+  }
+
+  static const geoDeviceIdKey = 'geo_device_id';
+
+  /// A stable random id for this install, sent with every location point.
+  Future<String> geoDeviceId() async {
+    final existing = await db.readValue(geoDeviceIdKey);
+    if (existing != null && existing.length >= 3) return existing;
+    final id = 'daymark-${_uuid.v4()}';
+    await db.writeValue(geoDeviceIdKey, id);
+    return id;
+  }
+
+  /// Records where an entry was made. The point always goes to the
+  /// geolocation service; the coarse [place] only when it was resolved.
+  Future<void> attachPlace(String entryId, Place? place, GeoFix fix) async {
+    final entry = await (db.select(
+      db.entries,
+    )..where((e) => e.id.equals(entryId))).getSingleOrNull();
+    if (entry == null || entry.deletedAt != null) return;
+    final deviceId = await geoDeviceId();
+    await db.transaction(() async {
+      if (place != null) {
+        await (db.update(db.entries)..where((e) => e.id.equals(entryId))).write(
+          EntriesCompanion(
+            placeTown: Value(place.town),
+            placeCountry: Value(place.countryCode),
+          ),
+        );
+        await _enqueue(
+          OutboxKind.entryPlace,
+          entryId,
+          Payloads.entryPlace(entryId, place, fix.at),
+        );
+      }
+      await _enqueue(
+        OutboxKind.geoPoint,
+        entryId,
+        fix.toPoint(
+          deviceId: deviceId,
+          entryId: entryId,
+          trackId: entry.trackId,
+        ),
+      );
     });
     _changed();
   }

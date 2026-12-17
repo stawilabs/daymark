@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
 
   # Accounts: Antinvestor auth runtime + profile service
+  antinvestor_api_geolocation: ^2.0.0
   antinvestor_api_profile: ^2.0.0
   antinvestor_auth_runtime:
     git:

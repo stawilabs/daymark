@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import '../data/database.dart';
 import '../data/payloads.dart';
 import '../data/track_repository.dart';
+import '../location/geo_sink.dart';
 import 'remote_api.dart';
 
 /// Snapshot of synchronisation for the UI.
@@ -57,6 +58,7 @@ class SyncEngine {
     required this.remote,
     required this.me,
     required this.loadProfile,
+    this.geo,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -64,6 +66,7 @@ class SyncEngine {
   final RemoteApi remote;
   final String me;
   final ProfileLoader loadProfile;
+  final GeoSink? geo;
   final DateTime Function() _clock;
 
   static const pullCursorKey = 'pull_cursor';
@@ -233,6 +236,31 @@ class SyncEngine {
           await remote.setNotifications(trackId, me, notify);
         }
         await _cleanMember(trackId, me);
+      case OutboxKind.entryPlace:
+        await remote.pushEntryPlace(payload);
+      case OutboxKind.geoPoint:
+        await _sendGeoPoint(payload);
+    }
+  }
+
+  /// Location points are best effort and must never abort a cycle or change
+  /// the online status, so every failure here is reported as transient.
+  Future<void> _sendGeoPoint(Map<String, dynamic> payload) async {
+    final sink = geo;
+    if (sink == null) {
+      throw const RemoteException('geolocation unavailable');
+    }
+    final GeoIngestResult result;
+    try {
+      result = await sink.ingest(me, [payload]);
+    } on RemoteException catch (e) {
+      if (e.permanent) rethrow;
+      throw RemoteException(e.message, code: e.code);
+    } catch (e) {
+      throw RemoteException('geolocation: $e');
+    }
+    if (result.rejected > 0) {
+      throw const RemoteException('location point rejected', permanent: true);
     }
   }
 
