@@ -71,12 +71,12 @@ Note: Supabase backups keep deleted data until the backup is rotated. Confirm th
 
 ## 2. Geolocation points (Stawi geolocation service)
 
-Daymark sends each recorded location point to Stawi's geolocation service (api.stawi.org, run on Stawi's Antinvestor platform; `https://api.stawi.org/geolocation`, `GeolocationService.IngestLocations`) with `subject_id` = the user's profile id, a random per-install device id (`daymark-<uuid>`) and `extra = {app: "daymark", entry_id, track_id}`. The service keeps points for 90 days by default, so they also expire on their own; a deletion request means removing them now.
+Daymark sends each recorded location point to Stawi's geolocation service (api.stawi.org, run on Stawi's Antinvestor platform; `https://api.stawi.org/geolocation`, `GeolocationService.IngestLocations`) with `subject_id` = the user's profile id, a random per-install device id (`daymark-<uuid>`) and `extra = {app: "daymark", entry_id, track_id}`. Daymark promises users that coordinates are kept while the account exists and deleted when the account is deleted, so a deletion request means removing them. The geolocation service may also purge old points on its own schedule; confirm this with the platform team.
 
 Cannot be verified from this repo: the geolocation service's code and its delete API are not here, and Daymark has no self-serve delete for points. **Confirm with the platform team:**
 
 - the supported way to delete all points for a subject (an RPC on the service called with service-role credentials, or a database delete against the service's points table keyed on `subject_id`), and who has the credentials;
-- that the 90-day retention is enforced by a purge job and is not just a default in documentation.
+- whether the service purges old points on its own schedule (confirm with the platform team). Daymark does not rely on it: deletion requests must remove the points.
 
 Then delete every point where `subject_id = '<PROFILE_ID>'` (the Daymark ones are identifiable by `extra.app = "daymark"` and device ids starting `daymark-`; the user's points from other Stawi apps, if any, are not Daymark's to remove unless they asked for it). Record the command used and the number of points removed.
 
@@ -89,5 +89,5 @@ The Stawi account is separate, shared with other Stawi apps, and managed by Anti
 
 ## 4. Close out
 
-- Email the user from info@stawi.org confirming what was deleted (Daymark data, location history, and the Stawi account if requested), and mention that the location points would have expired within 90 days anyway.
+- Email the user from info@stawi.org confirming what was deleted (Daymark data, location history, and the Stawi account if requested).
 - Keep a short record (date, profile id, which steps ran, who ran them) without keeping the deleted data.

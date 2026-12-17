@@ -22,7 +22,7 @@ Create a track in seconds. Choose a number, yes/no or a duration, pick daily, we
 Link a track to an activity such as Running, Push-ups or Sleep and see where you stand against other people doing the same thing, in your town, your country and the world, with your position and the median. Rankings never show names or places, with fewer than 5 other people taking part only the number of people is shown, and you can opt out any time.
 
 **Remember where you were**
-If you choose, Daymark saves where you were each time you record. See your own places over time in My places. Your exact position is kept for 90 days and is visible only to you. Location is optional and you can turn it off in Profile.
+If you choose, Daymark saves where you were each time you record. See your own places over time in My places. Your exact position is visible only to you and is deleted if you delete your account. Location is optional and you can turn it off in Profile.
 
 **See your progress**
 Every track shows this period's figure, a history chart and your streak: how many days, weeks or months in a row you've kept it up, and your best run ever.

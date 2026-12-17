@@ -59,10 +59,9 @@ class _DisclosureSheet extends StatelessWidget {
           Text(
             'Daymark can save your location each time you record. Your exact '
             "position is sent to Stawi's location service with a random ID "
-            'for this phone, kept for 90 days and visible only to you. Your '
-            'town and country are kept with the entry for your places '
-            'timeline and anonymous rankings. You can turn this off in '
-            'Profile.',
+            'for this phone and is visible only to you. Your town and country '
+            'are kept with the entry for your places timeline and anonymous '
+            'rankings. You can turn this off in Profile.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

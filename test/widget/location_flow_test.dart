@@ -138,10 +138,7 @@ void main() {
     await pumpApp(tester);
     await record(tester, '12');
     expect(find.text(title), findsOneWidget);
-    expect(
-      find.textContaining('kept for 90 days and visible only to you'),
-      findsOne,
-    );
+    expect(find.textContaining('is visible only to you'), findsOne);
     expect(find.text('Allow'), findsOneWidget);
     expect(find.text('Not now'), findsOneWidget);
     expect(find.text('12'), findsWidgets);

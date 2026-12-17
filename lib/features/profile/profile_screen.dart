@@ -179,7 +179,9 @@ class ProfileScreen extends ConsumerWidget {
           ),
           SwitchListTile(
             title: const Text('Save location with entries'),
-            subtitle: const Text('Town and country only, never exact spots.'),
+            subtitle: const Text(
+              'Saves where you record. Only you can see it.',
+            ),
             value:
                 ref.watch(locationSettingProvider).value == LocationSetting.on,
             onChanged: (on) async {

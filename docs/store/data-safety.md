@@ -28,10 +28,10 @@ Not collected: contacts, financial info, messages, app interactions or analytics
 
 ## Location details
 - **What is collected:** the phone's coordinates when an entry is recorded (foreground only, no background location permission; manifest declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`), plus the town and country the phone's geocoder derives from them.
-- **Where it goes:** coordinates to Stawi's geolocation service (api.stawi.org/geolocation) with a random per-install device ID and the user's profile id; kept 90 days, visible only to the user. Town and country are stored with the entry in Supabase, kept with the entry, visible only to the user.
+- **Where it goes:** coordinates to Stawi's geolocation service (api.stawi.org/geolocation) with a random per-install device ID and the user's profile id; kept while the account exists and deleted on account deletion, visible only to the user. Town and country are stored with the entry in Supabase, kept with the entry, visible only to the user.
 - **Why:** app functionality only: the user's own places timeline and anonymous rankings (town and country only, aggregated; no one's place or values are shown). Not used for ads, analytics or personalisation, and not shared. Stawi's location service and Supabase are service providers acting for Daymark, so no sharing is declared.
 - **User control:** optional. In-app prominent disclosure before the system prompt; "Save location with entries" switch in Profile; "Include me in anonymous rankings" switch in Profile and a per-track switch.
-- **Deletion:** account deletion covers location history (Supabase places, and the user's points in the geolocation service via the operator procedure in `docs/store/operator-deletion.md`). Coordinates also expire after 90 days.
+- **Deletion:** account deletion covers location history (Supabase places, and the user's points in the geolocation service via the operator procedure in `docs/store/operator-deletion.md`).
 
 ## Processing
 - Data isn't processed ephemerally: it's stored to sync between devices.

@@ -250,13 +250,13 @@ For a linked track, a **Rankings card**:
 
 ### Account deletion and privacy
 
-- **Retention (decided by the user):** the geolocation service keeps coordinates for 90 days, its existing default, unchanged. Town and country stay with each entry for the life of the account.
+- **Retention (decided by the user):** coordinates are kept while the account exists and deleted when the account is deleted (the service may also purge on its own schedule; confirm with the platform team). Town and country stay with each entry for the life of the account.
 - **Privacy policy:** location section added:
   - precise location at recording
   - coordinates stored in stawi's geolocation service, visible only to you
   - town and country used for anonymous rankings
   - how to turn it off
-  - coordinates kept 90 days, town and country kept with the entry
+  - coordinates kept while the account exists, town and country kept with the entry
   - deletion covers location history
 - **Data safety:** precise and approximate location, collected, not shared, optional, for app functionality.
 - **Deletion requests** now also mean deleting the user's points in the geolocation service. There's no self-serve RPC for that, so it's an operator step, documented in `docs/store/`.
