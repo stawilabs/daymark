@@ -47,6 +47,13 @@ select pg_temp.check((select (a).status = 'community' and (a).created_by = 'ann'
   from (select create_activity('Pushups x', 'number', 'reps', array['sum','min'], 'higher') a) s),
   'new activity is community and owned by creator');
 
+select pg_temp.act_as('bob');
+select pg_temp.check((select (create_activity('Pushups x', 'number', 'reps', array['sum'], 'higher')).created_by) is null,
+  'create_activity hides another user''s created_by');
+select pg_temp.act_as('ann');
+select pg_temp.check((select (create_activity('Pushups x', 'number', 'reps', array['sum'], 'higher')).created_by) = 'ann',
+  'creator still sees own created_by');
+
 -- Linking through push_track
 select push_track(jsonb_build_object('id', 'c0000000-0000-0000-0000-000000000003', 'name', 'My runs',
   'value_type', 'number', 'unit', 'km', 'frequency', 'daily', 'visibility', 'personal',

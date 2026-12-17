@@ -91,6 +91,7 @@ begin
       raise exception 'activity "%" already exists with a different value type or unit', existing.name
         using errcode = '22023';
     end if;
+    if existing.created_by is distinct from current_profile_id() then existing.created_by := null; end if;
     return existing;
   end if;
 
@@ -106,6 +107,7 @@ begin
         using errcode = '22023';
     end if;
   end if;
+  if result.created_by is distinct from current_profile_id() then result.created_by := null; end if;
   return result;
 end $$;
 
