@@ -1,0 +1,14 @@
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <a class="brand" href="{{ "/" | relURL }}" aria-label="Daymark home">
+      <img src="{{ "icon.svg" | relURL }}" alt="" width="32" height="32" loading="lazy">
+      <span>Daymark</span>
+    </a>
+    <ul class="footer-links">
+      <li><a href="{{ "/privacy/" | relURL }}">Privacy policy</a></li>
+      <li><a href="{{ "/delete-account/" | relURL }}">Delete account</a></li>
+      <li><a href="mailto:{{ site.Params.email }}">{{ site.Params.email }}</a></li>
+    </ul>
+    <p class="copy">© 2026 Stawi Labs</p>
+  </div>
+</footer>

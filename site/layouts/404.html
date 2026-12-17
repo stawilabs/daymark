@@ -1,0 +1,12 @@
+{{ define "main" }}
+<div class="band band-orange">
+  {{ partial "header.html" . }}
+  <div class="wrap page-head">
+    <h1>Page not found</h1>
+    <p class="page-lede">That page doesn't exist.</p>
+  </div>
+</div>
+<main id="main" class="wrap prose">
+  <p><a href="{{ "/" | relURL }}">Go to the Daymark home page</a></p>
+</main>
+{{ end }}

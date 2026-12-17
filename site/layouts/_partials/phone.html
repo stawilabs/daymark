@@ -1,0 +1,7 @@
+{{- /* Context: dict "name" "home" "alt" "..." "eager" bool */ -}}
+<div class="phone">
+  <picture>
+    <source type="image/webp" srcset="{{ printf "img/%s-540.webp" .name | relURL }} 540w, {{ printf "img/%s.webp" .name | relURL }} 1080w" sizes="(max-width: 700px) 78vw, 380px">
+    <img src="{{ printf "img/%s.png" .name | relURL }}" alt="{{ .alt }}" width="1080" height="1920"{{ if .eager }} fetchpriority="high"{{ else }} loading="lazy"{{ end }} decoding="async">
+  </picture>
+</div>

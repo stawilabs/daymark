@@ -1,0 +1,48 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $title := cond (strings.Contains .Title site.Title) .Title (printf "%s · %s" .Title site.Title) }}
+{{- if .IsHome }}{{ $title = "Daymark: track anything that counts" }}{{ end }}
+{{- $desc := .Description | default site.Params.description }}
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $desc }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EA6236">
+<link rel="icon" href="{{ "icon.svg" | relURL }}" type="image/svg+xml">
+<link rel="icon" href="{{ "icon-512.png" | relURL }}" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="{{ "icon-512.png" | relURL }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Daymark">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:image" content="{{ "feature-graphic.png" | absURL }}">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="Daymark logo, three rising bars with a beacon, on orange">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $desc }}">
+<meta name="twitter:image" content="{{ "feature-graphic.png" | absURL }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+{{- $css := resources.Get "css/site.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- if .IsHome }}
+<link rel="preload" as="image" href="{{ "img/home-540.webp" | relURL }}" imagesrcset="{{ "img/home-540.webp" | relURL }} 540w, {{ "img/home.webp" | relURL }} 1080w" imagesizes="(max-width: 700px) 78vw, 380px" type="image/webp">
+{{- $ld := dict
+  "@context" "https://schema.org"
+  "@type" "SoftwareApplication"
+  "name" "Daymark"
+  "operatingSystem" "Android"
+  "applicationCategory" "LifestyleApplication"
+  "description" site.Params.description
+  "url" site.Home.Permalink
+  "image" ("feature-graphic.png" | absURL)
+  "screenshot" ("img/home.png" | absURL)
+  "author" (dict "@type" "Organization" "name" "Stawi Labs" "email" site.Params.email)
+  "offers" (dict "@type" "Offer" "price" "0" "priceCurrency" "USD")
+}}
+<script type="application/ld+json">{{ $ld | jsonify | safeJS }}</script>
+{{- end }}

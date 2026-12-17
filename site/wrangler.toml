@@ -1,0 +1,11 @@
+# Daymark landing site: static assets on Cloudflare Workers.
+# Build with `hugo --minify`, then `wrangler deploy`.
+name = "daymark-site"
+compatibility_date = "2026-12-01"
+account_id = "c358ea38bde6fd03d13bf87068635230"
+routes = [{ pattern = "daymark.stawi.org", custom_domain = true }]
+
+[assets]
+directory = "./public"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"

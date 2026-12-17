@@ -1,0 +1,12 @@
+{{ define "main" }}
+<div class="band band-orange">
+  {{ partial "header.html" . }}
+  <div class="wrap page-head">
+    <h1>{{ .Title }}</h1>
+    {{ with .Params.lede }}<p class="page-lede">{{ . }}</p>{{ end }}
+  </div>
+</div>
+<main id="main" class="wrap prose">
+  {{ .Content }}
+</main>
+{{ end }}

@@ -1,0 +1,153 @@
+{{ define "main" }}
+<div class="band band-orange hero-band">
+  {{ partial "header.html" . }}
+  <section class="wrap hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">For Android · iOS later</p>
+      <h1 id="hero-title">Track anything that counts.</h1>
+      <p class="lede">Daymark keeps any number you care about over time, from push-ups and kilometres run to glasses of water, savings, blood sugar or sleep.</p>
+      <div class="hero-actions">
+        {{ partial "play-button.html" . }}
+        <a class="text-link" href="#how">See how it works {{ partial "icon.html" "arrow" }}</a>
+      </div>
+    </div>
+    <div class="hero-shot">
+      {{ partial "phone.html" (dict "name" "home" "alt" "The Daymark home screen showing a Morning run track at 9.5 km with an 11 day streak and a Push-ups track at 60 reps" "eager" true) }}
+    </div>
+  </section>
+</div>
+
+<main id="main">
+  <section id="how" class="section" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title" class="section-title">Three steps, then it's habit</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num" aria-hidden="true">1</span>
+          <h3>Create a track</h3>
+          <p>Give it a name and choose a number, yes/no or duration, measured daily, weekly or monthly. It takes seconds.</p>
+        </li>
+        <li>
+          <span class="step-num" aria-hidden="true">2</span>
+          <h3>Record in a tap</h3>
+          <p>Add a value straight from the home screen. It saves on your phone, even without a signal, and syncs in the background.</p>
+        </li>
+        <li>
+          <span class="step-num" aria-hidden="true">3</span>
+          <h3>Watch your progress</h3>
+          <p>See this period's figure, a history chart and how many days or weeks in a row you've kept it up.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <div id="features">
+    <section class="section section-tint" aria-labelledby="f-progress">
+      <div class="wrap showcase">
+        <div class="showcase-shot">
+          {{ partial "phone.html" (dict "name" "track" "alt" "A Morning run track showing 9.5 km total today, an 11 day streak and a bar chart of daily distances") }}
+        </div>
+        <div class="showcase-copy">
+          <p class="eyebrow eyebrow-accent">Tracking, streaks and charts</p>
+          <h2 id="f-progress" class="section-title">Every number gets its own story</h2>
+          <p class="lead">Whatever you measure, Daymark turns it into something you can read at a glance.</p>
+          <ul class="ticks">
+            <li>{{ partial "icon.html" "switch" }}<span><strong>View it your way.</strong> Show a track as a total, average, latest, lowest, highest or count, and switch any time.</span></li>
+            <li>{{ partial "icon.html" "bars" }}<span><strong>History chart.</strong> This period's figure up top, every period before it below.</span></li>
+            <li>{{ partial "icon.html" "flame" }}<span><strong>Streaks.</strong> Days or weeks in a row, plus your best run ever.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="f-share">
+      <div class="wrap showcase showcase-flip">
+        <div class="showcase-shot">
+          {{ partial "phone.html" (dict "name" "following" "alt" "The Following screen showing a followed Running track by Amina W. at 9 km with a 21 day streak") }}
+        </div>
+        <div class="showcase-copy">
+          <p class="eyebrow eyebrow-accent">Sharing, groups and following</p>
+          <h2 id="f-share" class="section-title">On your own or together</h2>
+          <p class="lead">Every track is personal until you decide otherwise.</p>
+          <ul class="ticks">
+            <li>{{ partial "icon.html" "lock" }}<span><strong>You choose who sees it.</strong> Keep a track personal, share it with chosen people, or make it public.</span></li>
+            <li>{{ partial "icon.html" "users" }}<span><strong>Group tracks.</strong> Invite people by link to follow or contribute. Everyone's entries add up to one collective total, made for team challenges and savings groups.</span></li>
+            <li>{{ partial "icon.html" "bell" }}<span><strong>Follow others.</strong> Follow public tracks from friends, coaches and communities, and get a notice when there's a new entry.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section band-ink" aria-labelledby="f-rank">
+      <div class="wrap rank">
+        <div class="rank-copy">
+          <p class="eyebrow"><span class="pill">New</span> Activities and rankings</p>
+          <h2 id="f-rank" class="section-title">See where you stand, without anyone's name</h2>
+          <p class="lead">Link a track to an activity such as push-ups, running, steps, sleep or blood sugar, or add your own. Daymark shows your position in your town, your country and the world, next to the top value and the median.</p>
+          <p>Nobody's name is ever shown, and you can opt out any time.</p>
+        </div>
+        <figure class="rank-card" aria-label="Illustration of a ranking: your position compared with the median and the top value at three levels">
+          <div class="rank-head">{{ partial "icon.html" "podium" }}<span>Push-ups</span></div>
+          {{ range slice (slice "Your town" "town") (slice "Your country" "country") (slice "The world" "world") }}
+          <div class="rank-row rank-{{ index . 1 }}">
+            <span class="rank-label">{{ index . 0 }}</span>
+            <div class="rank-track">
+              <span class="mark mark-median" title="Median"></span>
+              <span class="mark mark-you" title="You"></span>
+              <span class="mark mark-top" title="Top"></span>
+            </div>
+          </div>
+          {{ end }}
+          <figcaption class="rank-legend">
+            <span><i class="dot dot-median"></i>Median</span>
+            <span><i class="dot dot-you"></i>You</span>
+            <span><i class="dot dot-top"></i>Top</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" aria-label="More features">
+      <div class="wrap cards">
+        <article class="card">
+          <span class="card-icon">{{ partial "icon.html" "cloud" }}</span>
+          <h3>Offline first</h3>
+          <p>Entries are recorded on your phone the moment you add them and sync in the background whenever you're back online.</p>
+        </article>
+        <article class="card">
+          <span class="card-icon">{{ partial "icon.html" "route" }}</span>
+          <h3>Places</h3>
+          <p>Each entry can remember where it was recorded, so you can look back on your own journey. Coordinates are private to you. Location is optional and the app works fully without it.</p>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <section id="privacy" class="section section-tint" aria-labelledby="privacy-title">
+    <div class="wrap privacy">
+      <div class="privacy-intro">
+        <p class="eyebrow eyebrow-accent">Private by design</p>
+        <h2 id="privacy-title" class="section-title">Your numbers are yours</h2>
+        <p class="lead">No ads, no tracking, and your data is never sold. What you record is there to help you, nothing else.</p>
+        <a class="text-link text-link-accent" href="{{ "/privacy/" | relURL }}">Read the privacy policy {{ partial "icon.html" "arrow" }}</a>
+      </div>
+      <ul class="privacy-list">
+        <li>{{ partial "icon.html" "ban" }}<div><h3>No ads</h3><p>Daymark shows no adverts and has no ad libraries inside.</p></div></li>
+        <li>{{ partial "icon.html" "eyeoff" }}<div><h3>No tracking</h3><p>No analytics or tracking libraries. Your data is never sold or shared with advertisers.</p></div></li>
+        <li>{{ partial "icon.html" "pin" }}<div><h3>Location stays with you</h3><p>Optional, asked for only when you record, and coordinates are visible only to you.</p></div></li>
+        <li>{{ partial "icon.html" "user" }}<div><h3>One Stawi account</h3><p>Sign in with your Stawi account. Daymark never sees your password.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="get" class="band band-orange cta" aria-labelledby="get-title">
+    <div class="wrap cta-inner">
+      <img class="cta-icon" src="{{ "icon.svg" | relURL }}" alt="" width="88" height="88" loading="lazy">
+      <h2 id="get-title" class="section-title">Start counting what matters</h2>
+      <p class="lede">Daymark is coming soon to Google Play. iOS will follow later.</p>
+      {{ partial "play-button.html" . }}
+      <p class="cta-note">Questions? Write to <a href="mailto:{{ site.Params.email }}">{{ site.Params.email }}</a></p>
+    </div>
+  </section>
+</main>
+{{ end }}

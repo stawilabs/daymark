@@ -1,0 +1,17 @@
+baseURL = "https://daymark.stawi.org/"
+relativeURLs = true
+languageCode = "en"
+title = "Daymark"
+disableKinds = ["taxonomy", "term", "rss"]
+enableRobotsTXT = true
+
+[params]
+  tagline = "track anything that counts"
+  description = "Daymark is a simple Android app for tracking anything that produces a number over time: push-ups, kilometres run, glasses of water, savings, blood sugar or sleep."
+  email = "info@stawi.org"
+
+[markup.goldmark.renderer]
+  unsafe = true
+
+[sitemap]
+  changeFreq = "monthly"
