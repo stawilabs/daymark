@@ -71,7 +71,7 @@ Note: Supabase backups keep deleted data until the backup is rotated. Confirm th
 
 ## 2. Geolocation points (Stawi geolocation service)
 
-Daymark sends each recorded location point to the Antinvestor geolocation service (`https://api.stawi.org/geolocation`, `GeolocationService.IngestLocations`) with `subject_id` = the user's profile id, a random per-install device id (`daymark-<uuid>`) and `extra = {app: "daymark", entry_id, track_id}`. The service keeps points for 90 days by default, so they also expire on their own; a deletion request means removing them now.
+Daymark sends each recorded location point to Stawi's geolocation service (api.stawi.org, run on Stawi's Antinvestor platform; `https://api.stawi.org/geolocation`, `GeolocationService.IngestLocations`) with `subject_id` = the user's profile id, a random per-install device id (`daymark-<uuid>`) and `extra = {app: "daymark", entry_id, track_id}`. The service keeps points for 90 days by default, so they also expire on their own; a deletion request means removing them now.
 
 Cannot be verified from this repo: the geolocation service's code and its delete API are not here, and Daymark has no self-serve delete for points. **Confirm with the platform team:**
 

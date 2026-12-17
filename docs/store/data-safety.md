@@ -21,9 +21,10 @@ Daymark **shares** no data with third parties. Supabase is a service provider pr
 | App activity → Other user-generated content (tracks, entries, notes) | Yes | No | Required | App functionality |
 | Location → Precise location | Yes | No | Optional (asked on first record; "Save location with entries" switch in Profile) | App functionality |
 | Location → Approximate location | Yes | No | Optional (same switch) | App functionality |
+| Device or other IDs → Device or other IDs (random per-install ID `daymark-<uuid>`, sent only with location points) | Yes | No | Optional (only sent when location is on) | App functionality |
 | Photos (profile picture link from Stawi profile; the image itself isn't uploaded by Daymark) | No | No | n/a | n/a |
 
-Not collected: contacts, financial info, messages, device or other IDs, app interactions or analytics, crash logs, health info as a structured category. Users may type health or financial figures into a track, which is declared above as user-generated content.
+Not collected: contacts, financial info, messages, app interactions or analytics, crash logs, health info as a structured category. Users may type health or financial figures into a track, which is declared above as user-generated content.
 
 ## Location details
 - **What is collected:** the phone's coordinates when an entry is recorded (foreground only, no background location permission; manifest declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`), plus the town and country the phone's geocoder derives from them.
