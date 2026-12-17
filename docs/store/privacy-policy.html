@@ -31,7 +31,7 @@ code{font-size:15px;overflow-wrap:anywhere}
 </header>
 
 <div class="summary">
-  <p><strong>In short:</strong> Daymark stores the tracks and entries you record so they sync across your devices and reach the people you share them with. It shows no ads, contains no analytics or tracking libraries, and does not sell or share your data with anyone else. You can ask us to delete your account at any time from the app.</p>
+  <p><strong>In short:</strong> Daymark stores the tracks and entries you record so they sync across your devices and reach the people you share them with. It shows no ads, contains no analytics or tracking libraries, and does not sell or share your data with anyone else. If you allow it, Daymark also saves where you were each time you record. You can turn that off at any time, and you can ask us to delete your account from the app.</p>
 </div>
 
 <h2>Who we are</h2>
@@ -42,11 +42,25 @@ code{font-size:15px;overflow-wrap:anywhere}
   <li><strong>Account details:</strong> your Stawi profile id, and the display name, username and profile picture link from your Stawi profile. Daymark uses these to show who recorded an entry or owns a track.</li>
   <li><strong>What you record:</strong> each track you create (name, description, unit, how often it is measured, who can see it) and each entry (value, optional note, time recorded). Tracks can hold anything you choose to measure, including health or financial figures. Please only record what you are comfortable storing.</li>
   <li><strong>Sharing relationships:</strong> which tracks you own, contribute to or follow, the invitation links you create, and whether you want notices for a track.</li>
+  <li><strong>Location (optional):</strong> if you allow it, each time you record an entry Daymark takes your precise location from your phone, only while the app is open and only at the moment you record. See <a href="#location">Location</a> below.</li>
 </ul>
-<p>Daymark does not collect your location, contacts, photos, device identifiers for advertising, or usage analytics.</p>
+<p>Daymark does not collect your contacts, photos, device identifiers for advertising, or usage analytics. It never tracks your location in the background.</p>
+
+<h2 id="location">Location</h2>
+<p>Location is optional. The first time you record, Daymark explains what it does before Android asks for permission. If you choose "Not now", Daymark does not ask again by itself, and everything else in the app works the same.</p>
+<ul>
+  <li><strong>Your exact position:</strong> when you record an entry, your phone's coordinates (and accuracy, altitude, speed and bearing where the phone provides them) are sent to Stawi's location service with a random ID created for this installation of the app, and your Stawi profile id. They are kept for 90 days and are visible only to you, on your own places timeline in the app. They are never shown to other people, never used in rankings and never stored in Daymark's database.</li>
+  <li><strong>Your town and country:</strong> your phone works out the town and country for that position. These are kept with the entry in Daymark's database for as long as the entry exists, and are visible only to you. They are used for your "My places" timeline and, in aggregate, for anonymous rankings.</li>
+  <li><strong>Entries recorded for an earlier time</strong> (more than an hour ago) get no location.</li>
+  <li><strong>Turning it off:</strong> in <strong>Profile</strong>, switch off "Save location with entries". New entries then get no location. You can also withdraw the permission in Android settings. Switching it off does not delete what was already saved; to have saved location history removed, delete your account (see below).</li>
+</ul>
+
+<h2>Anonymous rankings</h2>
+<p>If a track is linked to an activity such as Running or Push-ups, Daymark can show how you compare with other people doing the same activity in your town, your country and worldwide. A ranking shows only the number of people taking part, your own position, a median and, when at least 20 other people take part, a rounded top value. Nothing is shown for a group until at least 5 other people take part. Rankings never show anyone's name, place or individual figures. Your entries count towards other people's rankings, anonymously, together with your town and country.</p>
+<p>You choose whether to take part: "Include me in anonymous rankings" in Profile covers all your entries, and each linked track has its own switch. If you switch off, your entries are left out of rankings from then on.</p>
 
 <h2>How it is used</h2>
-<p>Only to run the app: to store your tracks and entries, sync them between your devices, show them to the people your sharing settings allow, compute totals, averages, streaks and charts, and alert you in the app to new entries on tracks you follow.</p>
+<p>Only to run the app: to store your tracks and entries, sync them between your devices, show them to the people your sharing settings allow, compute totals, averages, streaks and charts, alert you in the app to new entries on tracks you follow, show you your own places over time, and compute anonymous rankings. Location is used for nothing else.</p>
 
 <h2>Who can see your data</h2>
 <ul>
@@ -54,16 +68,16 @@ code{font-size:15px;overflow-wrap:anywhere}
   <li><strong>Shared tracks:</strong> you and the people you invite or add.</li>
   <li><strong>Public tracks:</strong> anyone signed in to Daymark, and they appear in Discover.</li>
 </ul>
-<p>Your display name and profile picture are visible to people who share a track with you. We do not sell your data or share it with advertisers or data brokers.</p>
+<p>Your display name and profile picture are visible to people who share a track with you. The location saved with an entry is never visible to other people, including people you share that track with. We do not sell your data or share it with advertisers or data brokers.</p>
 
 <h2>Where it is stored</h2>
-<p>Your data is stored on your device in a local database, so the app works offline, and on our servers, hosted by Supabase in the European Union (Stockholm, Sweden). Data travels between the app and our servers over encrypted connections (HTTPS). Sign-in is handled by the Stawi account service; Daymark never sees your password or verification codes.</p>
+<p>Your data is stored on your device in a local database, so the app works offline, and on our servers, hosted by Supabase in the European Union (Stockholm, Sweden). Your exact coordinates are stored separately, in Stawi's location service (also operated by Stawi), not in the Daymark database. Data travels between the app and our servers over encrypted connections (HTTPS). Sign-in is handled by the Stawi account service; Daymark never sees your password or verification codes.</p>
 
 <h2>How long we keep it</h2>
-<p>We keep your data while your account exists. When you delete a track or an entry it is marked deleted, so the deletion reaches the people it was shared with, and it is no longer shown. Signing out removes your Daymark data from that device.</p>
+<p>We keep your data while your account exists. Exact coordinates are kept for 90 days and then deleted automatically; the town and country saved with an entry are kept for as long as the entry. When you delete a track or an entry it is marked deleted, so the deletion reaches the people it was shared with, and it is no longer shown. Signing out removes your Daymark data from that device.</p>
 
 <h2>Deleting your account</h2>
-<p>In the app, open <strong>Profile → Delete account</strong>. This sends a deletion request to <a href="mailto:info@stawi.org">info@stawi.org</a> with your profile id. You can also email that address yourself with the subject "Delete my Daymark account". Within 30 days we delete your Daymark profile, the tracks you own and all their entries, the entries you recorded in other people's shared tracks, your memberships and your invitations, and confirm by email. Your Stawi account itself is separate; ask us if you also want it removed.</p>
+<p>In the app, open <strong>Profile → Delete account</strong>. This sends a deletion request to <a href="mailto:info@stawi.org">info@stawi.org</a> with your profile id. You can also email that address yourself with the subject "Delete my Daymark account". Within 30 days we delete your Daymark profile, the tracks you own and all their entries, the entries you recorded in other people's shared tracks, the town and country saved with your entries, your memberships and your invitations, and we delete your saved location history, including any exact coordinates still held in Stawi's location service. We confirm by email. Your Stawi account itself is separate; ask us if you also want it removed. These instructions are also at <a href="https://daymark.stawi.org/delete-account/">daymark.stawi.org/delete-account</a>.</p>
 
 <h2>Children</h2>
 <p>Daymark is not directed at children under 13, and we do not knowingly collect data from them.</p>

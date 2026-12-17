@@ -6,7 +6,8 @@
 - **Category:** Productivity
 - **Tags:** habit tracker, progress tracking, goal tracking
 - **Contact email:** info@stawi.org
-- **Privacy policy URL:** (public link to `docs/store/privacy-policy.html`)
+- **Privacy policy URL:** https://daymark.stawi.org/privacy/ (source: `docs/store/privacy-policy.html`)
+- **Account deletion URL:** https://daymark.stawi.org/delete-account/
 
 ## Short description (80 characters max)
 Track anything over time, share your progress, and follow what matters.
@@ -16,6 +17,12 @@ Daymark tracks anything that produces a number over time: push-ups, kilometres r
 
 **Track it your way**
 Create a track in seconds. Choose a number, yes/no or a duration, pick daily, weekly or monthly, and decide how it adds up: a total, an average, the latest value, the lowest, the highest or a count.
+
+**Compare, anonymously**
+Link a track to an activity such as Running, Push-ups or Sleep and see where you stand against other people doing the same thing, in your town, your country and the world, with your position and the median. Rankings never show names or places, nothing appears until at least 5 other people take part, and you can opt out any time.
+
+**Remember where you were**
+If you choose, Daymark saves where you were each time you record. See your own places over time in My places. Your exact position is kept for 90 days and is visible only to you. Location is optional and you can turn it off in Profile.
 
 **See your progress**
 Every track shows this period's figure, a history chart and your streak: how many days, weeks or months in a row you've kept it up, and your best run ever.
@@ -30,14 +37,14 @@ Keep a track personal, share it with people you choose, or make it public. Invit
 Follow public tracks from friends, coaches and communities, and get a notice in the app when they record something new.
 
 **Private by design**
-No ads. No tracking. Your data is never sold.
+No ads. No analytics. Your data is never sold. Location is optional, private to you, and never tracked in the background.
 
 Sign in with your Stawi account.
 
 ## Graphics
 - App icon (512×512): `assets/brand/icon-512.png`
 - Feature graphic (1024×500): `assets/brand/feature-graphic.png`
-- Phone screenshots (1080×1920): `test_store/screenshots/1-home.png`, `2-track.png`, `3-following.png`
+- Phone screenshots (1080×1920): `test_store/screenshots/1-home.png`, `2-track.png`, `3-following.png`, `4-rankings.png`
 
 ## App access (for review)
 All features need sign-in. Anyone can create a Stawi account from the sign-in screen with an email address or phone number and a verification code, so reviewers need no invite. Choose "All or some functionality is restricted" and give these instructions, or a test account if review asks for one.
@@ -45,7 +52,7 @@ All features need sign-in. Anyone can create a Stawi account from the sign-in sc
 ## Content rating questionnaire
 - Category: Utility / productivity (not a game).
 - Users can share content with other users (tracks, entries) and see other users' names: **Yes**.
-- No violence, sexual content, profanity, gambling, controlled substances or location sharing.
+- No violence, sexual content, profanity, gambling or controlled substances. Location is collected only for the user's own timeline and anonymous aggregate rankings; it is never shared with other users.
 - Expected rating: Everyone / PEGI 3, with "Users interact".
 
 ## Target audience

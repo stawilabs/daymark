@@ -12,6 +12,7 @@ import 'package:daymark/data/database.dart';
 import 'package:daymark/data/track_repository.dart';
 import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/sync/sync_engine.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -49,7 +50,40 @@ void main() {
     addTearDown(tester.view.reset);
 
     final db = AppDatabase(NativeDatabase.memory());
-    final remote = FakeRemote(me: 'john');
+    final remote = FakeRemote(me: 'john')
+      ..rankingResult = {
+        'period_start': '2026-12-14',
+        'period_end': '2026-12-21',
+        'aggregation': 'sum',
+        'better': 'higher',
+        'world': {
+          'name': 'World',
+          'participants': 340,
+          'my_value': 18.5,
+          'my_rank': 12,
+          'top_value': 42,
+          'median': 11,
+          'below_share': 0.95,
+        },
+        'country': {
+          'name': 'Kenya',
+          'participants': 58,
+          'my_value': 18.5,
+          'my_rank': 4,
+          'top_value': 36,
+          'median': 12,
+          'below_share': 0.95,
+        },
+        'town': {
+          'name': 'Nairobi',
+          'participants': 3,
+          'my_value': null,
+          'my_rank': null,
+          'top_value': null,
+          'median': null,
+          'below_share': null,
+        },
+      };
     final repo = TrackRepository(db, 'john');
     final rnd = Random(7);
     final today = DateTime.now();
@@ -57,6 +91,19 @@ void main() {
         DateTime(today.year, today.month, today.day - ago, hour);
 
     await tester.runAsync(() async {
+      await db
+          .into(db.activities)
+          .insert(
+            ActivitiesCompanion.insert(
+              id: 'a-run',
+              name: 'Running',
+              nameKey: 'running',
+              valueType: 'number',
+              unit: const Value('km'),
+              aggregations: 'sum,average,max',
+              createdAt: DateTime.utc(2026, 12, 1),
+            ),
+          );
       final running = await repo.createTrack(
         name: 'Morning run',
         description: 'Easy pace, before work',
@@ -65,6 +112,7 @@ void main() {
         frequency: Frequency.daily,
         visibility: TrackVisibility.shared,
         aggregation: Aggregation.sum,
+        activityId: 'a-run',
       );
       for (var i = 45; i >= 0; i--) {
         if (i > 9 && rnd.nextInt(4) == 0)
@@ -192,6 +240,12 @@ void main() {
     await tester.tap(find.text('Morning run').first);
     await tester.pumpAndSettle();
     await shot('2-track');
+
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -470));
+    await tester.pumpAndSettle();
+    await shot('4-rankings');
     await tester.pageBack();
     await tester.pumpAndSettle();
 
