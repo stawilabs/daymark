@@ -164,7 +164,10 @@ returns boolean language sql stable security definer set search_path = public as
   )
 $$;
 
--- Personal: owner only. Shared: owner and members. Public: anyone.
+-- Personal: owner only. Shared: owner and members the owner added or
+-- invited. Public: anyone. A membership that came from following a public
+-- track grants nothing once the track is not public, even if it was not
+-- tombstoned (a follow racing the visibility change can leave one behind).
 create or replace function public.can_view_track(p_track uuid, p_user text)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
@@ -173,8 +176,10 @@ returns boolean language sql stable security definer set search_path = public as
       t.owner_id = p_user
       or (t.deleted_at is null and (
             t.visibility = 'public'
-            or (t.visibility = 'shared'
-                and public.is_active_member(t.id, p_user, array['contributor', 'follower']))))
+            or (t.visibility = 'shared' and exists (
+                  select 1 from track_members m
+                  where m.track_id = t.id and m.user_id = p_user and m.deleted_at is null
+                    and m.role in ('contributor', 'follower') and m.joined_via <> 'follow'))))
     )
   )
 $$;
@@ -547,8 +552,9 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- When a track stops being public, people who only followed it because it
--- was public lose access. Members the owner added or invited keep it.
+-- When a track stops being public, tombstone follow-only memberships so
+-- members lists and notices stay accurate. Access itself is already denied
+-- by can_view_track; this is cleanup, not the security boundary.
 
 create or replace function public.drop_public_followers() returns trigger
 language plpgsql security definer set search_path = public as $$

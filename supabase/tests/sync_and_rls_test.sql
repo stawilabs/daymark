@@ -286,5 +286,17 @@ select pg_temp.check((select deleted_at is null and role = 'follower' from track
   where track_id = '11111111-1111-1111-1111-111111111111' and user_id = 'mary'),
   'a public track can be re-followed after leaving');
 
+-- A follow that races the switch to shared can leave an active follow-only
+-- membership behind; it must not grant access to a non-public track.
+reset role;
+select set_config('request.jwt.claims', '{}', false);
+update track_members set deleted_at = null
+where track_id = '44444444-4444-4444-4444-444444444444' and user_id = 'peter';
+select pg_temp.act_as('peter');
+select pg_temp.check((select count(*) from tracks where id = '44444444-4444-4444-4444-444444444444') = 0,
+  'a follow-only membership grants nothing on a non-public track');
+select pg_temp.check((pull_changes(null))->'revoked' ? '44444444-4444-4444-4444-444444444444',
+  'pull reports a follow-only membership on a non-public track as revoked');
+
 reset role;
 select 'ALL TESTS PASSED' as result;
