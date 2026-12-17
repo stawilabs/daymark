@@ -367,6 +367,25 @@ end $$;
 -- Rankings. activity_person_values computes one value (and place) per
 -- consenting person; it sees identities, so only activity_ranking (security
 -- definer) may call it. It is the single place a new aggregation is added.
+
+-- A person's place for a period: the most frequent (town, country) among all
+-- their placed, non-deleted entries in it, on any track. Ties go to the
+-- latest capture, then country and town so the result is deterministic.
+create or replace function public.period_places(p_profiles text[], p_from timestamptz, p_to timestamptz)
+returns table (profile_id text, country_code text, town text)
+language sql stable security definer set search_path = public as $$
+  select distinct on (en.recorded_by) en.recorded_by, ep.country_code, ep.town
+  from entries en
+  join tracks t on t.id = en.track_id
+  join entry_places ep on ep.entry_id = en.id and ep.profile_id = en.recorded_by
+  where en.recorded_by = any (p_profiles)
+    and en.deleted_at is null and t.deleted_at is null
+    and en.recorded_at >= p_from and en.recorded_at < p_to
+    and (ep.country_code is not null or ep.town is not null)
+  group by en.recorded_by, ep.country_code, ep.town
+  order by en.recorded_by, count(*) desc, max(ep.captured_at) desc, ep.country_code, ep.town
+$$;
+
 create or replace function public.activity_person_values(
   p_activity uuid, p_from timestamptz, p_to timestamptz, p_aggregation text
 ) returns table (profile_id text, value double precision, country_code text, town text)
@@ -405,28 +424,30 @@ language sql stable security definer set search_path = public as $$
              when 'last' then (array_agg(e.value order by e.recorded_at desc, e.id desc))[1]
            end as v
     from e group by e.recorded_by
-  ),
-  -- Most frequent (town, country) among the person's placed entries in the
-  -- window; ties go to the latest capture.
-  places as (
-    select distinct on (e.recorded_by) e.recorded_by, ep.country_code as cc, ep.town as tn
-    from e join entry_places ep on ep.entry_id = e.id and ep.profile_id = e.recorded_by
-    where ep.country_code is not null or ep.town is not null
-    group by e.recorded_by, ep.country_code, ep.town
-    order by e.recorded_by, count(*) desc, max(ep.captured_at) desc
   )
-  select vals.recorded_by, vals.v, places.cc, places.tn
-  from vals left join places on places.recorded_by = vals.recorded_by
+  select vals.recorded_by, vals.v, pl.country_code, pl.town
+  from vals
+  left join period_places((select array_agg(vals.recorded_by) from vals), p_from, p_to) pl
+    on pl.profile_id = vals.recorded_by
   where vals.v is not null
 $$;
 
--- One scope of a ranking. Below 5 participants only name and participants
--- are returned; with better = 'none' there is no rank or top.
+-- Rounds to 2 significant figures (1234 -> 1200, 13.5 -> 14, 0.0347 -> 0.035).
+create or replace function public.round_sig2(p double precision) returns double precision
+language sql immutable as $$
+  select case when p is null then null when p = 0 then 0::double precision
+    else round(p::numeric, 1 - floor(log(abs(p::numeric)))::int)::double precision end
+$$;
+
+-- One scope of a ranking. Thresholds count the other participants only:
+-- below 5 others only name and participants are returned, and top_value
+-- needs 20 others. Aggregate figures are rounded; my_value and my_rank are
+-- exact. The caller is in p_values exactly when p_mine is not null.
 create or replace function public.ranking_scope(
   p_values double precision[], p_mine double precision, p_better text, p_name text
 ) returns jsonb
 language sql immutable as $$
-  select case when s.n < 5 then
+  select case when s.others < 5 then
     jsonb_build_object('name', p_name, 'participants', s.n, 'my_value', null, 'my_rank', null,
                        'top_value', null, 'median', null, 'below_share', null)
   else
@@ -439,28 +460,35 @@ language sql immutable as $$
         when p_better = 'higher' then 1 + s.above
         when p_better = 'lower' then 1 + s.below
       end,
-      'top_value', case p_better when 'higher' then s.mx when 'lower' then s.mn end,
-      'median', s.med,
-      'below_share', case when p_mine is not null then s.below::double precision / s.n end)
+      'top_value', case when s.others >= 20 then
+        round_sig2(case p_better when 'higher' then s.mx when 'lower' then s.mn end) end,
+      'median', round_sig2(s.med),
+      'below_share', case when p_mine is not null then
+        (round(s.below::numeric / s.n * 20) / 20)::double precision end)
   end
   from (
-    select count(*)::int as n, max(v) as mx, min(v) as mn,
-           percentile_cont(0.5) within group (order by v) as med,
-           count(*) filter (where v > p_mine) as above,
-           count(*) filter (where v < p_mine) as below
-    from unnest(coalesce(p_values, '{}'::double precision[])) as v
+    select n, n - (p_mine is not null)::int as others, mx, mn, med, above, below
+    from (
+      select count(*)::int as n, max(v) as mx, min(v) as mn,
+             percentile_cont(0.5) within group (order by v) as med,
+             count(*) filter (where v > p_mine) as above,
+             count(*) filter (where v < p_mine) as below
+      from unnest(coalesce(p_values, '{}'::double precision[])) as v
+    ) c
   ) s
 $$;
 
 create or replace function public.activity_ranking(
   p_activity uuid, p_period text, p_anchor date, p_aggregation text
 ) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql stable security definer set search_path = public set timezone = 'UTC' as $$
 declare
   me text := current_profile_id();
   act activities;
   v_start timestamptz;
   v_end timestamptz;
+  my_country text;
+  my_town text;
   result jsonb;
 begin
   if me is null then
@@ -486,13 +514,18 @@ begin
   end if;
 
   v_start := date_trunc(p_period, p_anchor::timestamp) at time zone 'UTC';
-  v_end := v_start + ('1 ' || p_period)::interval;
+  v_end := (date_trunc(p_period, p_anchor::timestamp) + ('1 ' || p_period)::interval) at time zone 'UTC';
+
+  -- The caller's place, by the same rule as everyone else's, whether or not
+  -- they have a value in this activity.
+  select pl.country_code, pl.town into my_country, my_town
+  from period_places(array[me], v_start, v_end) pl;
 
   with pv as (
     select * from activity_person_values(act.id, v_start, v_end, p_aggregation)
   ),
   m as (
-    select pv.value, pv.country_code, pv.town from pv where pv.profile_id = me
+    select (select pv.value from pv where pv.profile_id = me) as value
   )
   select jsonb_build_object(
     'period_start', v_start,
@@ -500,22 +533,23 @@ begin
     'aggregation', p_aggregation,
     'better', act.better,
     'world', ranking_scope((select array_agg(pv.value) from pv),
-                           (select m.value from m), act.better, null),
-    'country', (select ranking_scope(
-                  (select array_agg(pv.value) from pv where pv.country_code = m.country_code),
-                  m.value, act.better, m.country_code)
-                from m where m.country_code is not null),
-    'town', (select ranking_scope(
-               (select array_agg(pv.value) from pv
-                where pv.town = m.town and pv.country_code = m.country_code),
-               m.value, act.better, m.town)
-             from m where m.town is not null and m.country_code is not null)
-  ) into result;
+                           m.value, act.better, null),
+    'country', case when my_country is not null then ranking_scope(
+                 (select array_agg(pv.value) from pv where pv.country_code = my_country),
+                 m.value, act.better, my_country) end,
+    'town', case when my_town is not null and my_country is not null then ranking_scope(
+              (select array_agg(pv.value) from pv
+               where pv.town = my_town and pv.country_code = my_country),
+              m.value, act.better, my_town) end
+  ) into result
+  from m;
   return result;
 end $$;
 
 revoke execute on function public.activity_person_values(uuid, timestamptz, timestamptz, text),
-  public.ranking_scope(double precision[], double precision, text, text)
+  public.period_places(text[], timestamptz, timestamptz),
+  public.ranking_scope(double precision[], double precision, text, text),
+  public.round_sig2(double precision)
   from public, anon, authenticated;
 revoke execute on function public.activity_ranking(uuid, text, date, text) from public, anon;
 grant execute on function public.activity_ranking(uuid, text, date, text) to authenticated;
