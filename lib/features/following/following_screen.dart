@@ -11,6 +11,7 @@ import '../../data/track_repository.dart';
 import '../../domain/track_types.dart';
 import '../../shared/widgets.dart';
 import '../../sync/remote_api.dart';
+import '../moderation/moderation_actions.dart';
 import '../tracks/track_card.dart';
 
 class FollowingScreen extends StatelessWidget {
@@ -136,6 +137,7 @@ class _DiscoverState extends ConsumerState<_Discover> {
     final c = theme.colorScheme;
     final results = ref.watch(discoverProvider(_query));
     final me = ref.watch(meProvider);
+    final blocked = ref.watch(blockedIdsProvider);
     final mine = {
       for (final v
           in ref.watch(followedTracksProvider).value ?? const <TrackView>[])
@@ -181,7 +183,10 @@ class _DiscoverState extends ConsumerState<_Discover> {
               ),
             ),
             data: (list) {
-              final visible = list.where((t) => t.ownerId != me).toList();
+              final visible = [
+                for (final t in list)
+                  if (t.ownerId != me && !blocked.contains(t.ownerId)) t,
+              ];
               if (visible.isEmpty) {
                 return const Center(
                   child: EmptyState(
@@ -248,6 +253,11 @@ class _DiscoverState extends ConsumerState<_Discover> {
                                   onPressed: () => _follow(t),
                                   child: const Text('Follow'),
                                 ),
+                          ModerationMenu(
+                            personId: t.ownerId,
+                            personName: t.ownerName,
+                            trackId: t.id,
+                          ),
                         ],
                       ),
                     ),

@@ -57,6 +57,10 @@ const (
 	// DaymarkServiceSearchPeopleProcedure is the procedure name of the DaymarkService's SearchPeople
 	// RPC.
 	DaymarkServiceSearchPeopleProcedure = "/daymark.v1.DaymarkService/SearchPeople"
+	// DaymarkServiceSetBlockedProcedure is the procedure name of the DaymarkService's SetBlocked RPC.
+	DaymarkServiceSetBlockedProcedure = "/daymark.v1.DaymarkService/SetBlocked"
+	// DaymarkServiceReportProcedure is the procedure name of the DaymarkService's Report RPC.
+	DaymarkServiceReportProcedure = "/daymark.v1.DaymarkService/Report"
 	// DaymarkServiceCreateActivityProcedure is the procedure name of the DaymarkService's
 	// CreateActivity RPC.
 	DaymarkServiceCreateActivityProcedure = "/daymark.v1.DaymarkService/CreateActivity"
@@ -157,6 +161,20 @@ var (
 			Procedure:  DaymarkServiceSearchPeopleProcedure,
 		}
 	})
+	daymarkServiceSetBlockedSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_daymark_v1_daymark_proto.Services().ByName("DaymarkService").Methods().ByName("SetBlocked"),
+			Procedure:  DaymarkServiceSetBlockedProcedure,
+		}
+	})
+	daymarkServiceReportSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_daymark_v1_daymark_proto.Services().ByName("DaymarkService").Methods().ByName("Report"),
+			Procedure:  DaymarkServiceReportProcedure,
+		}
+	})
 	daymarkServiceCreateActivitySpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -196,6 +214,10 @@ type DaymarkServiceClient interface {
 	PullChanges(context.Context, *v1.PullChangesRequest) (*v1.PullChangesResponse, error)
 	DiscoverTracks(context.Context, *v1.DiscoverTracksRequest) (*v1.DiscoverTracksResponse, error)
 	SearchPeople(context.Context, *v1.SearchPeopleRequest) (*v1.SearchPeopleResponse, error)
+	// Keeps the caller and a person apart, in both directions, or undoes it.
+	SetBlocked(context.Context, *v1.SetBlockedRequest) (*v1.SetBlockedResponse, error)
+	// Tells the operators about a track, an entry or a person.
+	Report(context.Context, *v1.ReportRequest) (*v1.ReportResponse, error)
 	// Creates a community activity, or returns the existing one by name.
 	CreateActivity(context.Context, *v1.CreateActivityRequest) (*v1.CreateActivityResponse, error)
 	GetActivityRanking(context.Context, *v1.GetActivityRankingRequest) (*v1.GetActivityRankingResponse, error)
@@ -230,6 +252,10 @@ type DaymarkServiceHandler interface {
 	PullChanges(context.Context, *v1.PullChangesRequest) (*v1.PullChangesResponse, error)
 	DiscoverTracks(context.Context, *v1.DiscoverTracksRequest) (*v1.DiscoverTracksResponse, error)
 	SearchPeople(context.Context, *v1.SearchPeopleRequest) (*v1.SearchPeopleResponse, error)
+	// Keeps the caller and a person apart, in both directions, or undoes it.
+	SetBlocked(context.Context, *v1.SetBlockedRequest) (*v1.SetBlockedResponse, error)
+	// Tells the operators about a track, an entry or a person.
+	Report(context.Context, *v1.ReportRequest) (*v1.ReportResponse, error)
 	// Creates a community activity, or returns the existing one by name.
 	CreateActivity(context.Context, *v1.CreateActivityRequest) (*v1.CreateActivityResponse, error)
 	GetActivityRanking(context.Context, *v1.GetActivityRankingRequest) (*v1.GetActivityRankingResponse, error)
@@ -253,6 +279,8 @@ func RegisterDaymarkServiceHandler(server *connect.Server, svc DaymarkServiceHan
 		connect.Method{Spec: daymarkServicePullChangesSpec(), Handler: adapter.pullChanges},
 		connect.Method{Spec: daymarkServiceDiscoverTracksSpec(), Handler: adapter.discoverTracks},
 		connect.Method{Spec: daymarkServiceSearchPeopleSpec(), Handler: adapter.searchPeople},
+		connect.Method{Spec: daymarkServiceSetBlockedSpec(), Handler: adapter.setBlocked},
+		connect.Method{Spec: daymarkServiceReportSpec(), Handler: adapter.report},
 		connect.Method{Spec: daymarkServiceCreateActivitySpec(), Handler: adapter.createActivity},
 		connect.Method{Spec: daymarkServiceGetActivityRankingSpec(), Handler: adapter.getActivityRanking},
 	)
@@ -311,6 +339,14 @@ func (UnimplementedDaymarkServiceHandler) DiscoverTracks(context.Context, *v1.Di
 
 func (UnimplementedDaymarkServiceHandler) SearchPeople(context.Context, *v1.SearchPeopleRequest) (*v1.SearchPeopleResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.SearchPeople is not implemented")
+}
+
+func (UnimplementedDaymarkServiceHandler) SetBlocked(context.Context, *v1.SetBlockedRequest) (*v1.SetBlockedResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.SetBlocked is not implemented")
+}
+
+func (UnimplementedDaymarkServiceHandler) Report(context.Context, *v1.ReportRequest) (*v1.ReportResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.Report is not implemented")
 }
 
 func (UnimplementedDaymarkServiceHandler) CreateActivity(context.Context, *v1.CreateActivityRequest) (*v1.CreateActivityResponse, error) {
@@ -424,6 +460,22 @@ func (c *daymarkServiceClient) DiscoverTracks(ctx context.Context, req *v1.Disco
 func (c *daymarkServiceClient) SearchPeople(ctx context.Context, req *v1.SearchPeopleRequest) (*v1.SearchPeopleResponse, error) {
 	var res v1.SearchPeopleResponse
 	if err := c.client.CallUnary(ctx, daymarkServiceSearchPeopleSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *daymarkServiceClient) SetBlocked(ctx context.Context, req *v1.SetBlockedRequest) (*v1.SetBlockedResponse, error) {
+	var res v1.SetBlockedResponse
+	if err := c.client.CallUnary(ctx, daymarkServiceSetBlockedSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *daymarkServiceClient) Report(ctx context.Context, req *v1.ReportRequest) (*v1.ReportResponse, error) {
+	var res v1.ReportResponse
+	if err := c.client.CallUnary(ctx, daymarkServiceReportSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -597,6 +649,30 @@ func (h daymarkServiceHandler) searchPeople(ctx context.Context, _ connect.Spec,
 		return err
 	}
 	res, err := h.svc.SearchPeople(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h daymarkServiceHandler) setBlocked(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetBlockedRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetBlocked(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h daymarkServiceHandler) report(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ReportRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Report(ctx, &req)
 	if err != nil {
 		return err
 	}

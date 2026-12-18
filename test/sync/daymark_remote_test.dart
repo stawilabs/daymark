@@ -290,4 +290,34 @@ void main() {
       expect((await failure(push)).offline, isFalse);
     });
   });
+
+  test('a report names exactly one thing', () async {
+    answer(pb.ReportResponse());
+    await remote.report({
+      'id': 'r1',
+      'entry_id': 'e1',
+      'reason': 'spam',
+      'details': '',
+    });
+    expect(url, endsWith('/daymark.v1.DaymarkService/Report'));
+    final req = pb.ReportRequest.fromBuffer(sent);
+    expect(req.entryId, 'e1');
+    expect(req.hasTrackId() || req.hasUserId(), isFalse);
+  });
+
+  test('blocking sends who, and a pull lists them', () async {
+    answer(pb.SetBlockedResponse());
+    await remote.setBlocked('peter', true);
+    final req = pb.SetBlockedRequest.fromBuffer(sent);
+    expect((req.userId, req.blocked), ('peter', true));
+
+    answer(
+      pb.PullChangesResponse(
+        serverTime: Timestamp.fromDateTime(at),
+        blocked: [pb.Profile(id: 'peter', displayName: 'Peter')],
+      ),
+    );
+    final pulled = await remote.pull(null);
+    expect(pulled.blocked.single, containsPair('display_name', 'Peter'));
+  });
 }

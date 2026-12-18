@@ -1,7 +1,7 @@
 ---
 title: "Daymark privacy policy"
 description: "What the Daymark app collects, where it is stored, who can see it, and how to delete your account."
-lede: "Effective 17 December 2026"
+lede: "Effective 18 December 2026"
 ---
 
 <div class="summary">
@@ -21,12 +21,13 @@ Daymark is an app by Stawi. You sign in with your Stawi account, the same accoun
 - **Sharing relationships:** which tracks you own, contribute to or follow, the invitation links you create, and whether you want notices for a track.
 - **Location, only if you allow it:** the precise position where you recorded an entry, and the town and country it falls in. See [Location](#location) below.
 - **Ranking settings:** whether you take part in anonymous rankings.
+- **Reports and blocks:** who you have blocked and, if you report something, your report with a copy of what you reported. Only our team sees reports.
 
 Daymark does not collect your contacts, photos, device identifiers for advertising, or usage analytics.
 
 ## How it is used
 
-Only to run the app: to store your tracks and entries, sync them between your devices, show them to the people your sharing settings allow, compute totals, averages, streaks and charts, show your own places timeline, work out anonymous rankings, and alert you in the app to new entries on tracks you follow.
+Only to run the app: to store your tracks and entries, sync them between your devices, show them to the people your sharing settings allow, compute totals, averages, streaks and charts, show your own places timeline, work out anonymous rankings, alert you in the app to new entries on tracks you follow, and act on reports.
 
 ## Location
 
@@ -51,15 +52,15 @@ Your display name and profile picture are visible to people who share a track wi
 
 ## Where it is stored
 
-Your data is stored on your device in a local database, so the app works offline, and on our servers, hosted by Supabase in the European Union (Stockholm, Sweden). Location coordinates are stored in Stawi's geolocation service. Data travels between the app and our servers over encrypted connections (HTTPS). Sign-in is handled by the Stawi account service; Daymark never sees your password or verification codes.
+Your data is stored on your device in a local database, so the app works offline, and on our own server in Germany. Encrypted connections (HTTPS) carry it between the app and the server, through Cloudflare. Backups are kept for 14 days in Cloudflare's storage in Western Europe. Versions of the app before 1.2.0 store data with Supabase in the European Union (Stockholm, Sweden) instead; we copy it to our server, and will delete it from Supabase once those versions are no longer in use. Location coordinates are stored in Stawi's geolocation service. Sign-in is handled by the Stawi account service; Daymark never sees your password or verification codes.
 
 ## How long we keep it
 
-We keep your data, including location coordinates, while your account exists, and delete it when you delete your account. When you delete a track or an entry it is marked deleted, so the deletion reaches the people it was shared with, and it is no longer shown. Signing out removes your Daymark data from that device.
+We keep your data, including location coordinates, while your account exists, and delete it when you delete your account. When you delete a track or an entry it is marked deleted, so the deletion reaches the people it was shared with, and it is no longer shown. Signing out removes your Daymark data from that device. Backups keep deleted data for up to 14 more days. Reports are kept while we need them to keep people safe, even if the content is deleted.
 
 ## Deleting your account
 
-In the app, open **Profile → Delete account**. This sends a deletion request to [info@stawi.org](mailto:info@stawi.org) with your profile id. You can also email that address yourself with the subject "Delete my Daymark account". Within 30 days we delete your Daymark profile, the tracks you own and all their entries, the entries you recorded in other people's shared tracks, your memberships, your invitations, and your places and location history, and confirm by email. Your Stawi account itself is separate; ask us if you also want it removed. More on the [delete account](/delete-account/) page.
+In the app, open **Profile → Delete account**. This sends a deletion request to [info@stawi.org](mailto:info@stawi.org) with your profile id. You can also email that address yourself with the subject "Delete my Daymark account". Within 30 days we delete your Daymark profile, the tracks you own and all their entries, the entries you recorded in other people's shared tracks, your memberships, your invitations, your blocks, and your places and location history, and confirm by email. Your Stawi account itself is separate; ask us if you also want it removed. More on the [delete account](/delete-account/) page.
 
 ## Children
 

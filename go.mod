@@ -9,6 +9,8 @@ require (
 	github.com/pitabwire/frame/v3 v3.0.9
 	github.com/pitabwire/util v0.9.1
 	github.com/stretchr/testify v1.12.1
+	go.opentelemetry.io/otel v1.48.0
+	go.opentelemetry.io/otel/metric v1.48.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/gorm v1.31.2
 )
@@ -112,7 +114,6 @@ require (
 	go.opentelemetry.io/contrib/propagators/b3 v1.48.0 // indirect
 	go.opentelemetry.io/contrib/propagators/jaeger v1.48.0 // indirect
 	go.opentelemetry.io/contrib/propagators/ot v1.48.0 // indirect
-	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.24.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.24.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.48.0 // indirect
@@ -125,7 +126,6 @@ require (
 	go.opentelemetry.io/otel/exporters/stdout/stdoutmetric v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/stdout/stdouttrace v1.48.0 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
-	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect

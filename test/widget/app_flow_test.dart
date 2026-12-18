@@ -82,6 +82,8 @@ void main() {
   testWidgets('signed-out users see the sign-in screen', (tester) async {
     await pumpApp(tester, user: null);
     expect(find.text('Continue with Stawi account'), findsOneWidget);
+    expect(find.text('Terms of use'), findsOneWidget);
+    expect(find.text('Privacy policy'), findsOneWidget);
     await tearDownApp(tester);
   });
 
@@ -284,6 +286,8 @@ void main() {
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Delete account'), 200);
+    await tester.ensureVisible(find.text('Delete account'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
     expect(find.text('Delete your account?'), findsOneWidget);
@@ -294,6 +298,98 @@ void main() {
     );
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    await tearDownApp(tester);
+  });
+
+  testWidgets('a public track can be reported and its owner blocked', (
+    tester,
+  ) async {
+    remote.profiles['peter'] = {'id': 'peter', 'display_name': 'Peter'};
+    remote.serverTrack('t-peter', 'peter');
+    remote.serverEntry('e1', 't-peter', 'peter', 5);
+    await remote.follow('t-peter');
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    Future<void> sync() async {
+      await container.read(syncEngineProvider).sync();
+      await tester.pumpAndSettle();
+    }
+
+    await sync();
+    await tester.tap(find.text('Following').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Running'));
+    await tester.pumpAndSettle();
+
+    // One menu for the track, one for its only entry.
+    expect(find.byTooltip('More'), findsNWidgets(2));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('More'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Unfollow'), findsOneWidget);
+    await tester.tap(find.text('Report track'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spam or a scam'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Send report'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text('Also block Peter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Also block Peter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send report'));
+    await tester.pumpAndSettle();
+
+    // The track is gone and the screen with it.
+    expect(find.text('Not following anything yet'), findsOneWidget);
+    await sync();
+    expect(remote.reports.single, containsPair('reason', 'spam'));
+    expect(remote.blocked, {'peter'});
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Blocked people'), 200);
+    await tester.ensureVisible(find.text('Blocked people'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blocked people'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unblock'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nobody is blocked'), findsOneWidget);
+    await sync();
+    expect(remote.blocked, isEmpty);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('entries of a blocked person are hidden in a group', (
+    tester,
+  ) async {
+    remote.serverTrack('group', 'ann', visibility: 'shared');
+    remote.serverEntry('e1', 'group', 'ann', 2);
+    remote.serverEntry('e2', 'group', 'peter', 5);
+    await remote.follow('group');
+    remote.blocked.add('peter');
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    await container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Following').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Running'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('1 entry'), 200);
+    expect(find.text('5 km'), findsNothing);
     await tearDownApp(tester);
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../shared/legal_links.dart';
 
 class SignInScreen extends ConsumerWidget {
   const SignInScreen({super.key});
@@ -70,6 +71,18 @@ class SignInScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 10),
+              Center(
+                child: Text(
+                  'By continuing you agree to the terms of use, which do not '
+                  'allow abusive content.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: c.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const Center(child: LegalLinks()),
             ],
           ),
         ),

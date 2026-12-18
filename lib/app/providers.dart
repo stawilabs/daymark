@@ -212,6 +212,19 @@ final peopleProvider = StreamProvider<Map<String, Person>>(
   (ref) => ref.watch(repositoryProvider).watchPeople(),
 );
 
+final blockedPeopleProvider = StreamProvider<List<BlockedPerson>>(
+  (ref) => ref.watch(repositoryProvider).watchBlocked(),
+);
+
+/// Ids of the people the user has blocked.
+final blockedIdsProvider = Provider<Set<String>>(
+  (ref) => {
+    for (final b
+        in ref.watch(blockedPeopleProvider).value ?? const <BlockedPerson>[])
+      b.userId,
+  },
+);
+
 final activityProvider = StreamProvider<List<ActivityItem>>(
   (ref) => ref.watch(repositoryProvider).watchActivity(),
 );

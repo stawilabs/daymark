@@ -1872,7 +1872,9 @@ type PullChangesResponse struct {
 	Revoked    []string    `protobuf:"bytes,6,rep,name=revoked,proto3" json:"revoked,omitempty"`
 	Activities []*Activity `protobuf:"bytes,7,rep,name=activities,proto3" json:"activities,omitempty"`
 	// The caller's own places only.
-	EntryPlaces   []*EntryPlace `protobuf:"bytes,8,rep,name=entry_places,json=entryPlaces,proto3" json:"entry_places,omitempty"`
+	EntryPlaces []*EntryPlace `protobuf:"bytes,8,rep,name=entry_places,json=entryPlaces,proto3" json:"entry_places,omitempty"`
+	// Everyone the caller has blocked, whatever since is.
+	Blocked       []*Profile `protobuf:"bytes,9,rep,name=blocked,proto3" json:"blocked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1963,6 +1965,225 @@ func (x *PullChangesResponse) GetEntryPlaces() []*EntryPlace {
 	return nil
 }
 
+func (x *PullChangesResponse) GetBlocked() []*Profile {
+	if x != nil {
+		return x.Blocked
+	}
+	return nil
+}
+
+type SetBlockedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Blocked       bool                   `protobuf:"varint,2,opt,name=blocked,proto3" json:"blocked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetBlockedRequest) Reset() {
+	*x = SetBlockedRequest{}
+	mi := &file_daymark_v1_daymark_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetBlockedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetBlockedRequest) ProtoMessage() {}
+
+func (x *SetBlockedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_daymark_v1_daymark_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetBlockedRequest.ProtoReflect.Descriptor instead.
+func (*SetBlockedRequest) Descriptor() ([]byte, []int) {
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SetBlockedRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SetBlockedRequest) GetBlocked() bool {
+	if x != nil {
+		return x.Blocked
+	}
+	return false
+}
+
+type SetBlockedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetBlockedResponse) Reset() {
+	*x = SetBlockedResponse{}
+	mi := &file_daymark_v1_daymark_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetBlockedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetBlockedResponse) ProtoMessage() {}
+
+func (x *SetBlockedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_daymark_v1_daymark_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetBlockedResponse.ProtoReflect.Descriptor instead.
+func (*SetBlockedResponse) Descriptor() ([]byte, []int) {
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{32}
+}
+
+type ReportRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Generated on the device; a repeated id is ignored.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Exactly one of these three.
+	TrackId *string `protobuf:"bytes,2,opt,name=track_id,json=trackId,proto3,oneof" json:"track_id,omitempty"`
+	EntryId *string `protobuf:"bytes,3,opt,name=entry_id,json=entryId,proto3,oneof" json:"entry_id,omitempty"`
+	UserId  *string `protobuf:"bytes,4,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`
+	// spam, harassment, hate, sexual, violence, self_harm, child_safety,
+	// privacy or other.
+	Reason        string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	Details       string `protobuf:"bytes,6,opt,name=details,proto3" json:"details,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportRequest) Reset() {
+	*x = ReportRequest{}
+	mi := &file_daymark_v1_daymark_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportRequest) ProtoMessage() {}
+
+func (x *ReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_daymark_v1_daymark_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportRequest.ProtoReflect.Descriptor instead.
+func (*ReportRequest) Descriptor() ([]byte, []int) {
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ReportRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ReportRequest) GetTrackId() string {
+	if x != nil && x.TrackId != nil {
+		return *x.TrackId
+	}
+	return ""
+}
+
+func (x *ReportRequest) GetEntryId() string {
+	if x != nil && x.EntryId != nil {
+		return *x.EntryId
+	}
+	return ""
+}
+
+func (x *ReportRequest) GetUserId() string {
+	if x != nil && x.UserId != nil {
+		return *x.UserId
+	}
+	return ""
+}
+
+func (x *ReportRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ReportRequest) GetDetails() string {
+	if x != nil {
+		return x.Details
+	}
+	return ""
+}
+
+type ReportResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportResponse) Reset() {
+	*x = ReportResponse{}
+	mi := &file_daymark_v1_daymark_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportResponse) ProtoMessage() {}
+
+func (x *ReportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_daymark_v1_daymark_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportResponse.ProtoReflect.Descriptor instead.
+func (*ReportResponse) Descriptor() ([]byte, []int) {
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{34}
+}
+
 type DiscoverTracksRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
@@ -1973,7 +2194,7 @@ type DiscoverTracksRequest struct {
 
 func (x *DiscoverTracksRequest) Reset() {
 	*x = DiscoverTracksRequest{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[31]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1985,7 +2206,7 @@ func (x *DiscoverTracksRequest) String() string {
 func (*DiscoverTracksRequest) ProtoMessage() {}
 
 func (x *DiscoverTracksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[31]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1998,7 +2219,7 @@ func (x *DiscoverTracksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverTracksRequest.ProtoReflect.Descriptor instead.
 func (*DiscoverTracksRequest) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{31}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *DiscoverTracksRequest) GetQuery() string {
@@ -2024,7 +2245,7 @@ type DiscoverTracksResponse struct {
 
 func (x *DiscoverTracksResponse) Reset() {
 	*x = DiscoverTracksResponse{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[32]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2036,7 +2257,7 @@ func (x *DiscoverTracksResponse) String() string {
 func (*DiscoverTracksResponse) ProtoMessage() {}
 
 func (x *DiscoverTracksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[32]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2049,7 +2270,7 @@ func (x *DiscoverTracksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverTracksResponse.ProtoReflect.Descriptor instead.
 func (*DiscoverTracksResponse) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{32}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DiscoverTracksResponse) GetTracks() []*DiscoveredTrack {
@@ -2068,7 +2289,7 @@ type SearchPeopleRequest struct {
 
 func (x *SearchPeopleRequest) Reset() {
 	*x = SearchPeopleRequest{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[33]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2080,7 +2301,7 @@ func (x *SearchPeopleRequest) String() string {
 func (*SearchPeopleRequest) ProtoMessage() {}
 
 func (x *SearchPeopleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[33]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2093,7 +2314,7 @@ func (x *SearchPeopleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPeopleRequest.ProtoReflect.Descriptor instead.
 func (*SearchPeopleRequest) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{33}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SearchPeopleRequest) GetQuery() string {
@@ -2112,7 +2333,7 @@ type SearchPeopleResponse struct {
 
 func (x *SearchPeopleResponse) Reset() {
 	*x = SearchPeopleResponse{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[34]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2124,7 +2345,7 @@ func (x *SearchPeopleResponse) String() string {
 func (*SearchPeopleResponse) ProtoMessage() {}
 
 func (x *SearchPeopleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[34]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2137,7 +2358,7 @@ func (x *SearchPeopleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPeopleResponse.ProtoReflect.Descriptor instead.
 func (*SearchPeopleResponse) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{34}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SearchPeopleResponse) GetPeople() []*Profile {
@@ -2160,7 +2381,7 @@ type CreateActivityRequest struct {
 
 func (x *CreateActivityRequest) Reset() {
 	*x = CreateActivityRequest{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[35]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2172,7 +2393,7 @@ func (x *CreateActivityRequest) String() string {
 func (*CreateActivityRequest) ProtoMessage() {}
 
 func (x *CreateActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[35]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2185,7 +2406,7 @@ func (x *CreateActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateActivityRequest.ProtoReflect.Descriptor instead.
 func (*CreateActivityRequest) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{35}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *CreateActivityRequest) GetName() string {
@@ -2232,7 +2453,7 @@ type CreateActivityResponse struct {
 
 func (x *CreateActivityResponse) Reset() {
 	*x = CreateActivityResponse{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[36]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2244,7 +2465,7 @@ func (x *CreateActivityResponse) String() string {
 func (*CreateActivityResponse) ProtoMessage() {}
 
 func (x *CreateActivityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[36]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2257,7 +2478,7 @@ func (x *CreateActivityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateActivityResponse.ProtoReflect.Descriptor instead.
 func (*CreateActivityResponse) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{36}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *CreateActivityResponse) GetActivity() *Activity {
@@ -2281,7 +2502,7 @@ type GetActivityRankingRequest struct {
 
 func (x *GetActivityRankingRequest) Reset() {
 	*x = GetActivityRankingRequest{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[37]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2293,7 +2514,7 @@ func (x *GetActivityRankingRequest) String() string {
 func (*GetActivityRankingRequest) ProtoMessage() {}
 
 func (x *GetActivityRankingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[37]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2306,7 +2527,7 @@ func (x *GetActivityRankingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityRankingRequest.ProtoReflect.Descriptor instead.
 func (*GetActivityRankingRequest) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{37}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *GetActivityRankingRequest) GetActivityId() string {
@@ -2353,7 +2574,7 @@ type GetActivityRankingResponse struct {
 
 func (x *GetActivityRankingResponse) Reset() {
 	*x = GetActivityRankingResponse{}
-	mi := &file_daymark_v1_daymark_proto_msgTypes[38]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2365,7 +2586,7 @@ func (x *GetActivityRankingResponse) String() string {
 func (*GetActivityRankingResponse) ProtoMessage() {}
 
 func (x *GetActivityRankingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_daymark_v1_daymark_proto_msgTypes[38]
+	mi := &file_daymark_v1_daymark_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2378,7 +2599,7 @@ func (x *GetActivityRankingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityRankingResponse.ProtoReflect.Descriptor instead.
 func (*GetActivityRankingResponse) Descriptor() ([]byte, []int) {
-	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{38}
+	return file_daymark_v1_daymark_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *GetActivityRankingResponse) GetPeriodStart() *timestamppb.Timestamp {
@@ -2610,7 +2831,7 @@ const file_daymark_v1_daymark_proto_rawDesc = "" +
 	"\x18RedeemInvitationResponse\x12\x19\n" +
 	"\btrack_id\x18\x01 \x01(\tR\atrackId\"F\n" +
 	"\x12PullChangesRequest\x120\n" +
-	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\"\x94\x03\n" +
+	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\"\xc3\x03\n" +
 	"\x13PullChangesResponse\x12;\n" +
 	"\vserver_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"serverTime\x12)\n" +
@@ -2622,7 +2843,24 @@ const file_daymark_v1_daymark_proto_rawDesc = "" +
 	"\n" +
 	"activities\x18\a \x03(\v2\x14.daymark.v1.ActivityR\n" +
 	"activities\x129\n" +
-	"\fentry_places\x18\b \x03(\v2\x16.daymark.v1.EntryPlaceR\ventryPlaces\"C\n" +
+	"\fentry_places\x18\b \x03(\v2\x16.daymark.v1.EntryPlaceR\ventryPlaces\x12-\n" +
+	"\ablocked\x18\t \x03(\v2\x13.daymark.v1.ProfileR\ablocked\"F\n" +
+	"\x11SetBlockedRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
+	"\ablocked\x18\x02 \x01(\bR\ablocked\"\x14\n" +
+	"\x12SetBlockedResponse\"\xd5\x01\n" +
+	"\rReportRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1e\n" +
+	"\btrack_id\x18\x02 \x01(\tH\x00R\atrackId\x88\x01\x01\x12\x1e\n" +
+	"\bentry_id\x18\x03 \x01(\tH\x01R\aentryId\x88\x01\x01\x12\x1c\n" +
+	"\auser_id\x18\x04 \x01(\tH\x02R\x06userId\x88\x01\x01\x12\x16\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\x12\x18\n" +
+	"\adetails\x18\x06 \x01(\tR\adetailsB\v\n" +
+	"\t_track_idB\v\n" +
+	"\t_entry_idB\n" +
+	"\n" +
+	"\b_user_id\"\x10\n" +
+	"\x0eReportResponse\"C\n" +
 	"\x15DiscoverTracksRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\"M\n" +
@@ -2655,8 +2893,7 @@ const file_daymark_v1_daymark_proto_rawDesc = "" +
 	"\x06better\x18\x04 \x01(\tR\x06better\x12.\n" +
 	"\x05world\x18\x05 \x01(\v2\x18.daymark.v1.RankingScopeR\x05world\x122\n" +
 	"\acountry\x18\x06 \x01(\v2\x18.daymark.v1.RankingScopeR\acountry\x12,\n" +
-	"\x04town\x18\a \x01(\v2\x18.daymark.v1.RankingScopeR\x04town2\xaf\n" +
-	"\n" +
+	"\x04town\x18\a \x01(\v2\x18.daymark.v1.RankingScopeR\x04town2\xc1\v\n" +
 	"\x0eDaymarkService\x12V\n" +
 	"\rUpsertProfile\x12 .daymark.v1.UpsertProfileRequest\x1a!.daymark.v1.UpsertProfileResponse\"\x00\x12J\n" +
 	"\tPushTrack\x12\x1c.daymark.v1.PushTrackRequest\x1a\x1d.daymark.v1.PushTrackResponse\"\x00\x12J\n" +
@@ -2671,7 +2908,10 @@ const file_daymark_v1_daymark_proto_rawDesc = "" +
 	"\x10RedeemInvitation\x12#.daymark.v1.RedeemInvitationRequest\x1a$.daymark.v1.RedeemInvitationResponse\"\x00\x12P\n" +
 	"\vPullChanges\x12\x1e.daymark.v1.PullChangesRequest\x1a\x1f.daymark.v1.PullChangesResponse\"\x00\x12Y\n" +
 	"\x0eDiscoverTracks\x12!.daymark.v1.DiscoverTracksRequest\x1a\".daymark.v1.DiscoverTracksResponse\"\x00\x12S\n" +
-	"\fSearchPeople\x12\x1f.daymark.v1.SearchPeopleRequest\x1a .daymark.v1.SearchPeopleResponse\"\x00\x12Y\n" +
+	"\fSearchPeople\x12\x1f.daymark.v1.SearchPeopleRequest\x1a .daymark.v1.SearchPeopleResponse\"\x00\x12M\n" +
+	"\n" +
+	"SetBlocked\x12\x1d.daymark.v1.SetBlockedRequest\x1a\x1e.daymark.v1.SetBlockedResponse\"\x00\x12A\n" +
+	"\x06Report\x12\x19.daymark.v1.ReportRequest\x1a\x1a.daymark.v1.ReportResponse\"\x00\x12Y\n" +
 	"\x0eCreateActivity\x12!.daymark.v1.CreateActivityRequest\x1a\".daymark.v1.CreateActivityResponse\"\x00\x12e\n" +
 	"\x12GetActivityRanking\x12%.daymark.v1.GetActivityRankingRequest\x1a&.daymark.v1.GetActivityRankingResponse\"\x00B:Z8github.com/stawilabs/daymark/gen/go/daymark/v1;daymarkv1b\x06proto3"
 
@@ -2687,7 +2927,7 @@ func file_daymark_v1_daymark_proto_rawDescGZIP() []byte {
 	return file_daymark_v1_daymark_proto_rawDescData
 }
 
-var file_daymark_v1_daymark_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_daymark_v1_daymark_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_daymark_v1_daymark_proto_goTypes = []any{
 	(*ErrorInfo)(nil),                  // 0: daymark.v1.ErrorInfo
 	(*Profile)(nil),                    // 1: daymark.v1.Profile
@@ -2720,87 +2960,96 @@ var file_daymark_v1_daymark_proto_goTypes = []any{
 	(*RedeemInvitationResponse)(nil),   // 28: daymark.v1.RedeemInvitationResponse
 	(*PullChangesRequest)(nil),         // 29: daymark.v1.PullChangesRequest
 	(*PullChangesResponse)(nil),        // 30: daymark.v1.PullChangesResponse
-	(*DiscoverTracksRequest)(nil),      // 31: daymark.v1.DiscoverTracksRequest
-	(*DiscoverTracksResponse)(nil),     // 32: daymark.v1.DiscoverTracksResponse
-	(*SearchPeopleRequest)(nil),        // 33: daymark.v1.SearchPeopleRequest
-	(*SearchPeopleResponse)(nil),       // 34: daymark.v1.SearchPeopleResponse
-	(*CreateActivityRequest)(nil),      // 35: daymark.v1.CreateActivityRequest
-	(*CreateActivityResponse)(nil),     // 36: daymark.v1.CreateActivityResponse
-	(*GetActivityRankingRequest)(nil),  // 37: daymark.v1.GetActivityRankingRequest
-	(*GetActivityRankingResponse)(nil), // 38: daymark.v1.GetActivityRankingResponse
-	(*timestamppb.Timestamp)(nil),      // 39: google.protobuf.Timestamp
+	(*SetBlockedRequest)(nil),          // 31: daymark.v1.SetBlockedRequest
+	(*SetBlockedResponse)(nil),         // 32: daymark.v1.SetBlockedResponse
+	(*ReportRequest)(nil),              // 33: daymark.v1.ReportRequest
+	(*ReportResponse)(nil),             // 34: daymark.v1.ReportResponse
+	(*DiscoverTracksRequest)(nil),      // 35: daymark.v1.DiscoverTracksRequest
+	(*DiscoverTracksResponse)(nil),     // 36: daymark.v1.DiscoverTracksResponse
+	(*SearchPeopleRequest)(nil),        // 37: daymark.v1.SearchPeopleRequest
+	(*SearchPeopleResponse)(nil),       // 38: daymark.v1.SearchPeopleResponse
+	(*CreateActivityRequest)(nil),      // 39: daymark.v1.CreateActivityRequest
+	(*CreateActivityResponse)(nil),     // 40: daymark.v1.CreateActivityResponse
+	(*GetActivityRankingRequest)(nil),  // 41: daymark.v1.GetActivityRankingRequest
+	(*GetActivityRankingResponse)(nil), // 42: daymark.v1.GetActivityRankingResponse
+	(*timestamppb.Timestamp)(nil),      // 43: google.protobuf.Timestamp
 }
 var file_daymark_v1_daymark_proto_depIdxs = []int32{
-	39, // 0: daymark.v1.Track.created_at:type_name -> google.protobuf.Timestamp
-	39, // 1: daymark.v1.Track.updated_at:type_name -> google.protobuf.Timestamp
-	39, // 2: daymark.v1.Track.deleted_at:type_name -> google.protobuf.Timestamp
-	39, // 3: daymark.v1.Entry.recorded_at:type_name -> google.protobuf.Timestamp
-	39, // 4: daymark.v1.Entry.created_at:type_name -> google.protobuf.Timestamp
-	39, // 5: daymark.v1.Entry.updated_at:type_name -> google.protobuf.Timestamp
-	39, // 6: daymark.v1.Entry.deleted_at:type_name -> google.protobuf.Timestamp
-	39, // 7: daymark.v1.Member.created_at:type_name -> google.protobuf.Timestamp
-	39, // 8: daymark.v1.Member.deleted_at:type_name -> google.protobuf.Timestamp
-	39, // 9: daymark.v1.Activity.created_at:type_name -> google.protobuf.Timestamp
-	39, // 10: daymark.v1.EntryPlace.captured_at:type_name -> google.protobuf.Timestamp
-	39, // 11: daymark.v1.DiscoveredTrack.last_entry_at:type_name -> google.protobuf.Timestamp
+	43, // 0: daymark.v1.Track.created_at:type_name -> google.protobuf.Timestamp
+	43, // 1: daymark.v1.Track.updated_at:type_name -> google.protobuf.Timestamp
+	43, // 2: daymark.v1.Track.deleted_at:type_name -> google.protobuf.Timestamp
+	43, // 3: daymark.v1.Entry.recorded_at:type_name -> google.protobuf.Timestamp
+	43, // 4: daymark.v1.Entry.created_at:type_name -> google.protobuf.Timestamp
+	43, // 5: daymark.v1.Entry.updated_at:type_name -> google.protobuf.Timestamp
+	43, // 6: daymark.v1.Entry.deleted_at:type_name -> google.protobuf.Timestamp
+	43, // 7: daymark.v1.Member.created_at:type_name -> google.protobuf.Timestamp
+	43, // 8: daymark.v1.Member.deleted_at:type_name -> google.protobuf.Timestamp
+	43, // 9: daymark.v1.Activity.created_at:type_name -> google.protobuf.Timestamp
+	43, // 10: daymark.v1.EntryPlace.captured_at:type_name -> google.protobuf.Timestamp
+	43, // 11: daymark.v1.DiscoveredTrack.last_entry_at:type_name -> google.protobuf.Timestamp
 	1,  // 12: daymark.v1.UpsertProfileRequest.profile:type_name -> daymark.v1.Profile
 	2,  // 13: daymark.v1.PushTrackRequest.track:type_name -> daymark.v1.Track
 	2,  // 14: daymark.v1.PushTrackResponse.track:type_name -> daymark.v1.Track
 	3,  // 15: daymark.v1.PushEntryRequest.entry:type_name -> daymark.v1.Entry
 	3,  // 16: daymark.v1.PushEntryResponse.entry:type_name -> daymark.v1.Entry
 	6,  // 17: daymark.v1.PushEntryPlaceRequest.place:type_name -> daymark.v1.EntryPlace
-	39, // 18: daymark.v1.CreateInvitationRequest.expires_at:type_name -> google.protobuf.Timestamp
-	39, // 19: daymark.v1.PullChangesRequest.since:type_name -> google.protobuf.Timestamp
-	39, // 20: daymark.v1.PullChangesResponse.server_time:type_name -> google.protobuf.Timestamp
+	43, // 18: daymark.v1.CreateInvitationRequest.expires_at:type_name -> google.protobuf.Timestamp
+	43, // 19: daymark.v1.PullChangesRequest.since:type_name -> google.protobuf.Timestamp
+	43, // 20: daymark.v1.PullChangesResponse.server_time:type_name -> google.protobuf.Timestamp
 	2,  // 21: daymark.v1.PullChangesResponse.tracks:type_name -> daymark.v1.Track
 	4,  // 22: daymark.v1.PullChangesResponse.members:type_name -> daymark.v1.Member
 	3,  // 23: daymark.v1.PullChangesResponse.entries:type_name -> daymark.v1.Entry
 	1,  // 24: daymark.v1.PullChangesResponse.profiles:type_name -> daymark.v1.Profile
 	5,  // 25: daymark.v1.PullChangesResponse.activities:type_name -> daymark.v1.Activity
 	6,  // 26: daymark.v1.PullChangesResponse.entry_places:type_name -> daymark.v1.EntryPlace
-	7,  // 27: daymark.v1.DiscoverTracksResponse.tracks:type_name -> daymark.v1.DiscoveredTrack
-	1,  // 28: daymark.v1.SearchPeopleResponse.people:type_name -> daymark.v1.Profile
-	5,  // 29: daymark.v1.CreateActivityResponse.activity:type_name -> daymark.v1.Activity
-	39, // 30: daymark.v1.GetActivityRankingResponse.period_start:type_name -> google.protobuf.Timestamp
-	39, // 31: daymark.v1.GetActivityRankingResponse.period_end:type_name -> google.protobuf.Timestamp
-	8,  // 32: daymark.v1.GetActivityRankingResponse.world:type_name -> daymark.v1.RankingScope
-	8,  // 33: daymark.v1.GetActivityRankingResponse.country:type_name -> daymark.v1.RankingScope
-	8,  // 34: daymark.v1.GetActivityRankingResponse.town:type_name -> daymark.v1.RankingScope
-	9,  // 35: daymark.v1.DaymarkService.UpsertProfile:input_type -> daymark.v1.UpsertProfileRequest
-	11, // 36: daymark.v1.DaymarkService.PushTrack:input_type -> daymark.v1.PushTrackRequest
-	13, // 37: daymark.v1.DaymarkService.PushEntry:input_type -> daymark.v1.PushEntryRequest
-	15, // 38: daymark.v1.DaymarkService.PushEntryPlace:input_type -> daymark.v1.PushEntryPlaceRequest
-	17, // 39: daymark.v1.DaymarkService.FollowTrack:input_type -> daymark.v1.FollowTrackRequest
-	19, // 40: daymark.v1.DaymarkService.LeaveTrack:input_type -> daymark.v1.LeaveTrackRequest
-	21, // 41: daymark.v1.DaymarkService.SetNotifications:input_type -> daymark.v1.SetNotificationsRequest
-	23, // 42: daymark.v1.DaymarkService.AddMember:input_type -> daymark.v1.AddMemberRequest
-	25, // 43: daymark.v1.DaymarkService.CreateInvitation:input_type -> daymark.v1.CreateInvitationRequest
-	27, // 44: daymark.v1.DaymarkService.RedeemInvitation:input_type -> daymark.v1.RedeemInvitationRequest
-	29, // 45: daymark.v1.DaymarkService.PullChanges:input_type -> daymark.v1.PullChangesRequest
-	31, // 46: daymark.v1.DaymarkService.DiscoverTracks:input_type -> daymark.v1.DiscoverTracksRequest
-	33, // 47: daymark.v1.DaymarkService.SearchPeople:input_type -> daymark.v1.SearchPeopleRequest
-	35, // 48: daymark.v1.DaymarkService.CreateActivity:input_type -> daymark.v1.CreateActivityRequest
-	37, // 49: daymark.v1.DaymarkService.GetActivityRanking:input_type -> daymark.v1.GetActivityRankingRequest
-	10, // 50: daymark.v1.DaymarkService.UpsertProfile:output_type -> daymark.v1.UpsertProfileResponse
-	12, // 51: daymark.v1.DaymarkService.PushTrack:output_type -> daymark.v1.PushTrackResponse
-	14, // 52: daymark.v1.DaymarkService.PushEntry:output_type -> daymark.v1.PushEntryResponse
-	16, // 53: daymark.v1.DaymarkService.PushEntryPlace:output_type -> daymark.v1.PushEntryPlaceResponse
-	18, // 54: daymark.v1.DaymarkService.FollowTrack:output_type -> daymark.v1.FollowTrackResponse
-	20, // 55: daymark.v1.DaymarkService.LeaveTrack:output_type -> daymark.v1.LeaveTrackResponse
-	22, // 56: daymark.v1.DaymarkService.SetNotifications:output_type -> daymark.v1.SetNotificationsResponse
-	24, // 57: daymark.v1.DaymarkService.AddMember:output_type -> daymark.v1.AddMemberResponse
-	26, // 58: daymark.v1.DaymarkService.CreateInvitation:output_type -> daymark.v1.CreateInvitationResponse
-	28, // 59: daymark.v1.DaymarkService.RedeemInvitation:output_type -> daymark.v1.RedeemInvitationResponse
-	30, // 60: daymark.v1.DaymarkService.PullChanges:output_type -> daymark.v1.PullChangesResponse
-	32, // 61: daymark.v1.DaymarkService.DiscoverTracks:output_type -> daymark.v1.DiscoverTracksResponse
-	34, // 62: daymark.v1.DaymarkService.SearchPeople:output_type -> daymark.v1.SearchPeopleResponse
-	36, // 63: daymark.v1.DaymarkService.CreateActivity:output_type -> daymark.v1.CreateActivityResponse
-	38, // 64: daymark.v1.DaymarkService.GetActivityRanking:output_type -> daymark.v1.GetActivityRankingResponse
-	50, // [50:65] is the sub-list for method output_type
-	35, // [35:50] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	1,  // 27: daymark.v1.PullChangesResponse.blocked:type_name -> daymark.v1.Profile
+	7,  // 28: daymark.v1.DiscoverTracksResponse.tracks:type_name -> daymark.v1.DiscoveredTrack
+	1,  // 29: daymark.v1.SearchPeopleResponse.people:type_name -> daymark.v1.Profile
+	5,  // 30: daymark.v1.CreateActivityResponse.activity:type_name -> daymark.v1.Activity
+	43, // 31: daymark.v1.GetActivityRankingResponse.period_start:type_name -> google.protobuf.Timestamp
+	43, // 32: daymark.v1.GetActivityRankingResponse.period_end:type_name -> google.protobuf.Timestamp
+	8,  // 33: daymark.v1.GetActivityRankingResponse.world:type_name -> daymark.v1.RankingScope
+	8,  // 34: daymark.v1.GetActivityRankingResponse.country:type_name -> daymark.v1.RankingScope
+	8,  // 35: daymark.v1.GetActivityRankingResponse.town:type_name -> daymark.v1.RankingScope
+	9,  // 36: daymark.v1.DaymarkService.UpsertProfile:input_type -> daymark.v1.UpsertProfileRequest
+	11, // 37: daymark.v1.DaymarkService.PushTrack:input_type -> daymark.v1.PushTrackRequest
+	13, // 38: daymark.v1.DaymarkService.PushEntry:input_type -> daymark.v1.PushEntryRequest
+	15, // 39: daymark.v1.DaymarkService.PushEntryPlace:input_type -> daymark.v1.PushEntryPlaceRequest
+	17, // 40: daymark.v1.DaymarkService.FollowTrack:input_type -> daymark.v1.FollowTrackRequest
+	19, // 41: daymark.v1.DaymarkService.LeaveTrack:input_type -> daymark.v1.LeaveTrackRequest
+	21, // 42: daymark.v1.DaymarkService.SetNotifications:input_type -> daymark.v1.SetNotificationsRequest
+	23, // 43: daymark.v1.DaymarkService.AddMember:input_type -> daymark.v1.AddMemberRequest
+	25, // 44: daymark.v1.DaymarkService.CreateInvitation:input_type -> daymark.v1.CreateInvitationRequest
+	27, // 45: daymark.v1.DaymarkService.RedeemInvitation:input_type -> daymark.v1.RedeemInvitationRequest
+	29, // 46: daymark.v1.DaymarkService.PullChanges:input_type -> daymark.v1.PullChangesRequest
+	35, // 47: daymark.v1.DaymarkService.DiscoverTracks:input_type -> daymark.v1.DiscoverTracksRequest
+	37, // 48: daymark.v1.DaymarkService.SearchPeople:input_type -> daymark.v1.SearchPeopleRequest
+	31, // 49: daymark.v1.DaymarkService.SetBlocked:input_type -> daymark.v1.SetBlockedRequest
+	33, // 50: daymark.v1.DaymarkService.Report:input_type -> daymark.v1.ReportRequest
+	39, // 51: daymark.v1.DaymarkService.CreateActivity:input_type -> daymark.v1.CreateActivityRequest
+	41, // 52: daymark.v1.DaymarkService.GetActivityRanking:input_type -> daymark.v1.GetActivityRankingRequest
+	10, // 53: daymark.v1.DaymarkService.UpsertProfile:output_type -> daymark.v1.UpsertProfileResponse
+	12, // 54: daymark.v1.DaymarkService.PushTrack:output_type -> daymark.v1.PushTrackResponse
+	14, // 55: daymark.v1.DaymarkService.PushEntry:output_type -> daymark.v1.PushEntryResponse
+	16, // 56: daymark.v1.DaymarkService.PushEntryPlace:output_type -> daymark.v1.PushEntryPlaceResponse
+	18, // 57: daymark.v1.DaymarkService.FollowTrack:output_type -> daymark.v1.FollowTrackResponse
+	20, // 58: daymark.v1.DaymarkService.LeaveTrack:output_type -> daymark.v1.LeaveTrackResponse
+	22, // 59: daymark.v1.DaymarkService.SetNotifications:output_type -> daymark.v1.SetNotificationsResponse
+	24, // 60: daymark.v1.DaymarkService.AddMember:output_type -> daymark.v1.AddMemberResponse
+	26, // 61: daymark.v1.DaymarkService.CreateInvitation:output_type -> daymark.v1.CreateInvitationResponse
+	28, // 62: daymark.v1.DaymarkService.RedeemInvitation:output_type -> daymark.v1.RedeemInvitationResponse
+	30, // 63: daymark.v1.DaymarkService.PullChanges:output_type -> daymark.v1.PullChangesResponse
+	36, // 64: daymark.v1.DaymarkService.DiscoverTracks:output_type -> daymark.v1.DiscoverTracksResponse
+	38, // 65: daymark.v1.DaymarkService.SearchPeople:output_type -> daymark.v1.SearchPeopleResponse
+	32, // 66: daymark.v1.DaymarkService.SetBlocked:output_type -> daymark.v1.SetBlockedResponse
+	34, // 67: daymark.v1.DaymarkService.Report:output_type -> daymark.v1.ReportResponse
+	40, // 68: daymark.v1.DaymarkService.CreateActivity:output_type -> daymark.v1.CreateActivityResponse
+	42, // 69: daymark.v1.DaymarkService.GetActivityRanking:output_type -> daymark.v1.GetActivityRankingResponse
+	53, // [53:70] is the sub-list for method output_type
+	36, // [36:53] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	36, // [36:36] is the sub-list for extension extendee
+	0,  // [0:36] is the sub-list for field type_name
 }
 
 func init() { file_daymark_v1_daymark_proto_init() }
@@ -2815,13 +3064,14 @@ func file_daymark_v1_daymark_proto_init() {
 	file_daymark_v1_daymark_proto_msgTypes[6].OneofWrappers = []any{}
 	file_daymark_v1_daymark_proto_msgTypes[7].OneofWrappers = []any{}
 	file_daymark_v1_daymark_proto_msgTypes[8].OneofWrappers = []any{}
+	file_daymark_v1_daymark_proto_msgTypes[33].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_daymark_v1_daymark_proto_rawDesc), len(file_daymark_v1_daymark_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   39,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

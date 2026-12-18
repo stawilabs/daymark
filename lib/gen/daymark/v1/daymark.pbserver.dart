@@ -47,6 +47,10 @@ abstract class DaymarkServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $1.DiscoverTracksRequest request);
   $async.Future<$1.SearchPeopleResponse> searchPeople(
       $pb.ServerContext ctx, $1.SearchPeopleRequest request);
+  $async.Future<$1.SetBlockedResponse> setBlocked(
+      $pb.ServerContext ctx, $1.SetBlockedRequest request);
+  $async.Future<$1.ReportResponse> report(
+      $pb.ServerContext ctx, $1.ReportRequest request);
   $async.Future<$1.CreateActivityResponse> createActivity(
       $pb.ServerContext ctx, $1.CreateActivityRequest request);
   $async.Future<$1.GetActivityRankingResponse> getActivityRanking(
@@ -80,6 +84,10 @@ abstract class DaymarkServiceBase extends $pb.GeneratedService {
         return $1.DiscoverTracksRequest();
       case 'SearchPeople':
         return $1.SearchPeopleRequest();
+      case 'SetBlocked':
+        return $1.SetBlockedRequest();
+      case 'Report':
+        return $1.ReportRequest();
       case 'CreateActivity':
         return $1.CreateActivityRequest();
       case 'GetActivityRanking':
@@ -118,6 +126,10 @@ abstract class DaymarkServiceBase extends $pb.GeneratedService {
         return discoverTracks(ctx, request as $1.DiscoverTracksRequest);
       case 'SearchPeople':
         return searchPeople(ctx, request as $1.SearchPeopleRequest);
+      case 'SetBlocked':
+        return setBlocked(ctx, request as $1.SetBlockedRequest);
+      case 'Report':
+        return report(ctx, request as $1.ReportRequest);
       case 'CreateActivity':
         return createActivity(ctx, request as $1.CreateActivityRequest);
       case 'GetActivityRanking':

@@ -271,6 +271,10 @@ class SyncEngine {
         await remote.pushEntryPlace(payload);
       case OutboxKind.geoPoint:
         await _sendGeoPoint(payload);
+      case OutboxKind.report:
+        await remote.report(payload);
+      case OutboxKind.block:
+        await remote.setBlocked(op.entityId, payload['blocked'] as bool);
     }
   }
 
@@ -378,6 +382,7 @@ class SyncEngine {
       }
 
       await _adoptServerConsent(result.profiles);
+      final blocked = await _adoptBlocks(result.blocked);
 
       for (final a in result.activities) {
         await db
@@ -439,6 +444,7 @@ class SyncEngine {
         if (local == null &&
             cursor != null &&
             row.recordedBy.value != me &&
+            !blocked.contains(row.recordedBy.value) &&
             row.deletedAt.value == null &&
             (membership?.notificationEnabled ?? false)) {
           final track = await (db.select(
@@ -494,6 +500,34 @@ class SyncEngine {
         await db.writeValue(TrackRepository.inRankingsKey, server.toString());
       }
     }
+  }
+
+  /// Takes the server's list of blocked people, except where a change made on
+  /// this device has not arrived there yet. Returns who is blocked.
+  Future<Set<String>> _adoptBlocks(List<Map<String, dynamic>> server) async {
+    final pending = {
+      for (final o in await (db.select(
+        db.outbox,
+      )..where((o) => o.kind.equals(OutboxKind.block.name))).get())
+        o.entityId,
+    };
+    await (db.delete(db.blocks)..where((b) => b.userId.isNotIn(pending))).go();
+    for (final p in server) {
+      final id = p['id'] as String;
+      if (pending.contains(id)) continue;
+      await db
+          .into(db.blocks)
+          .insert(
+            BlocksCompanion.insert(
+              userId: id,
+              name:
+                  p['display_name'] as String? ??
+                  p['username'] as String? ??
+                  'Someone',
+            ),
+          );
+    }
+    return {for (final b in await db.select(db.blocks).get()) b.userId};
   }
 
   /// Removes a track the user can no longer see. Their own tracks are kept.

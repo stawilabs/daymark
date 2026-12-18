@@ -37,6 +37,13 @@ delete from public.entries
  where recorded_by = '<PROFILE_ID>'
     or track_id in (select id from _del_tracks);
 
+-- Cluster only: Supabase has no blocks, takedowns or suspensions.
+delete from public.blocks
+ where blocker_id = '<PROFILE_ID>' or blocked_id = '<PROFILE_ID>';
+delete from public.track_takedowns where track_id in (select id from _del_tracks);
+delete from public.suspensions where profile_id = '<PROFILE_ID>';
+update public.reports set reporter_id = 'deleted' where reporter_id = '<PROFILE_ID>';
+
 delete from public.track_invitations
  where invited_by = '<PROFILE_ID>'
     or track_id in (select id from _del_tracks);
@@ -65,10 +72,12 @@ What this removes, by table, and what stays:
 | `track_invitations` | invitations they created, plus all invitations on their tracks |
 | `track_members` | their own memberships (owner, contributor, follower), plus all memberships on their tracks |
 | `tracks` | tracks they own |
+| `blocks`, `track_takedowns`, `suspensions` | everything about them (cluster only) |
+| `reports` | reports they sent stay without their id; reports about them stay, as the privacy policy says |
 | `profiles` | their profile row (includes the `in_rankings` consent flag) |
 | `activities` | nothing deleted; `created_by` is set to null on activities they created |
 
-Rankings are computed live from `entries` and have no stored copy, so the user drops out of them as soon as the rows are gone. There is no other Daymark table holding the user's data. The on-device copy is removed when they sign out or uninstall.
+Rankings are computed live from `entries` and have no stored copy, so the user drops out of them as soon as the rows are gone. The on-device copy is removed when they sign out or uninstall.
 
 Verify afterwards that nothing remains (each should return 0): `select count(*) from entries where recorded_by = '<PROFILE_ID>'`, same for `entry_places(profile_id)`, `tracks(owner_id)`, `track_members(user_id)`, `track_invitations(invited_by)`, `activities(created_by)` and `profiles(id)`.
 

@@ -184,6 +184,18 @@ class DaymarkRemote implements RemoteApi {
   );
 
   @override
+  Future<void> setBlocked(String userId, bool blocked) => _guard(
+    () => _client.setBlocked(
+      pb.SetBlockedRequest(userId: userId, blocked: blocked),
+    ),
+  );
+
+  @override
+  Future<void> report(Map<String, Object?> report) => _guard(
+    () => _client.report(pb.ReportRequest()..mergeFromProto3Json(report)),
+  );
+
+  @override
   Future<PullResult> pull(DateTime? since) => _guard(() async {
     final res = await _client.pullChanges(
       pb.PullChangesRequest(
@@ -199,6 +211,7 @@ class DaymarkRemote implements RemoteApi {
       activities: res.activities.map(_activity).toList(),
       entryPlaces: res.entryPlaces.map(_entryPlace).toList(),
       revoked: res.revoked.toList(),
+      blocked: res.blocked.map(_profile).toList(),
     );
   });
 

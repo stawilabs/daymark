@@ -243,6 +243,42 @@ extension type DaymarkServiceClient(connect.Transport _transport) {
     );
   }
 
+  /// Keeps the caller and a person apart, in both directions, or undoes it.
+  Future<daymarkv1daymark.SetBlockedResponse> setBlocked(
+    daymarkv1daymark.SetBlockedRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.DaymarkService.setBlocked,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Tells the operators about a track, an entry or a person.
+  Future<daymarkv1daymark.ReportResponse> report(
+    daymarkv1daymark.ReportRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.DaymarkService.report,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
   /// Creates a community activity, or returns the existing one by name.
   Future<daymarkv1daymark.CreateActivityResponse> createActivity(
     daymarkv1daymark.CreateActivityRequest input, {

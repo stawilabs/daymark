@@ -40,6 +40,11 @@ service DaymarkService {
   rpc DiscoverTracks(DiscoverTracksRequest) returns (DiscoverTracksResponse) {}
   rpc SearchPeople(SearchPeopleRequest) returns (SearchPeopleResponse) {}
 
+  // Keeps the caller and a person apart, in both directions, or undoes it.
+  rpc SetBlocked(SetBlockedRequest) returns (SetBlockedResponse) {}
+  // Tells the operators about a track, an entry or a person.
+  rpc Report(ReportRequest) returns (ReportResponse) {}
+
   // Creates a community activity, or returns the existing one by name.
   rpc CreateActivity(CreateActivityRequest) returns (CreateActivityResponse) {}
   rpc GetActivityRanking(GetActivityRankingRequest) returns (GetActivityRankingResponse) {}
@@ -243,7 +248,29 @@ message PullChangesResponse {
   repeated Activity activities = 7;
   // The caller's own places only.
   repeated EntryPlace entry_places = 8;
+  // Everyone the caller has blocked, whatever since is.
+  repeated Profile blocked = 9;
 }
+
+message SetBlockedRequest {
+  string user_id = 1;
+  bool blocked = 2;
+}
+message SetBlockedResponse {}
+
+message ReportRequest {
+  // Generated on the device; a repeated id is ignored.
+  string id = 1;
+  // Exactly one of these three.
+  optional string track_id = 2;
+  optional string entry_id = 3;
+  optional string user_id = 4;
+  // spam, harassment, hate, sexual, violence, self_harm, child_safety,
+  // privacy or other.
+  string reason = 5;
+  string details = 6;
+}
+message ReportResponse {}
 
 message DiscoverTracksRequest {
   string query = 1;

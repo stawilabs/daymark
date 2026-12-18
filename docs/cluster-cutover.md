@@ -21,7 +21,7 @@ Each step works without the next, and the app is untouched until step 5.
 1. **Sign-in audience.** Merge `feat/daymark-service-audience` in
    `service-authentication` and release it. Sign-in then grants
    `https://api.stawi.org/daymark` to Daymark's two clients.
-2. **Service image.** Merge this repo, then tag `service-v1.0.0`. After the
+2. **Service image.** Merge this repo, then tag `service-v1.1.0`. After the
    first run, make the GitHub package `daymark` public; the cluster pulls
    without credentials. Merging also runs the Supabase deployment, which has
    nothing new to apply.
@@ -48,7 +48,7 @@ Each step works without the next, and the app is untouched until step 5.
 
    The target's password is in the Secret `db-credentials-daymark`
    (namespace `prod-daymark`).
-5. **App.** Update the privacy texts (below), then tag the app, `v1.2.0`. On
+5. **App.** Publish the website (below), then tag the app, `v1.2.0`. On
    first start it fetches everything again, and people are asked to sign in
    once more because older sessions lack the new audience. Nothing on the
    phone is lost, and unsynced changes are sent to the service.
@@ -68,10 +68,9 @@ entries made in the new version exist only in the cluster, so fix forward: the
 app keeps recording offline while the service is down. The copy script does
 not work in the other direction.
 
-## Privacy texts (with step 5)
+## Website (with step 5)
 
-`docs/store/privacy-policy.html`, `site/content/privacy.md` and
-`docs/store/data-safety.md` say the data is "hosted by Supabase in the European
-Union (Stockholm, Sweden)". That stays true until step 5. Then it must name
-where the cluster's server **and its backups** (Cloudflare R2) are, and during
-step 6 Supabase as well.
+The privacy and terms pages describe 1.2.0. Publish them when it is released:
+`cd site && hugo --minify && wrangler deploy`. In step 7, remove the sentence
+about Supabase from `site/content/privacy.md` and
+`docs/store/privacy-policy.html`.

@@ -840,6 +840,14 @@ const PullChangesResponse$json = {
       '6': '.daymark.v1.EntryPlace',
       '10': 'entryPlaces'
     },
+    {
+      '1': 'blocked',
+      '3': 9,
+      '4': 3,
+      '5': 11,
+      '6': '.daymark.v1.Profile',
+      '10': 'blocked'
+    },
   ],
 };
 
@@ -852,7 +860,89 @@ final $typed_data.Uint8List pullChangesResponseDescriptor = $convert.base64Decod
     'b2ZpbGVzGAUgAygLMhMuZGF5bWFyay52MS5Qcm9maWxlUghwcm9maWxlcxIYCgdyZXZva2VkGA'
     'YgAygJUgdyZXZva2VkEjQKCmFjdGl2aXRpZXMYByADKAsyFC5kYXltYXJrLnYxLkFjdGl2aXR5'
     'UgphY3Rpdml0aWVzEjkKDGVudHJ5X3BsYWNlcxgIIAMoCzIWLmRheW1hcmsudjEuRW50cnlQbG'
-    'FjZVILZW50cnlQbGFjZXM=');
+    'FjZVILZW50cnlQbGFjZXMSLQoHYmxvY2tlZBgJIAMoCzITLmRheW1hcmsudjEuUHJvZmlsZVIH'
+    'YmxvY2tlZA==');
+
+@$core.Deprecated('Use setBlockedRequestDescriptor instead')
+const SetBlockedRequest$json = {
+  '1': 'SetBlockedRequest',
+  '2': [
+    {'1': 'user_id', '3': 1, '4': 1, '5': 9, '10': 'userId'},
+    {'1': 'blocked', '3': 2, '4': 1, '5': 8, '10': 'blocked'},
+  ],
+};
+
+/// Descriptor for `SetBlockedRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setBlockedRequestDescriptor = $convert.base64Decode(
+    'ChFTZXRCbG9ja2VkUmVxdWVzdBIXCgd1c2VyX2lkGAEgASgJUgZ1c2VySWQSGAoHYmxvY2tlZB'
+    'gCIAEoCFIHYmxvY2tlZA==');
+
+@$core.Deprecated('Use setBlockedResponseDescriptor instead')
+const SetBlockedResponse$json = {
+  '1': 'SetBlockedResponse',
+};
+
+/// Descriptor for `SetBlockedResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setBlockedResponseDescriptor =
+    $convert.base64Decode('ChJTZXRCbG9ja2VkUmVzcG9uc2U=');
+
+@$core.Deprecated('Use reportRequestDescriptor instead')
+const ReportRequest$json = {
+  '1': 'ReportRequest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {
+      '1': 'track_id',
+      '3': 2,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'trackId',
+      '17': true
+    },
+    {
+      '1': 'entry_id',
+      '3': 3,
+      '4': 1,
+      '5': 9,
+      '9': 1,
+      '10': 'entryId',
+      '17': true
+    },
+    {
+      '1': 'user_id',
+      '3': 4,
+      '4': 1,
+      '5': 9,
+      '9': 2,
+      '10': 'userId',
+      '17': true
+    },
+    {'1': 'reason', '3': 5, '4': 1, '5': 9, '10': 'reason'},
+    {'1': 'details', '3': 6, '4': 1, '5': 9, '10': 'details'},
+  ],
+  '8': [
+    {'1': '_track_id'},
+    {'1': '_entry_id'},
+    {'1': '_user_id'},
+  ],
+};
+
+/// Descriptor for `ReportRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List reportRequestDescriptor = $convert.base64Decode(
+    'Cg1SZXBvcnRSZXF1ZXN0Eg4KAmlkGAEgASgJUgJpZBIeCgh0cmFja19pZBgCIAEoCUgAUgd0cm'
+    'Fja0lkiAEBEh4KCGVudHJ5X2lkGAMgASgJSAFSB2VudHJ5SWSIAQESHAoHdXNlcl9pZBgEIAEo'
+    'CUgCUgZ1c2VySWSIAQESFgoGcmVhc29uGAUgASgJUgZyZWFzb24SGAoHZGV0YWlscxgGIAEoCV'
+    'IHZGV0YWlsc0ILCglfdHJhY2tfaWRCCwoJX2VudHJ5X2lkQgoKCF91c2VyX2lk');
+
+@$core.Deprecated('Use reportResponseDescriptor instead')
+const ReportResponse$json = {
+  '1': 'ReportResponse',
+};
+
+/// Descriptor for `ReportResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List reportResponseDescriptor =
+    $convert.base64Decode('Cg5SZXBvcnRSZXNwb25zZQ==');
 
 @$core.Deprecated('Use discoverTracksRequestDescriptor instead')
 const DiscoverTracksRequest$json = {
@@ -1119,6 +1209,18 @@ const $core.Map<$core.String, $core.dynamic> DaymarkServiceBase$json = {
       '4': {}
     },
     {
+      '1': 'SetBlocked',
+      '2': '.daymark.v1.SetBlockedRequest',
+      '3': '.daymark.v1.SetBlockedResponse',
+      '4': {}
+    },
+    {
+      '1': 'Report',
+      '2': '.daymark.v1.ReportRequest',
+      '3': '.daymark.v1.ReportResponse',
+      '4': {}
+    },
+    {
       '1': 'CreateActivity',
       '2': '.daymark.v1.CreateActivityRequest',
       '3': '.daymark.v1.CreateActivityResponse',
@@ -1170,6 +1272,10 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.daymark.v1.DiscoveredTrack': DiscoveredTrack$json,
   '.daymark.v1.SearchPeopleRequest': SearchPeopleRequest$json,
   '.daymark.v1.SearchPeopleResponse': SearchPeopleResponse$json,
+  '.daymark.v1.SetBlockedRequest': SetBlockedRequest$json,
+  '.daymark.v1.SetBlockedResponse': SetBlockedResponse$json,
+  '.daymark.v1.ReportRequest': ReportRequest$json,
+  '.daymark.v1.ReportResponse': ReportResponse$json,
   '.daymark.v1.CreateActivityRequest': CreateActivityRequest$json,
   '.daymark.v1.CreateActivityResponse': CreateActivityResponse$json,
   '.daymark.v1.GetActivityRankingRequest': GetActivityRankingRequest$json,
@@ -1199,7 +1305,10 @@ final $typed_data.Uint8List daymarkServiceDescriptor = $convert.base64Decode(
     '5nZXNSZXNwb25zZSIAElkKDkRpc2NvdmVyVHJhY2tzEiEuZGF5bWFyay52MS5EaXNjb3ZlclRy'
     'YWNrc1JlcXVlc3QaIi5kYXltYXJrLnYxLkRpc2NvdmVyVHJhY2tzUmVzcG9uc2UiABJTCgxTZW'
     'FyY2hQZW9wbGUSHy5kYXltYXJrLnYxLlNlYXJjaFBlb3BsZVJlcXVlc3QaIC5kYXltYXJrLnYx'
-    'LlNlYXJjaFBlb3BsZVJlc3BvbnNlIgASWQoOQ3JlYXRlQWN0aXZpdHkSIS5kYXltYXJrLnYxLk'
-    'NyZWF0ZUFjdGl2aXR5UmVxdWVzdBoiLmRheW1hcmsudjEuQ3JlYXRlQWN0aXZpdHlSZXNwb25z'
-    'ZSIAEmUKEkdldEFjdGl2aXR5UmFua2luZxIlLmRheW1hcmsudjEuR2V0QWN0aXZpdHlSYW5raW'
-    '5nUmVxdWVzdBomLmRheW1hcmsudjEuR2V0QWN0aXZpdHlSYW5raW5nUmVzcG9uc2UiAA==');
+    'LlNlYXJjaFBlb3BsZVJlc3BvbnNlIgASTQoKU2V0QmxvY2tlZBIdLmRheW1hcmsudjEuU2V0Qm'
+    'xvY2tlZFJlcXVlc3QaHi5kYXltYXJrLnYxLlNldEJsb2NrZWRSZXNwb25zZSIAEkEKBlJlcG9y'
+    'dBIZLmRheW1hcmsudjEuUmVwb3J0UmVxdWVzdBoaLmRheW1hcmsudjEuUmVwb3J0UmVzcG9uc2'
+    'UiABJZCg5DcmVhdGVBY3Rpdml0eRIhLmRheW1hcmsudjEuQ3JlYXRlQWN0aXZpdHlSZXF1ZXN0'
+    'GiIuZGF5bWFyay52MS5DcmVhdGVBY3Rpdml0eVJlc3BvbnNlIgASZQoSR2V0QWN0aXZpdHlSYW'
+    '5raW5nEiUuZGF5bWFyay52MS5HZXRBY3Rpdml0eVJhbmtpbmdSZXF1ZXN0GiYuZGF5bWFyay52'
+    'MS5HZXRBY3Rpdml0eVJhbmtpbmdSZXNwb25zZSIA');

@@ -191,7 +191,8 @@ func (s *Store) PullChanges(
 		since = req.GetSince().AsTime()
 	}
 	out := &daymarkv1.PullChangesResponse{}
-	return out, s.query(ctx, caller, out, "SELECT pull_changes(?::timestamptz)", since)
+	return out, s.query(ctx, caller, out,
+		"SELECT pull_changes(?::timestamptz) || jsonb_build_object('blocked', blocked_people())", since)
 }
 
 // DiscoverTracks lists public tracks, newest first.
@@ -216,9 +217,23 @@ func (s *Store) SearchPeople(ctx context.Context, caller, q string) (*daymarkv1.
 		SELECT jsonb_build_object('people', coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb))
 		FROM (
 			SELECT id, username, display_name FROM profiles
-			WHERE username ILIKE @pattern OR display_name ILIKE @pattern
+			WHERE (username ILIKE @pattern OR display_name ILIKE @pattern) AND NOT is_blocked(id)
 			ORDER BY username, id LIMIT @limit
 		) r`, map[string]any{"pattern": pattern, "limit": searchPeopleLimit})
+}
+
+// SetBlocked blocks a person or lifts the block.
+func (s *Store) SetBlocked(ctx context.Context, caller, userID string, blocked bool) error {
+	return s.exec(ctx, caller, "SELECT set_blocked(?, ?)", userID, blocked)
+}
+
+// Report files a report for the operators.
+func (s *Store) Report(ctx context.Context, caller string, r *daymarkv1.ReportRequest) error {
+	row, err := toRow.Marshal(r)
+	if err != nil {
+		return fmt.Errorf("encode report: %w", err)
+	}
+	return s.exec(ctx, caller, "SELECT report_content(?::jsonb)", string(row))
 }
 
 // CreateActivity creates a community activity or returns the existing one.

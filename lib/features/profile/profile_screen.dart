@@ -9,6 +9,7 @@ import '../../data/database.dart';
 import '../../data/track_repository.dart';
 import '../../domain/track_types.dart';
 import '../../location/location_capture.dart';
+import '../../shared/legal_links.dart';
 import '../../shared/widgets.dart';
 import '../tracks/track_editor_screen.dart' show defaultVisibilityKey;
 
@@ -209,6 +210,12 @@ class ProfileScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/places'),
           ),
+          ListTile(
+            leading: const Icon(Icons.block_rounded),
+            title: const Text('Blocked people'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/blocked'),
+          ),
           const SectionLabel('Sync'),
           ListTile(
             leading: Icon(
@@ -297,6 +304,8 @@ class ProfileScreen extends ConsumerWidget {
             subtitle: const Text('Remove your Daymark data for good'),
             onTap: () => _requestDeletion(context, meId),
           ),
+          const SizedBox(height: 8),
+          const Center(child: LegalLinks()),
           const SizedBox(height: 32),
         ],
       ),
