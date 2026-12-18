@@ -1,7 +1,8 @@
 # Tag vX.Y.Z → tests → signed AAB → Play internal track + GitHub release.
+# The service has its own tags: release-service.yml.
 # Promote internal → production with the "Promote" workflow (Actions → Promote → Run).
 #
-# Repository variables: OAUTH2_CLIENT_ID, SUPABASE_URL, SUPABASE_ANON_KEY
+# Repository variables: OAUTH2_CLIENT_ID
 # Repository secrets:   ANDROID_SIGNING_KEY (base64 upload.jks),
 #                       ANDROID_KEYSTORE_PASSWORD, ANDROID_SIGNING_KEY_PASSWORD,
 #                       GOOGLE_PLAY_SERVICE_ACCOUNT (JSON; optional, skips Play upload if unset)
@@ -38,12 +39,10 @@ jobs:
       - name: Check release configuration
         env:
           OAUTH2_CLIENT_ID: ${{ vars.OAUTH2_CLIENT_ID }}
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
         run: |
           missing=0
-          for v in OAUTH2_CLIENT_ID SUPABASE_URL SUPABASE_ANON_KEY SIGNING_KEY; do
+          for v in OAUTH2_CLIENT_ID SIGNING_KEY; do
             if [ -z "${!v}" ]; then echo "::error::$v is not configured"; missing=1; fi
           done
           exit $missing
@@ -85,15 +84,11 @@ jobs:
       - name: Build
         env:
           OAUTH2_CLIENT_ID: ${{ vars.OAUTH2_CLIENT_ID }}
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
           flutter build appbundle --release \
             --build-name=${{ steps.version.outputs.version }} \
             --build-number=${{ steps.version.outputs.code }} \
-            --dart-define=OAUTH2_CLIENT_ID="$OAUTH2_CLIENT_ID" \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            --dart-define=OAUTH2_CLIENT_ID="$OAUTH2_CLIENT_ID"
           cp build/app/outputs/bundle/release/app-release.aab "daymark-${{ steps.version.outputs.version }}.aab"
 
       - name: Release notes
@@ -105,7 +100,7 @@ jobs:
 
       - name: Upload to Play internal track
         if: env.HAS_PLAY_SA == 'true'
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           packageName: org.stawi.daymark

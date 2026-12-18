@@ -70,6 +70,9 @@ class _AppShellState extends ConsumerState<AppShell>
 
   @override
   Widget build(BuildContext context) {
+    // The session can end a frame before the router leaves this shell. The
+    // tabs need a signed-in user, so they go first.
+    if (ref.watch(sessionProvider).value == null) return const SizedBox();
     return Scaffold(
       body: widget.shell,
       bottomNavigationBar: NavigationBar(

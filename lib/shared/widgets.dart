@@ -175,6 +175,11 @@ class SyncIndicator extends ConsumerWidget {
         '$failed change${failed == 1 ? '' : 's'} could not be saved',
         c.error,
       ),
+      SyncStatus(signInRequired: true) => (
+        Icons.sync_problem_rounded,
+        'Sign in again to sync. Your data is safe on this device.',
+        c.error,
+      ),
       SyncStatus(online: false) => (
         Icons.cloud_off_rounded,
         pending > 0
@@ -205,7 +210,18 @@ class SyncIndicator extends ConsumerWidget {
       onPressed: () {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(tip)));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(tip),
+              action: status?.signInRequired ?? false
+                  ? SnackBarAction(
+                      label: 'Sign in',
+                      onPressed: () =>
+                          ref.read(sessionProvider.notifier).endSession(),
+                    )
+                  : null,
+            ),
+          );
         ref.read(syncEngineProvider).sync();
       },
     );

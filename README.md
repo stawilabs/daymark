@@ -22,22 +22,27 @@ Flutter app ── UI reads only from SQLite (Drift)
    │  writes: SQLite + outbox row in one transaction, returns immediately
    ▼
 SyncEngine ── push outbox (idempotent, version-aware) → pull changes
-   │          triggers: local write, reconnect, realtime event, app resume,
-   │          5-min timer, Workmanager every 30 min in background
+   │          triggers: local write, reconnect, app resume, every 30 s while
+   │          the app is open, Workmanager every 30 min in background
    ▼
-Supabase ── Postgres + RLS + RPCs + Realtime
-   ▲
-   └── exchange-token edge function: Antinvestor token → Supabase JWT
+Daymark service ── Connect RPC over HTTPS, Go on Frame (apps/default)
+   ▼
+Postgres ── tables, row level security and sync functions
 ```
 
-**Auth bridge.** The auth runtime never exposes the Antinvestor access token
-(it can be DPoP-bound). The app calls `functions/v1/exchange-token` through
-`runtime.fetch`, so the runtime attaches the token and any DPoP proof. The
-function verifies the token against the issuer's JWKS, checks the DPoP
-binding (`cnf.jkt`, `htm`, `htu`, `ath`), and mints a 15-minute Supabase JWT
-with `sub = profile_id` and `role = authenticated`. Profile ids are xids,
-not UUIDs, so RLS uses `public.current_profile_id()` rather than
-`auth.uid()`.
+**Service.** `proto/daymark/v1/daymark.proto` is the API. The service verifies
+the Antinvestor token itself (issuer, and the audience
+`https://api.stawi.org/daymark`, which only Daymark's clients are granted), so
+no token is exchanged. The app calls it through the auth runtime, which
+attaches the token and never reveals it.
+
+**Who may do what** is decided in Postgres. Each request runs in one
+transaction as the role `daymark_client`, with the caller's profile id in
+`request.jwt.claims`; the policies read it with `current_profile_id()`. The
+login role owns the tables and bypasses the policies, so requests never run
+as it. The rules live in SQL, next to the data, so the service has no business
+layer, and it does not use Frame's `BaseModel`: ids come from phones, and rows
+belong to people rather than tenants.
 
 **Sync rules**
 - Every id (track, entry, invitation) is generated on the device, so a
@@ -56,7 +61,13 @@ not UUIDs, so RLS uses `public.current_profile_id()` rather than
   flight is not lost. Transient failures back off exponentially (5 s up to
   30 min). Permanent rejections such as RLS denials are parked and shown in
   Profile → Sync.
-- Realtime events only *trigger* a pull. They are never applied directly.
+- The app polls every 30 seconds while it is in the foreground, so a
+  follower sees a new entry within about that time.
+- A refusal carries the database's error code (`ErrorInfo.reason`). Only a
+  refusal with a code can be final. An error page from a proxy is always
+  retried, so an outage never discards a change.
+- If the service stops accepting the session, sync pauses and asks the user
+  to sign in again. Local data and queued changes stay.
 
 ## Layout
 
@@ -64,44 +75,42 @@ not UUIDs, so RLS uses `public.current_profile_id()` rather than
 lib/
   domain/       value types, aggregation, period bucketing (pure Dart)
   data/         Drift schema, repository (local writes + outbox), wire payloads
-  sync/         SyncEngine, RemoteApi, Supabase implementation, Workmanager task
-  core/         env, auth runtime, token exchange, profile service client
+  sync/         SyncEngine, RemoteApi, Daymark service client, Workmanager task
+  core/         env, auth runtime, Connect transport, profile service client
   app/          providers, router, shell, theme
   features/     home, tracks, following (+ discover, join), profile, sign-in
-supabase/
-  migrations/   schema, RLS, RPCs, realtime publication
-  functions/exchange-token/   token bridge (+ Deno tests)
-  tests/        SQL tests for RLS and sync RPCs
+  gen/          generated from proto/ (do not edit)
+proto/          the API definition
+apps/default/   the service
+  migrations/   schema, policies, functions (0001/) and their SQL tests
+gen/go/         generated from proto/ (do not edit)
+supabase/       the previous backend, kept until old app versions are gone
 ```
 
 ## Running
 
-### 1. Supabase
+### 1. Service
 
-Production is project `hefvlzaqaxpsfrzvopfr`, connected to this repo through
-the Supabase GitHub integration (working directory `.`). Every push to
-`main` applies new files in `supabase/migrations/` and deploys the functions
-declared in `supabase/config.toml`. Migrations run inside one transaction
-each, so avoid non-transactional statements such as `create index
-concurrently`. The integration does not set function secrets, and it does
-not apply the rest of `config.toml`: set those once, as below.
+It runs in the Stawi cluster at `https://api.stawi.org/daymark`, from the
+manifests in `deployment.manifests` (`domains/products/daymark/daymark`).
+Tag `service-vX.Y.Z` to test, build and publish the image; Flux rolls it out.
+App releases use `vX.Y.Z` tags and don't touch the service.
 
-For a project without the integration:
+Migrations run before each rollout, in the `setup` Job. They need the role
+`daymark_client` to exist and the login role to be a member of it. Never edit
+an applied migration: add a new file.
+
+Locally, with a Postgres prepared as in `scripts/test_backend_db.sh`:
 
 ```sh
-supabase link --project-ref <ref>
-supabase db push
-supabase secrets set ANTINVESTOR_ISSUER=https://oauth2.stawi.org   # discovery host; tokens carry iss=https://stawi.org
-supabase secrets set ANTINVESTOR_CLIENT_IDS=<daymark client id>      # only Daymark's tokens are exchanged
-# Sign Daymark tokens with one of:
-supabase secrets set DAYMARK_JWT_PRIVATE_JWK='<private JWK with kid>'  # import its public half under
-                                                                        # Project Settings → JWT signing keys
-supabase secrets set DAYMARK_JWT_SECRET='<legacy JWT secret>'          # projects on the legacy HS256 secret
-supabase functions deploy exchange-token --no-verify-jwt
+export DATABASE_URL=postgres://daymark:…@localhost:5432/daymark?sslmode=disable
+export OAUTH2_SERVICE_URI=https://oauth2.stawi.org OAUTH2_JWT_VERIFY_ISSUER=https://stawi.org
+export OAUTH2_RESOURCE_AUDIENCE=https://api.stawi.org/daymark
+cd apps/default && go run ./cmd setup && go run ./cmd
 ```
 
-Optional: `ANTINVESTOR_AUDIENCE` (comma-separated accepted audiences) and
-`DAYMARK_TOKEN_TTL` (seconds, default 900).
+The move from Supabase is described in `docs/cluster-cutover.md`. Until it is
+finished, every push to `main` still deploys `supabase/` to production.
 
 ### 2. Antinvestor OAuth clients
 
@@ -110,7 +119,7 @@ Daymark has two public PKCE clients, seeded by migrations in
 (`apps/tenancy/migrations/0001/20261217_partition_daymark*.sql`). Each
 lives in its own partition under the platform root, redirects to
 `org.stawi.daymark://sso/redirect`, and carries the
-`https://api.stawi.org/profile` audience.
+`https://api.stawi.org/profile` and `https://api.stawi.org/daymark` audiences.
 
 | | client_id | partition |
 |---|---|---|
@@ -119,17 +128,13 @@ lives in its own partition under the platform root, redirects to
 
 The release workflow builds with the production client (repository
 variable `OAUTH2_CLIENT_ID`). Local and test builds use the development
-client. `exchange-token` accepts both (`ANTINVESTOR_CLIENT_IDS`), because
-both talk to the one Supabase project.
+client. Both talk to the one Daymark service.
 
 ### 3. App
 
 ```sh
-flutter run \
-  --dart-define=OAUTH2_CLIENT_ID=dchut1spf2t1vemum170 \
-  --dart-define=SUPABASE_URL=https://hefvlzaqaxpsfrzvopfr.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=sb_publishable_IbdvqPQ6BG9HCJO8IONBbw_KsqHUbDw
-# optional: OAUTH2_ISSUER_URL, OAUTH2_AUDIENCES, API_BASE_URL, PROFILE_URL, SHARE_LINK_BASE
+flutter run --dart-define=OAUTH2_CLIENT_ID=dchut1spf2t1vemum170
+# optional: DAYMARK_API_URL, OAUTH2_ISSUER_URL, OAUTH2_AUDIENCES, API_BASE_URL, PROFILE_URL, SHARE_LINK_BASE
 ```
 
 Share links are `https://daymark.stawi.org/join/<code>`. Android App Link
@@ -148,13 +153,16 @@ then add the following to `Runner/Info.plist`:
 ## Tests
 
 ```sh
-flutter test                 # domain, sync engine, token source, widget flows
-./scripts/test_db.sh         # migration + RLS + RPCs on a throwaway Postgres (Docker)
-docker run --rm -v "$PWD/supabase/functions/exchange-token":/app -w /app \
-  denoland/deno:latest deno test --allow-net --allow-env handler_test.ts
+flutter test                           # domain, sync engine, API client, widget flows
+go test ./...                          # the service over HTTP, on a real Postgres (Docker)
+golangci-lint run
+./scripts/test_backend_db.sh           # migrations, policies and functions (Docker)
+./scripts/test_copy_from_supabase.sh   # the data move (Docker and psql)
+./scripts/test_db.sh                   # the Supabase schema, until it is retired (Docker)
 ```
 
-Regenerate Drift code after schema changes with `dart run build_runner build`.
+Regenerate Drift code after schema changes with `dart run build_runner build`, and
+the API code after changing `proto/` with `buf generate`.
 
 ## Scope of this first version
 

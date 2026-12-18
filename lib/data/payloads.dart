@@ -4,7 +4,7 @@ import '../domain/track_types.dart';
 import '../location/place.dart';
 import 'database.dart';
 
-/// Wire format shared with the Supabase RPCs (snake_case, UTC ISO-8601).
+/// Rows keyed by server column name (snake_case), with UTC ISO-8601 times.
 abstract final class Payloads {
   static String? _ts(DateTime? t) => t?.toUtc().toIso8601String();
   static DateTime? _parse(Object? v) =>

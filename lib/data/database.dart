@@ -170,7 +170,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -188,10 +188,15 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(tracks, tracks.inRankings);
         await m.addColumn(entries, entries.placeTown);
         await m.addColumn(entries, entries.placeCountry);
-        // Activities arrive by pull only: refetch everything once.
-        await (delete(
-          keyValues,
-        )..where((k) => k.key.equals('pull_cursor'))).go();
+      }
+      if (from < 3) {
+        // v2 added activities, which arrive by pull only. v3 moved to the
+        // Daymark service, whose clock and profile mirror are its own. Start
+        // both from scratch; pending changes stay queued and go there.
+        await (delete(keyValues)..where(
+              (k) => k.key.isIn(const ['pull_cursor', 'profile_synced_at']),
+            ))
+            .go();
       }
     },
   );
@@ -212,6 +217,17 @@ class AppDatabase extends _$AppDatabase {
   Stream<String?> watchValue(String key) => (select(
     keyValues,
   )..where((k) => k.key.equals(key))).watchSingleOrNull().map((r) => r?.value);
+
+  static const _accountKey = 'account_id';
+
+  /// Makes [profileId] the owner of this database. Data left by another
+  /// account, whose session ended without signing out, is removed first.
+  Future<void> claim(String profileId) => transaction(() async {
+    final owner = await readValue(_accountKey);
+    if (owner == profileId) return;
+    if (owner != null) await wipe();
+    await writeValue(_accountKey, profileId);
+  });
 
   /// Removes everything; used when the user signs out.
   Future<void> wipe() => transaction(() async {

@@ -6,9 +6,10 @@ import 'package:connectrpc/connect.dart' as connect;
 import 'package:connectrpc/protobuf.dart' as connect_protobuf;
 import 'package:connectrpc/protocol/connect.dart' as connect_protocol;
 
-/// Connect transport whose HTTP calls go through [AuthRuntime.fetch], so
+/// Connect transport whose HTTP calls go through [AuthRuntime.send], so
 /// Antinvestor services are called with the runtime's own (possibly
-/// DPoP-bound) token. Unary only, which is all the profile service needs.
+/// DPoP-bound) token. `send` returns error responses instead of throwing, so
+/// Connect errors keep their code, message and details. Unary only.
 class RuntimeTransport implements connect.Transport {
   RuntimeTransport({required AuthRuntime runtime, required Uri baseUrl})
     : _delegate = connect_protocol.Transport(
@@ -38,7 +39,7 @@ class RuntimeTransport implements connect.Transport {
       (connect.HttpRequest req) async {
         final body = await _collect(req.body);
         final url = Uri.parse(req.url);
-        final res = await runtime.fetch(
+        final res = await runtime.send(
           url.hasScheme ? url.toString() : baseUrl.resolveUri(url).toString(),
           method: req.method,
           headers: {for (final h in req.header.entries) h.name: h.value},

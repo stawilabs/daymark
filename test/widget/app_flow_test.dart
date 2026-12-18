@@ -1,3 +1,4 @@
+import 'package:antinvestor_auth_runtime/antinvestor_auth_runtime.dart';
 import 'package:daymark/app/app.dart';
 import 'package:daymark/app/providers.dart';
 import 'package:daymark/app/router.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_remote.dart';
+import '../support/wire_runtime.dart';
 
 class _SignedIn extends SessionController {
   _SignedIn(this.id);
@@ -40,6 +42,9 @@ void main() {
       ProviderScope(
         overrides: [
           missingConfigProvider.overrideWithValue(const []),
+          authRuntimeProvider.overrideWithValue(
+            WireRuntime((_, _) => throw UnimplementedError()),
+          ),
           databaseProvider.overrideWithValue(db),
           remoteApiProvider.overrideWithValue(remote),
           sessionProvider.overrideWith(() => _SignedIn(user)),
@@ -173,18 +178,18 @@ void main() {
 
   testWidgets('discover lists public tracks and follows them', (tester) async {
     remote.discoverResults = [
-      DiscoveredTrack.fromJson({
-        'id': 't-peter',
-        'owner_id': 'peter',
-        'owner_name': 'Peter',
-        'name': 'Running',
-        'description': 'Morning runs',
-        'value_type': 'number',
-        'unit': 'km',
-        'frequency': 'daily',
-        'aggregation': 'sum',
-        'follower_count': 3,
-      }),
+      const DiscoveredTrack(
+        id: 't-peter',
+        ownerId: 'peter',
+        ownerName: 'Peter',
+        name: 'Running',
+        description: 'Morning runs',
+        valueType: ValueType.number,
+        unit: 'km',
+        frequency: Frequency.daily,
+        aggregation: Aggregation.sum,
+        followerCount: 3,
+      ),
     ];
     remote.serverTrack('t-peter', 'peter');
     remote.serverEntry('e1', 't-peter', 'peter', 5.2);
@@ -240,6 +245,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 days in a row · best 3'), findsOneWidget);
 
+    await tearDownApp(tester);
+  });
+
+  testWidgets('a refused session asks to sign in and keeps local data', (
+    tester,
+  ) async {
+    remote.refuseSession = true;
+    await pumpApp(tester);
+    await db.writeValue('kept', 'yes');
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    await container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sign in'), 200);
+    expect(
+      find.text('Sign in again to sync. Your data is safe on this device.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    // Signed-in providers shut down by failing; no screen may show it.
+    expect(tester.takeException(), isStateError);
+    expect(find.byType(ErrorWidget), findsNothing);
+    expect(find.text('Continue with Stawi account'), findsOneWidget);
+    expect(await db.readValue('kept'), 'yes');
     await tearDownApp(tester);
   });
 

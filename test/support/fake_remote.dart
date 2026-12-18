@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/sync/remote_api.dart';
 
@@ -9,6 +7,9 @@ class FakeRemote implements RemoteApi {
 
   String me;
   bool offline = false;
+
+  /// The server refuses the session.
+  bool refuseSession = false;
 
   /// Thrown by createActivity when set.
   RemoteException? createError;
@@ -35,12 +36,13 @@ class FakeRemote implements RemoteApi {
   Future<void> Function()? duringPush;
   int _tick = 0;
 
-  final _changes = StreamController<void>.broadcast();
-
   DateTime _now() => DateTime.utc(2026, 12, 10).add(Duration(seconds: ++_tick));
 
   void _check(String id) {
     if (offline) throw const RemoteException('offline', offline: true);
+    if (refuseSession) {
+      throw const RemoteException('invalid token', signInRequired: true);
+    }
     if (rejectIds.contains(id)) {
       throw const RemoteException('permission denied', permanent: true);
     }
@@ -162,11 +164,11 @@ class FakeRemote implements RemoteApi {
   }
 
   @override
-  Future<void> leave(String trackId, String userId) async {
+  Future<void> leave(String trackId) async {
     _check(trackId);
-    final m = members['$trackId|$userId'];
+    final m = members['$trackId|$me'];
     if (m != null) {
-      members['$trackId|$userId'] = {
+      members['$trackId|$me'] = {
         ...m,
         'deleted_at': _now().toIso8601String(),
         '_t': _now(),
@@ -175,15 +177,11 @@ class FakeRemote implements RemoteApi {
   }
 
   @override
-  Future<void> setNotifications(
-    String trackId,
-    String userId,
-    bool enabled,
-  ) async {
+  Future<void> setNotifications(String trackId, bool enabled) async {
     _check(trackId);
-    final m = members['$trackId|$userId'];
+    final m = members['$trackId|$me'];
     if (m != null) {
-      members['$trackId|$userId'] = {
+      members['$trackId|$me'] = {
         ...m,
         'notification_enabled': enabled,
         '_t': _now(),
@@ -279,9 +277,6 @@ class FakeRemote implements RemoteApi {
 
   @override
   Future<List<PersonResult>> searchPeople(String query) async => const [];
-
-  @override
-  Stream<void> changes() => _changes.stream;
 
   /// Simulates another user recording an entry on the server.
   /// [recordedAt] defaults to the real current time: the UI summarises the

@@ -9,9 +9,14 @@ Three places hold the user's data. Do all three, in this order. `<PROFILE_ID>` i
 - Check the request came from the account owner (reply to the address the in-app email came from, or confirm through the Stawi account's verified email or phone). Don't delete on an unverified request.
 - Look up the profile and note what will go: `select id, username from profiles where id = '<PROFILE_ID>';`
 
-## 1. Daymark data in Supabase
+## 1. Daymark data
 
-The foreign keys in `supabase/migrations/` have **no `ON DELETE CASCADE`** (checked in `20261210000000_init.sql` and `20261218000000_activities_rankings_places.sql`). Deleting the `profiles` row alone fails while anything still references it, so rows must be removed child-first. Run as the service role / `postgres` (RLS bypassed; there are no delete triggers). Use one transaction:
+Daymark's data is in the database `products_daymark` in the Stawi cluster. **Until Supabase is retired (`docs/cluster-cutover.md`), it is also in Supabase: run this in both databases.** Otherwise the next data copy brings the account back.
+
+- Cluster: `kubectl cnpg psql pg-products -n prod-datastore -- products_daymark`
+- Supabase: the project's SQL editor
+
+The foreign keys in both schemas (`apps/default/migrations/0001/` and `supabase/migrations/`) have **no `ON DELETE CASCADE`**. Deleting the `profiles` row alone fails while anything still references it, so rows must be removed child-first. Run as `postgres` (RLS bypassed; there are no delete triggers). Use one transaction:
 
 ```sql
 begin;
@@ -67,7 +72,7 @@ Rankings are computed live from `entries` and have no stored copy, so the user d
 
 Verify afterwards that nothing remains (each should return 0): `select count(*) from entries where recorded_by = '<PROFILE_ID>'`, same for `entry_places(profile_id)`, `tracks(owner_id)`, `track_members(user_id)`, `track_invitations(invited_by)`, `activities(created_by)` and `profiles(id)`.
 
-Note: Supabase backups keep deleted data until the backup is rotated. Confirm the retention window with the platform team and state it in the confirmation email if it exceeds 30 days.
+Note: backups (the cluster's, and Supabase's until it is retired) keep deleted data until the backup is rotated. Confirm the retention window with the platform team and state it in the confirmation email if it exceeds 30 days.
 
 ## 2. Geolocation points (Stawi geolocation service)
 
@@ -82,7 +87,7 @@ Then delete every point where `subject_id = '<PROFILE_ID>'` (the Daymark ones ar
 
 ## 3. The Stawi (Antinvestor) account
 
-The Stawi account is separate, shared with other Stawi apps, and managed by Antinvestor's profile and authentication services (issuer `https://stawi.org`). Daymark's Supabase holds no password or credential for it; Daymark never creates Supabase auth users either (the `exchange-token` function only mints short-lived tokens from a Stawi token).
+The Stawi account is separate, shared with other Stawi apps, and managed by Antinvestor's profile and authentication services (issuer `https://stawi.org`). Daymark holds no password or credential for it.
 
 - By default **leave the Stawi account in place**: the policy says it is separate and is removed only if the user asks.
 - If they ask, delete it through the Stawi profile/authentication admin tooling. **Confirm with the platform team** the exact procedure and what else the account is used for, because it would also sign the user out of other Stawi apps.

@@ -26,8 +26,44 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
+  service:
+    name: Service
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          version: v2.14.0
+      - run: go mod download
+      - run: go test -race ./...
+
+  service-database:
+    name: Service migrations, RLS and functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./scripts/test_backend_db.sh
+      - run: ./scripts/test_copy_from_supabase.sh
+
+  proto:
+    name: API definition
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1
+        with:
+          setup_only: true
+      - run: buf lint
+
+  # Supabase serves installed versions up to 1.1.0 until they are retired.
   database:
-    name: Migrations, RLS and RPCs
+    name: Supabase migrations, RLS and RPCs
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

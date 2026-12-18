@@ -1,0 +1,291 @@
+syntax = "proto3";
+
+package daymark.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/stawilabs/daymark/gen/go/daymark/v1;daymarkv1";
+
+// DaymarkService syncs tracks, entries and memberships for the caller.
+//
+// The caller is always the profile in the access token; no request names it.
+// Ids are UUIDs generated on the device, so every write can be retried.
+//
+// Field names match the columns and JSON keys of the SQL functions in
+// apps/default/migrations: rows are converted with protojson, not by hand.
+service DaymarkService {
+  // Creates or updates the caller's own profile mirror.
+  rpc UpsertProfile(UpsertProfileRequest) returns (UpsertProfileResponse) {}
+
+  // Applies the track if its version is newer; returns the server's row.
+  rpc PushTrack(PushTrackRequest) returns (PushTrackResponse) {}
+  // Applies the entry if its revision is newer; returns the server's row.
+  rpc PushEntry(PushEntryRequest) returns (PushEntryResponse) {}
+  // Stores where one of the caller's entries was recorded. Private.
+  rpc PushEntryPlace(PushEntryPlaceRequest) returns (PushEntryPlaceResponse) {}
+
+  // Follows a public track.
+  rpc FollowTrack(FollowTrackRequest) returns (FollowTrackResponse) {}
+  // Ends the caller's membership of a track.
+  rpc LeaveTrack(LeaveTrackRequest) returns (LeaveTrackResponse) {}
+  rpc SetNotifications(SetNotificationsRequest) returns (SetNotificationsResponse) {}
+  // Adds a person to a track the caller owns.
+  rpc AddMember(AddMemberRequest) returns (AddMemberResponse) {}
+  rpc CreateInvitation(CreateInvitationRequest) returns (CreateInvitationResponse) {}
+  rpc RedeemInvitation(RedeemInvitationRequest) returns (RedeemInvitationResponse) {}
+
+  // Everything the caller can see that changed since a previous server_time.
+  rpc PullChanges(PullChangesRequest) returns (PullChangesResponse) {}
+
+  rpc DiscoverTracks(DiscoverTracksRequest) returns (DiscoverTracksResponse) {}
+  rpc SearchPeople(SearchPeopleRequest) returns (SearchPeopleResponse) {}
+
+  // Creates a community activity, or returns the existing one by name.
+  rpc CreateActivity(CreateActivityRequest) returns (CreateActivityResponse) {}
+  rpc GetActivityRanking(GetActivityRankingRequest) returns (GetActivityRankingResponse) {}
+}
+
+// Attached to every error the service decided on purpose. A client may treat
+// an error as final only when this detail is present: a proxy can answer with
+// the same status code while the service is unreachable.
+message ErrorInfo {
+  // The Postgres SQLSTATE behind the decision, such as 42501.
+  string reason = 1;
+}
+
+message Profile {
+  string id = 1;
+  optional string username = 2;
+  optional string display_name = 3;
+  optional string avatar_url = 4;
+  // On writes, unset leaves the stored consent unchanged.
+  optional bool in_rankings = 5;
+}
+
+message Track {
+  string id = 1;
+  // Set by the server.
+  string owner_id = 2;
+  string name = 3;
+  string description = 4;
+  // number, boolean or duration (seconds).
+  string value_type = 5;
+  string unit = 6;
+  // daily, weekly or monthly.
+  string frequency = 7;
+  // personal, shared or public.
+  string visibility = 8;
+  // sum, average, last, min, max or count.
+  string aggregation = 9;
+  int32 version = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+  google.protobuf.Timestamp deleted_at = 13;
+  optional string activity_id = 14;
+  // On writes, unset means true.
+  optional bool in_rankings = 15;
+}
+
+message Entry {
+  string id = 1;
+  string track_id = 2;
+  // Set by the server.
+  string recorded_by = 3;
+  double value = 4;
+  optional string note = 5;
+  google.protobuf.Timestamp recorded_at = 6;
+  int32 revision = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  google.protobuf.Timestamp deleted_at = 10;
+}
+
+message Member {
+  string track_id = 1;
+  string user_id = 2;
+  // owner, contributor or follower.
+  string role = 3;
+  bool notification_enabled = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp deleted_at = 6;
+}
+
+message Activity {
+  string id = 1;
+  string name = 2;
+  string name_key = 3;
+  string value_type = 4;
+  string unit = 5;
+  // The first one is the default.
+  repeated string aggregations = 6;
+  // higher, lower or none.
+  string better = 7;
+  // curated or community.
+  string status = 8;
+  optional string merged_into = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message EntryPlace {
+  string entry_id = 1;
+  // Set by the server.
+  string profile_id = 2;
+  optional string country_code = 3;
+  optional string town = 4;
+  google.protobuf.Timestamp captured_at = 5;
+}
+
+message DiscoveredTrack {
+  string id = 1;
+  string owner_id = 2;
+  optional string owner_name = 3;
+  optional string owner_username = 4;
+  string name = 5;
+  string description = 6;
+  string value_type = 7;
+  string unit = 8;
+  string frequency = 9;
+  string aggregation = 10;
+  int32 follower_count = 11;
+  google.protobuf.Timestamp last_entry_at = 12;
+}
+
+// One scope of a ranking. Figures are unset while too few people take part.
+message RankingScope {
+  // Country code or town; unset for the world.
+  optional string name = 1;
+  int32 participants = 2;
+  optional double my_value = 3;
+  optional int32 my_rank = 4;
+  optional double top_value = 5;
+  optional double median = 6;
+  optional double below_share = 7;
+}
+
+message UpsertProfileRequest {
+  Profile profile = 1;
+}
+message UpsertProfileResponse {}
+
+message PushTrackRequest {
+  Track track = 1;
+}
+message PushTrackResponse {
+  Track track = 1;
+}
+
+message PushEntryRequest {
+  Entry entry = 1;
+}
+message PushEntryResponse {
+  Entry entry = 1;
+}
+
+message PushEntryPlaceRequest {
+  EntryPlace place = 1;
+}
+message PushEntryPlaceResponse {}
+
+message FollowTrackRequest {
+  string track_id = 1;
+}
+message FollowTrackResponse {}
+
+message LeaveTrackRequest {
+  string track_id = 1;
+}
+message LeaveTrackResponse {}
+
+message SetNotificationsRequest {
+  string track_id = 1;
+  bool enabled = 2;
+}
+message SetNotificationsResponse {}
+
+message AddMemberRequest {
+  string track_id = 1;
+  string user_id = 2;
+  // contributor or follower.
+  string role = 3;
+}
+message AddMemberResponse {}
+
+message CreateInvitationRequest {
+  string id = 1;
+  string track_id = 2;
+  string invite_code = 3;
+  // contributor or follower.
+  string role = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+message CreateInvitationResponse {}
+
+message RedeemInvitationRequest {
+  string invite_code = 1;
+}
+message RedeemInvitationResponse {
+  string track_id = 1;
+}
+
+message PullChangesRequest {
+  // Unset returns everything.
+  google.protobuf.Timestamp since = 1;
+}
+message PullChangesResponse {
+  // Pass back as since, minus an overlap, on the next pull.
+  google.protobuf.Timestamp server_time = 1;
+  repeated Track tracks = 2;
+  repeated Member members = 3;
+  repeated Entry entries = 4;
+  repeated Profile profiles = 5;
+  // Ids of tracks the caller can no longer see.
+  repeated string revoked = 6;
+  repeated Activity activities = 7;
+  // The caller's own places only.
+  repeated EntryPlace entry_places = 8;
+}
+
+message DiscoverTracksRequest {
+  string query = 1;
+  int32 limit = 2;
+}
+message DiscoverTracksResponse {
+  repeated DiscoveredTrack tracks = 1;
+}
+
+message SearchPeopleRequest {
+  string query = 1;
+}
+message SearchPeopleResponse {
+  repeated Profile people = 1;
+}
+
+message CreateActivityRequest {
+  string name = 1;
+  string value_type = 2;
+  string unit = 3;
+  repeated string aggregations = 4;
+  string better = 5;
+}
+message CreateActivityResponse {
+  Activity activity = 1;
+}
+
+message GetActivityRankingRequest {
+  string activity_id = 1;
+  // day, week, month or year.
+  string period = 2;
+  // Any date in the period, as YYYY-MM-DD.
+  string anchor = 3;
+  string aggregation = 4;
+}
+message GetActivityRankingResponse {
+  google.protobuf.Timestamp period_start = 1;
+  google.protobuf.Timestamp period_end = 2;
+  string aggregation = 3;
+  string better = 4;
+  RankingScope world = 5;
+  // Unset when the caller has no place in the period.
+  RankingScope country = 6;
+  RankingScope town = 7;
+}
