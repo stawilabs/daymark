@@ -162,7 +162,7 @@ golangci-lint run
 ```
 
 Regenerate Drift code after schema changes with `dart run build_runner build`, and
-the API code after changing `proto/` with `buf generate`.
+the API code after changing `proto/` with `buf generate && dart format lib/gen`.
 
 ## Scope of this first version
 
