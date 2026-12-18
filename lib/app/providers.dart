@@ -2,20 +2,18 @@ import 'dart:async';
 
 import 'package:antinvestor_auth_runtime/antinvestor_auth_runtime.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase/supabase.dart' show SupabaseClient;
 
 import '../core/auth.dart';
-import '../core/env.dart';
 import '../core/profile_service.dart';
-import '../core/supabase_auth.dart';
 import '../data/database.dart';
 import '../data/track_repository.dart';
 import '../location/device_location.dart';
 import '../location/geo_sink.dart';
 import '../location/location_capture.dart';
+import '../sync/daymark_remote.dart';
 import '../sync/remote_api.dart';
-import '../sync/supabase_remote.dart';
 import '../sync/sync_engine.dart';
 
 /// The signed-in user, identified by their Antinvestor profile id.
@@ -47,9 +45,11 @@ class SessionController extends AsyncNotifier<Session?> {
     return _session(runtime);
   }
 
-  static Future<Session?> _session(AuthRuntime runtime) async {
+  Future<Session?> _session(AuthRuntime runtime) async {
     final id = (await runtime.getUserClaims()).sub;
-    return id == null ? null : Session(id);
+    if (id == null) return null;
+    await ref.read(databaseProvider).claim(id);
+    return Session(id);
   }
 
   Future<void> signIn() async {
@@ -63,8 +63,13 @@ class SessionController extends AsyncNotifier<Session?> {
 
   /// Signs out and removes every local copy of the user's data.
   Future<void> signOut() async {
-    ref.read(tokenSourceProvider).clear();
     await ref.read(databaseProvider).wipe();
+    await endSession();
+  }
+
+  /// Returns to the sign-in screen but keeps local data and unsynced
+  /// changes, for when the server no longer accepts the session.
+  Future<void> endSession() async {
     await ref.read(authRuntimeProvider).logout();
     state = const AsyncData(null);
   }
@@ -81,26 +86,8 @@ final meProvider = Provider<String>((ref) {
   return session.profileId;
 });
 
-final tokenSourceProvider = Provider<SupabaseTokenSource>(
-  (ref) => SupabaseTokenSource(ref.watch(authRuntimeProvider)),
-);
-
-final supabaseProvider = Provider<SupabaseClient>((ref) {
-  final tokens = ref.watch(tokenSourceProvider);
-  final client = SupabaseClient(
-    Env.supabaseUrl,
-    Env.supabaseAnonKey,
-    accessToken: tokens.token,
-  );
-  ref.onDispose(client.dispose);
-  return client;
-});
-
 final remoteApiProvider = Provider<RemoteApi>(
-  (ref) => SupabaseRemote(
-    ref.watch(supabaseProvider),
-    onUnauthorized: ref.watch(tokenSourceProvider).clear,
-  ),
+  (ref) => DaymarkRemote(ref.watch(authRuntimeProvider)),
 );
 
 final profileServiceProvider = Provider<ProfileService>(
@@ -132,7 +119,7 @@ final locationCaptureProvider = Provider<LocationCapture>(
 );
 
 /// Syncs for the signed-in user: on local writes, on reconnect, on
-/// realtime change events, and every few minutes as a fallback.
+/// a timer while the app is open, so others' entries show up.
 final syncEngineProvider = Provider<SyncEngine>((ref) {
   final engine = SyncEngine(
     db: ref.watch(databaseProvider),
@@ -146,14 +133,11 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     Connectivity().onConnectivityChanged.listen(
       (r) => engine.setOnline(!r.every((c) => c == ConnectivityResult.none)),
     ),
-    engine.remote.changes().listen(
-      (_) => engine.requestSync(delay: const Duration(seconds: 1)),
-    ),
   ];
-  final timer = Timer.periodic(
-    const Duration(minutes: 5),
-    (_) => engine.sync(),
-  );
+  final timer = Timer.periodic(const Duration(seconds: 30), (_) {
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app == null || app == AppLifecycleState.resumed) engine.poll();
+  });
   unawaited(engine.sync());
 
   ref.onDispose(() {

@@ -30,10 +30,11 @@ abstract final class Env {
     defaultValue: 'https://api.stawi.org/geolocation',
   );
 
-  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-
-  /// Public anon (or publishable) key; safe to ship in the app.
-  static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  /// Daymark service: tracks, entries, sharing and rankings.
+  static const daymarkApiUrl = String.fromEnvironment(
+    'DAYMARK_API_URL',
+    defaultValue: 'https://api.stawi.org/daymark',
+  );
 
   /// Base of share links: `$shareLinkBase/join/<code>`.
   static const shareLinkBase = String.fromEnvironment(
@@ -52,7 +53,5 @@ abstract final class Env {
   /// Settings that must be provided for the app to talk to its backends.
   static List<String> get missing => [
     if (oauth2ClientId.isEmpty) 'OAUTH2_CLIENT_ID',
-    if (supabaseUrl.isEmpty) 'SUPABASE_URL',
-    if (supabaseAnonKey.isEmpty) 'SUPABASE_ANON_KEY',
   ];
 }

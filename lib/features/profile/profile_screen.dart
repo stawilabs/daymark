@@ -80,6 +80,7 @@ class ProfileScreen extends ConsumerWidget {
     final following = ref.watch(followedTracksProvider).value?.length ?? 0;
     final tracks = ref.watch(myTracksProvider).value ?? const <TrackView>[];
     final status = ref.watch(syncStatusProvider).value;
+    final needsSignIn = status?.signInRequired ?? false;
     final pending = ref.watch(pendingChangesProvider).value ?? 0;
     final failed = ref.watch(failedChangesProvider).value ?? const [];
     final defaultVisibility =
@@ -216,7 +217,9 @@ class ProfileScreen extends ConsumerWidget {
                   : Icons.cloud_done_outlined,
             ),
             title: Text(
-              status?.online == false
+              needsSignIn
+                  ? 'Sign in again to sync. Your data is safe on this device.'
+                  : status?.online == false
                   ? 'Offline. Everything is saved on this device.'
                   : pending > 0
                   ? '$pending change${pending == 1 ? '' : 's'} waiting to sync'
@@ -228,8 +231,10 @@ class ProfileScreen extends ConsumerWidget {
                     'Last synced ${relativeTime(status!.lastSyncedAt!).toLowerCase()}',
                   ),
             trailing: TextButton(
-              onPressed: () => ref.read(syncEngineProvider).sync(),
-              child: const Text('Sync now'),
+              onPressed: needsSignIn
+                  ? () => ref.read(sessionProvider.notifier).endSession()
+                  : () => ref.read(syncEngineProvider).sync(),
+              child: Text(needsSignIn ? 'Sign in' : 'Sync now'),
             ),
           ),
           if (failed.isNotEmpty)

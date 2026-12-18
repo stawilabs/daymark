@@ -8,6 +8,7 @@ class RemoteException implements Exception {
     this.message, {
     this.permanent = false,
     this.offline = false,
+    this.signInRequired = false,
     this.code,
   });
 
@@ -17,6 +18,9 @@ class RemoteException implements Exception {
   /// The device could not reach the server at all.
   final bool offline;
 
+  /// The server does not accept the session, even after a token refresh.
+  final bool signInRequired;
+
   /// The Postgres error code, when the server gave one.
   final String? code;
 
@@ -24,7 +28,7 @@ class RemoteException implements Exception {
   String toString() => 'RemoteException($message)';
 }
 
-/// Everything one pull returns, as raw server rows.
+/// Everything one pull returns, as server rows keyed by column name.
 class PullResult {
   const PullResult({
     required this.serverTime,
@@ -36,21 +40,6 @@ class PullResult {
     this.activities = const [],
     this.entryPlaces = const [],
   });
-
-  factory PullResult.fromJson(Map<String, dynamic> j) {
-    List<Map<String, dynamic>> rows(String key) =>
-        ((j[key] as List?) ?? const []).cast<Map<String, dynamic>>();
-    return PullResult(
-      serverTime: DateTime.parse(j['server_time'] as String),
-      tracks: rows('tracks'),
-      members: rows('members'),
-      entries: rows('entries'),
-      profiles: rows('profiles'),
-      activities: rows('activities'),
-      entryPlaces: rows('entry_places'),
-      revoked: ((j['revoked'] as List?) ?? const []).cast<String>(),
-    );
-  }
 
   final DateTime serverTime;
   final List<Map<String, dynamic>> tracks;
@@ -78,25 +67,6 @@ class DiscoveredTrack {
     this.lastEntryAt,
   });
 
-  factory DiscoveredTrack.fromJson(Map<String, dynamic> j) => DiscoveredTrack(
-    id: j['id'] as String,
-    ownerId: j['owner_id'] as String,
-    ownerName:
-        (j['owner_name'] as String?) ??
-        (j['owner_username'] as String?) ??
-        'Someone',
-    name: j['name'] as String,
-    description: (j['description'] as String?) ?? '',
-    valueType: ValueType.fromCode(j['value_type'] as String),
-    unit: (j['unit'] as String?) ?? '',
-    frequency: Frequency.fromCode(j['frequency'] as String),
-    aggregation: Aggregation.fromCode(j['aggregation'] as String),
-    followerCount: (j['follower_count'] as num?)?.toInt() ?? 0,
-    lastEntryAt: j['last_entry_at'] == null
-        ? null
-        : DateTime.parse(j['last_entry_at'] as String),
-  );
-
   final String id;
   final String ownerId;
   final String ownerName;
@@ -118,8 +88,8 @@ class PersonResult {
   final String? displayName;
 }
 
-/// The server, as seen by the sync engine. Implemented over Supabase in
-/// production and in memory in tests.
+/// The server, as seen by the sync engine. Implemented over the
+/// Daymark service in production and in memory in tests.
 abstract class RemoteApi {
   Future<void> upsertProfile(Map<String, Object?> profile);
 
@@ -144,8 +114,8 @@ abstract class RemoteApi {
   });
 
   Future<void> follow(String trackId);
-  Future<void> leave(String trackId, String userId);
-  Future<void> setNotifications(String trackId, String userId, bool enabled);
+  Future<void> leave(String trackId);
+  Future<void> setNotifications(String trackId, bool enabled);
   Future<void> createInvitation(Map<String, Object?> invitation);
   Future<void> addMember(Map<String, Object?> member);
 
@@ -155,7 +125,4 @@ abstract class RemoteApi {
   Future<String> redeemInvitation(String code);
   Future<List<DiscoveredTrack>> discover(String? query);
   Future<List<PersonResult>> searchPeople(String query);
-
-  /// Fires when something the user can see changed on the server.
-  Stream<void> changes();
 }

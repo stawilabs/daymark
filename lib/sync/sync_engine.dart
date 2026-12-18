@@ -15,24 +15,30 @@ class SyncStatus {
   const SyncStatus({
     this.online = true,
     this.syncing = false,
+    this.signInRequired = false,
     this.lastSyncedAt,
     this.lastError,
   });
 
   final bool online;
   final bool syncing;
+
+  /// Nothing syncs until the user signs in again.
+  final bool signInRequired;
   final DateTime? lastSyncedAt;
   final String? lastError;
 
   SyncStatus copyWith({
     bool? online,
     bool? syncing,
+    bool? signInRequired,
     DateTime? lastSyncedAt,
     String? lastError,
     bool clearError = false,
   }) => SyncStatus(
     online: online ?? this.online,
     syncing: syncing ?? this.syncing,
+    signInRequired: signInRequired ?? this.signInRequired,
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     lastError: clearError ? null : (lastError ?? this.lastError),
   );
@@ -99,7 +105,7 @@ class SyncEngine {
     if (cameBack) requestSync();
   }
 
-  /// Coalesces bursts of triggers (typing, realtime events) into one run.
+  /// Coalesces bursts of triggers (typing, reconnecting) into one run.
   void requestSync({Duration delay = const Duration(milliseconds: 400)}) {
     _debounce?.cancel();
     _debounce = Timer(delay, () => unawaited(sync()));
@@ -107,12 +113,21 @@ class SyncEngine {
 
   /// Runs one full cycle. Concurrent calls join the running cycle and
   /// schedule one more, so no trigger is lost.
-  Future<void> sync() {
+  Future<void> sync() => _run(quiet: false);
+
+  /// Checks for changes in the background: shows no progress, and leaves a
+  /// refused session alone until the user acts.
+  Future<void> poll() async {
+    if (_running != null || _current.signInRequired) return;
+    await _run(quiet: true);
+  }
+
+  Future<void> _run({required bool quiet}) {
     if (_running != null) {
       _again = true;
       return _running!;
     }
-    final run = _cycle().whenComplete(() {
+    final run = _cycle(quiet: quiet).whenComplete(() {
       _running = null;
       if (_again) {
         _again = false;
@@ -123,8 +138,8 @@ class SyncEngine {
     return run;
   }
 
-  Future<void> _cycle() async {
-    _emit(_current.copyWith(syncing: true));
+  Future<void> _cycle({required bool quiet}) async {
+    if (!quiet) _emit(_current.copyWith(syncing: true));
     try {
       await _ensureProfile();
       await pushOutbox();
@@ -133,6 +148,7 @@ class SyncEngine {
         _current.copyWith(
           syncing: false,
           online: true,
+          signInRequired: false,
           lastSyncedAt: _clock(),
           clearError: true,
         ),
@@ -142,6 +158,7 @@ class SyncEngine {
         _current.copyWith(
           syncing: false,
           online: !e.offline,
+          signInRequired: e.signInRequired || _current.signInRequired,
           lastError: e.offline ? null : e.message,
         ),
       );
@@ -150,7 +167,7 @@ class SyncEngine {
     }
   }
 
-  /// Mirrors the Antinvestor profile into Supabase. The server needs it
+  /// Mirrors the Antinvestor profile to the Daymark service, which needs it
   /// before any track or entry that references the user.
   Future<void> _ensureProfile() async {
     final last = await db.readValue(profileSyncedKey);
@@ -210,7 +227,7 @@ class SyncEngine {
       } on RemoteException catch (e) {
         if (isGeo) {
           geoStopped = true;
-        } else if (e.offline) {
+        } else if (e.offline || e.signInRequired) {
           rethrow; // nothing else will get through either
         }
         await _recordFailure(op, e);
@@ -243,11 +260,11 @@ class SyncEngine {
           case 'follow':
             await remote.follow(trackId);
           case 'leave':
-            await remote.leave(trackId, me);
+            await remote.leave(trackId);
         }
         final notify = payload['notification_enabled'];
         if (notify is bool && payload['action'] != 'leave') {
-          await remote.setNotifications(trackId, me, notify);
+          await remote.setNotifications(trackId, notify);
         }
         await _cleanMember(trackId, me);
       case OutboxKind.entryPlace:

@@ -29,6 +29,7 @@ void main() {
           );
           raw.execute(
             "INSERT INTO key_values VALUES ('pull_cursor','2026-12-10T00:00:00.000Z'),"
+            " ('profile_synced_at','2026-12-10T00:00:00.000Z'),"
             " ('in_rankings','false')",
           );
           raw.execute(
@@ -45,8 +46,9 @@ void main() {
     final track = await db.select(db.tracks).getSingle();
     expect(track.inRankings, isTrue);
     expect(track.activityId, isNull);
-    // The next pull must start from scratch so activities arrive.
+    // The Daymark service knows neither this cursor nor this profile yet.
     expect(await db.readValue('pull_cursor'), isNull);
+    expect(await db.readValue('profile_synced_at'), isNull);
     expect(await db.readValue('in_rankings'), 'false');
 
     await db
@@ -63,4 +65,29 @@ void main() {
         );
     expect(await db.select(db.activities).get(), hasLength(1));
   });
+
+  test('another account never sees data left on the device', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.claim('ann');
+    await db.writeValue('in_rankings', 'false');
+
+    await db.claim('ann');
+    expect(await db.readValue('in_rankings'), 'false');
+    await db.claim('bob');
+    expect(await db.readValue('in_rankings'), isNull);
+    await db.claim('ann');
+    expect(await db.readValue('in_rankings'), isNull);
+  });
+
+  test(
+    'claiming a database from before accounts were recorded keeps it',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.writeValue('in_rankings', 'false');
+      await db.claim('ann');
+      expect(await db.readValue('in_rankings'), 'false');
+    },
+  );
 }

@@ -1,0 +1,6 @@
+# The service image needs only these.
+*
+!go.mod
+!go.sum
+!apps/
+!gen/

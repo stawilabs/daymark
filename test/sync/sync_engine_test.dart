@@ -382,6 +382,43 @@ void main() {
     expect(remote.invitations[inv.inviteCode]!['role'], 'contributor');
   });
 
+  test(
+    'a refused session keeps changes queued until signing in again',
+    () async {
+      final track = await pushups();
+      await engine.sync();
+      await repo.recordEntry(trackId: track.id, value: 12);
+      remote.refuseSession = true;
+      await engine.sync();
+      expect(engine.currentStatus.signInRequired, isTrue);
+      expect(engine.currentStatus.online, isTrue);
+      expect((await db.select(db.outbox).get()).single.attempts, 0);
+
+      final calls = remote.pushCalls;
+      await engine.poll();
+      expect(remote.pushCalls, calls, reason: 'polling leaves it alone');
+
+      remote.refuseSession = false;
+      await engine.sync();
+      expect(engine.currentStatus.signInRequired, isFalse);
+      expect(await db.select(db.outbox).get(), isEmpty);
+      expect(remote.entries, hasLength(1));
+    },
+  );
+
+  test('polling picks up changes without showing progress', () async {
+    await engine.sync();
+    remote.serverTrack('t-peter', 'peter');
+    await remote.follow('t-peter');
+    final shown = <bool>[];
+    final sub = engine.status.listen((s) => shown.add(s.syncing));
+    await engine.poll();
+    await pumpEventQueue();
+    await sub.cancel();
+    expect(await db.select(db.tracks).get(), hasLength(1));
+    expect(shown, [false]);
+  });
+
   test('sync calls made while a sync runs are not lost', () async {
     final track = await pushups();
     final first = engine.sync();

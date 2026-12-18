@@ -2,15 +2,13 @@ import 'package:antinvestor_auth_runtime/antinvestor_auth_runtime.dart'
     show AuthState;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:supabase/supabase.dart' show SupabaseClient;
 import 'package:workmanager/workmanager.dart';
 
 import '../core/auth.dart';
 import '../core/env.dart';
 import '../core/profile_service.dart';
-import '../core/supabase_auth.dart';
 import '../data/database.dart';
-import 'supabase_remote.dart';
+import 'daymark_remote.dart';
 import 'sync_engine.dart';
 
 const _periodicTask = 'daymark.periodic-sync';
@@ -50,20 +48,13 @@ void backgroundSyncDispatcher() {
     // A fresh runtime per run: runtimes are not shared across isolates.
     final runtime = buildAuthRuntime();
     final db = AppDatabase();
-    SupabaseClient? client;
     try {
       if (await settledState(runtime) != AuthState.authenticated) return true;
       final me = (await runtime.getUserClaims()).sub;
       if (me == null) return true;
-      final tokens = SupabaseTokenSource(runtime);
-      client = SupabaseClient(
-        Env.supabaseUrl,
-        Env.supabaseAnonKey,
-        accessToken: tokens.token,
-      );
       final engine = SyncEngine(
         db: db,
-        remote: SupabaseRemote(client, onUnauthorized: tokens.clear),
+        remote: DaymarkRemote(runtime),
         me: me,
         loadProfile: ProfileService(runtime).me,
       );
@@ -74,7 +65,6 @@ void backgroundSyncDispatcher() {
     } catch (_) {
       return false;
     } finally {
-      await client?.dispose();
       await db.close();
       await runtime.dispose();
     }
