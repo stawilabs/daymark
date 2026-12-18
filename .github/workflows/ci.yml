@@ -48,7 +48,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ./scripts/test_backend_db.sh
-      - run: ./scripts/test_copy_from_supabase.sh
 
   proto:
     name: API definition
@@ -60,24 +59,3 @@ jobs:
         with:
           setup_only: true
       - run: buf lint
-
-  # Supabase serves installed versions up to 1.1.0 until they are retired.
-  database:
-    name: Supabase migrations, RLS and RPCs
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - run: ./scripts/test_db.sh
-
-  exchange-token:
-    name: exchange-token function
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - working-directory: supabase/functions/exchange-token
-        run: deno test --allow-net --allow-env handler_test.ts

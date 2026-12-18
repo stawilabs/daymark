@@ -84,7 +84,6 @@ proto/          the API definition
 apps/default/   the service
   migrations/   schema, policies, functions (0001/) and their SQL tests
 gen/go/         generated from proto/ (do not edit)
-supabase/       the previous backend, kept until old app versions are gone
 ```
 
 ## Running
@@ -108,9 +107,6 @@ export OAUTH2_SERVICE_URI=https://oauth2.stawi.org OAUTH2_JWT_VERIFY_ISSUER=http
 export OAUTH2_RESOURCE_AUDIENCE=https://api.stawi.org/daymark
 cd apps/default && go run ./cmd setup && go run ./cmd
 ```
-
-The move from Supabase is described in `docs/cluster-cutover.md`. Until it is
-finished, every push to `main` still deploys `supabase/` to production.
 
 ### 2. Antinvestor OAuth clients
 
@@ -157,8 +153,6 @@ flutter test                           # domain, sync engine, API client, widget
 go test ./...                          # the service over HTTP, on a real Postgres (Docker)
 golangci-lint run
 ./scripts/test_backend_db.sh           # migrations, policies and functions (Docker)
-./scripts/test_copy_from_supabase.sh   # the data move (Docker and psql)
-./scripts/test_db.sh                   # the Supabase schema, until it is retired (Docker)
 ```
 
 Regenerate Drift code after schema changes with `dart run build_runner build`, and
