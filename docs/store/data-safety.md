@@ -12,7 +12,7 @@ These answers match the code as of 18 Dec 2026 (version 1.2.0): no analytics, cr
 | Privacy policy URL | https://daymark.stawi.org/privacy/ |
 
 ## Data types collected
-Daymark **shares** no data with third parties. Cloudflare (traffic and backups) is a service provider processing data on our behalf, which Play does not count as sharing. So is Supabase, for app versions before 1.2.0.
+Daymark **shares** no data with third parties. Cloudflare (traffic and backups) is a service provider processing data on our behalf, which Play does not count as sharing.
 
 | Data type | Collected | Shared | Optional? | Purposes |
 |---|---|---|---|---|

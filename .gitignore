@@ -54,9 +54,6 @@ app.*.map.json
 /android/build/
 WORK_STATE.md
 
-# Supabase CLI link cache
-supabase/.temp/
-
 # Marketing site build output
 /site/public/
 /site/resources/
