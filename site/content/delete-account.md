@@ -19,7 +19,7 @@ Within 30 days we delete, and confirm by email:
 - your Daymark profile
 - the tracks you own and all their entries
 - the entries you recorded in other people's tracks
-- your memberships and invitations
+- your memberships, invitations and blocks
 - your places and location history
 
 Your Stawi account itself is separate and is used by other Stawi apps. If you want that removed as well, say so in your email.

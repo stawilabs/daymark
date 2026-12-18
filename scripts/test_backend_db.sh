@@ -33,3 +33,14 @@ for f in "$ROOT"/0001/*.sql "$ROOT"/tests/*.sql; do
   echo "== ${f#"$ROOT"/}"
   run -U daymark -d daymark < "$f"
 done
+
+# The operator's account deletion has to keep up with the schema.
+echo "== docs/store/operator-deletion.md"
+deletion="$(sed -n '/^```sql$/,/^```$/p' "$ROOT/../../../docs/store/operator-deletion.md" | sed '/^```/d')"
+[[ "$deletion" == *"delete from public.profiles"* ]] || { echo "FAILED: no deletion statements found" >&2; exit 1; }
+for id in mod-owner mod-fan john; do
+  run -U daymark -d daymark <<< "${deletion//<PROFILE_ID>/$id}"
+  left="$(run -U daymark -d daymark -At -c "select count(*) from profiles where id = '$id'")"
+  [[ "$left" == 0 ]] || { echo "FAILED: $id is still there" >&2; exit 1; }
+done
+echo "ok: accounts can be deleted"

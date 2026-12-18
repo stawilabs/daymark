@@ -115,6 +115,22 @@ abstract final class DaymarkService {
     daymarkv1daymark.SearchPeopleResponse.new,
   );
 
+  /// Keeps the caller and a person apart, in both directions, or undoes it.
+  static const setBlocked = connect.Spec(
+    '/$name/SetBlocked',
+    connect.StreamType.unary,
+    daymarkv1daymark.SetBlockedRequest.new,
+    daymarkv1daymark.SetBlockedResponse.new,
+  );
+
+  /// Tells the operators about a track, an entry or a person.
+  static const report = connect.Spec(
+    '/$name/Report',
+    connect.StreamType.unary,
+    daymarkv1daymark.ReportRequest.new,
+    daymarkv1daymark.ReportResponse.new,
+  );
+
   /// Creates a community activity, or returns the existing one by name.
   static const createActivity = connect.Spec(
     '/$name/CreateActivity',

@@ -39,6 +39,7 @@ class PullResult {
     required this.revoked,
     this.activities = const [],
     this.entryPlaces = const [],
+    this.blocked = const [],
   });
 
   final DateTime serverTime;
@@ -49,6 +50,9 @@ class PullResult {
   final List<String> revoked;
   final List<Map<String, dynamic>> activities;
   final List<Map<String, dynamic>> entryPlaces;
+
+  /// Everyone the user has blocked, as profile rows; always complete.
+  final List<Map<String, dynamic>> blocked;
 }
 
 /// A public track found through discovery.
@@ -118,6 +122,11 @@ abstract class RemoteApi {
   Future<void> setNotifications(String trackId, bool enabled);
   Future<void> createInvitation(Map<String, Object?> invitation);
   Future<void> addMember(Map<String, Object?> member);
+
+  Future<void> setBlocked(String userId, bool blocked);
+
+  /// Files a report for the operators.
+  Future<void> report(Map<String, Object?> report);
 
   Future<PullResult> pull(DateTime? since);
 

@@ -1,6 +1,7 @@
 import 'package:daymark/data/database.dart';
 import 'package:daymark/data/track_repository.dart';
 import 'package:daymark/domain/activity_x.dart';
+import 'package:daymark/domain/report_reason.dart';
 import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/location/geo_fix.dart';
 import 'package:daymark/location/geo_sink.dart';
@@ -675,6 +676,94 @@ void main() {
       final kinds = (await db.select(db.outbox).get()).map((o) => o.kind);
       expect(kinds, contains('geoPoint'));
       expect(kinds, isNot(contains('entryPlace')));
+    });
+  });
+
+  group('blocking and reporting', () {
+    Future<void> followPeter() async {
+      remote.serverTrack('t-peter', 'peter');
+      remote.serverEntry('e1', 't-peter', 'peter', 5);
+      await remote.follow('t-peter');
+      await engine.sync();
+    }
+
+    test('blocking works offline and reaches the server later', () async {
+      await followPeter();
+      final mine = await pushups();
+      await engine.sync();
+      await remote.addMember({
+        'track_id': mine.id,
+        'user_id': 'peter',
+        'role': 'contributor',
+      });
+      await engine.sync();
+      remote.offline = true;
+
+      await repo.block('peter', 'Peter');
+      expect(await repo.watchTrack('t-peter').first, isNull);
+      expect(await repo.watchEntries('t-peter').first, isEmpty);
+      expect((await repo.watchMembers(mine.id).first).map((m) => m.userId), [
+        'john',
+      ]);
+      expect((await repo.watchBlocked().first).single.name, 'Peter');
+
+      remote.offline = false;
+      await engine.sync();
+      expect(remote.blocked, {'peter'});
+      expect(await outboxCount(), 0);
+      expect(await repo.watchTrack('t-peter').first, isNull);
+    });
+
+    test('a pull does not undo a block still on its way', () async {
+      await engine.sync();
+      remote.flakyIds.add('peter');
+      await repo.block('peter', 'Peter');
+      await engine.sync();
+      expect(remote.blocked, isEmpty);
+      expect(await repo.watchBlocked().first, hasLength(1));
+    });
+
+    test('the list follows the server, as on a new phone', () async {
+      remote.blocked.add('peter');
+      remote.profiles['peter'] = {'id': 'peter', 'display_name': 'Peter'};
+      await engine.sync();
+      expect((await repo.watchBlocked().first).single.name, 'Peter');
+
+      await repo.unblock('peter');
+      await engine.sync();
+      expect(remote.blocked, isEmpty);
+      expect(await repo.watchBlocked().first, isEmpty);
+    });
+
+    test('a blocked person causes no notices in a shared group', () async {
+      remote.serverTrack('group', 'ann', visibility: 'shared');
+      await remote.follow('group');
+      remote.blocked.add('peter');
+      await engine.sync();
+      final notices = <ActivityNotice>[];
+      final sub = engine.activity.listen(notices.add);
+      remote.serverEntry('e-peter', 'group', 'peter', 1);
+      remote.serverEntry('e-ann', 'group', 'ann', 2);
+      await engine.sync();
+      await pumpEventQueue();
+      expect(notices.map((n) => n.entry.id), ['e-ann']);
+      await sub.cancel();
+    });
+
+    test('a report is queued and sent before the block', () async {
+      await followPeter();
+      remote.offline = true;
+      await repo.report(
+        trackId: 't-peter',
+        reason: ReportReason.spam,
+        details: ' Ads ',
+      );
+      await repo.block('peter', 'Peter');
+      remote.offline = false;
+      await engine.sync();
+      expect(remote.reports.single, containsPair('track_id', 't-peter'));
+      expect(remote.reports.single, containsPair('details', 'Ads'));
+      expect(OutboxKind.report.priority, lessThan(OutboxKind.block.priority));
     });
   });
 }

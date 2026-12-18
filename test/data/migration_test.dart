@@ -64,6 +64,7 @@ void main() {
           ),
         );
     expect(await db.select(db.activities).get(), hasLength(1));
+    expect(await db.select(db.blocks).get(), isEmpty);
   });
 
   test('another account never sees data left on the device', () async {

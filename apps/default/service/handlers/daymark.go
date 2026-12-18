@@ -147,6 +147,22 @@ func (d *Daymark) SearchPeople(
 	})
 }
 
+func (d *Daymark) SetBlocked(
+	ctx context.Context, req *daymarkv1.SetBlockedRequest,
+) (*daymarkv1.SetBlockedResponse, error) {
+	return call(ctx, func(caller string) (*daymarkv1.SetBlockedResponse, error) {
+		return &daymarkv1.SetBlockedResponse{}, d.store.SetBlocked(ctx, caller, req.GetUserId(), req.GetBlocked())
+	})
+}
+
+func (d *Daymark) Report(
+	ctx context.Context, req *daymarkv1.ReportRequest,
+) (*daymarkv1.ReportResponse, error) {
+	return call(ctx, func(caller string) (*daymarkv1.ReportResponse, error) {
+		return &daymarkv1.ReportResponse{}, d.store.Report(ctx, caller, req)
+	})
+}
+
 func (d *Daymark) CreateActivity(
 	ctx context.Context, req *daymarkv1.CreateActivityRequest,
 ) (*daymarkv1.CreateActivityResponse, error) {

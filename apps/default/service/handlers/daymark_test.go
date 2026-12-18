@@ -440,6 +440,109 @@ func (s *Suite) TestSharing() {
 	})
 }
 
+func (s *Suite) TestBlocking() {
+	s.run(func(t *testing.T, e *env) {
+		ctx := t.Context()
+		e.signUp("ann", "bob", "cat")
+		anns := e.pushTrack("ann", newTrack("public"))
+		bobs := e.pushTrack("bob", newTrack("public"))
+		for person, track := range map[string]string{"bob": anns.GetId(), "ann": bobs.GetId(), "cat": anns.GetId()} {
+			_, err := e.as(person).FollowTrack(ctx, &daymarkv1.FollowTrackRequest{TrackId: track})
+			require.NoError(t, err)
+		}
+		e.pushEntry("ann", newEntry(anns.GetId(), 5))
+		before := e.pull("bob", nil)
+		require.Len(t, before.GetTracks(), 2)
+		require.Empty(t, before.GetBlocked())
+
+		block := &daymarkv1.SetBlockedRequest{UserId: "bob", Blocked: true}
+		for range 2 { // a retry after a lost answer
+			_, err := e.as("ann").SetBlocked(ctx, block)
+			require.NoError(t, err)
+		}
+		// Both phones are told to drop the other's track, and only those.
+		after := e.pull("bob", before.GetServerTime())
+		require.Equal(t, []string{anns.GetId()}, after.GetRevoked())
+		require.Empty(t, after.GetBlocked(), "bob is not told who blocked him")
+		require.Equal(t, []string{bobs.GetId()}, e.pull("ann", before.GetServerTime()).GetRevoked())
+		require.Equal(t, "bob", e.pull("ann", nil).GetBlocked()[0].GetId())
+		require.Len(t, e.pull("cat", nil).GetTracks(), 1)
+
+		for person, track := range map[string]string{"bob": anns.GetId(), "ann": bobs.GetId()} {
+			_, err := e.as(person).FollowTrack(ctx, &daymarkv1.FollowTrackRequest{TrackId: track})
+			refused(t, err, connect.CodePermissionDenied, "42501")
+			found, err := e.as(person).DiscoverTracks(ctx, &daymarkv1.DiscoverTracksRequest{Limit: 10})
+			require.NoError(t, err)
+			require.Len(t, found.GetTracks(), 1, "only their own")
+		}
+		_, err := e.as("ann").AddMember(ctx, &daymarkv1.AddMemberRequest{
+			TrackId: anns.GetId(), UserId: "bob", Role: "contributor",
+		})
+		refused(t, err, connect.CodePermissionDenied, "42501")
+		_, err = e.as("ann").CreateInvitation(ctx, &daymarkv1.CreateInvitationRequest{
+			Id: uuid.NewString(), TrackId: anns.GetId(), InviteCode: "openinvite", Role: "contributor",
+		})
+		require.NoError(t, err)
+		_, err = e.as("bob").RedeemInvitation(ctx, &daymarkv1.RedeemInvitationRequest{InviteCode: "openinvite"})
+		refused(t, err, connect.CodePermissionDenied, "42501")
+		people, err := e.as("bob").SearchPeople(ctx, &daymarkv1.SearchPeopleRequest{Query: "ann"})
+		require.NoError(t, err)
+		require.Empty(t, people.GetPeople())
+
+		_, err = e.as("ann").SetBlocked(ctx, &daymarkv1.SetBlockedRequest{UserId: "ann", Blocked: true})
+		refused(t, err, connect.CodeInvalidArgument, "22023")
+
+		// Lifting it restores nothing by itself, but following works again.
+		block.Blocked = false
+		_, err = e.as("ann").SetBlocked(ctx, block)
+		require.NoError(t, err)
+		require.Empty(t, e.pull("ann", nil).GetBlocked())
+		_, err = e.as("bob").FollowTrack(ctx, &daymarkv1.FollowTrackRequest{TrackId: anns.GetId()})
+		require.NoError(t, err)
+		require.Len(t, e.pull("bob", after.GetServerTime()).GetEntries(), 1, "the history comes back")
+	})
+}
+
+func (s *Suite) TestReporting() {
+	s.run(func(t *testing.T, e *env) {
+		ctx := t.Context()
+		e.signUp("ann", "bob", "cat")
+		track := e.pushTrack("ann", newTrack("public"))
+		entry := e.pushEntry("ann", newEntry(track.GetId(), 5))
+		hidden := e.pushTrack("ann", newTrack("personal"))
+
+		report := func(r *daymarkv1.ReportRequest) error {
+			r.Id = uuid.NewString()
+			if r.GetReason() == "" {
+				r.Reason = "spam"
+			}
+			_, err := e.as("bob").Report(ctx, r)
+			return err
+		}
+		sent := &daymarkv1.ReportRequest{TrackId: proto.String(track.GetId()), Details: "Selling things"}
+		require.NoError(t, report(sent))
+		_, err := e.as("bob").Report(ctx, sent) // a retry after a lost answer
+		require.NoError(t, err)
+		require.NoError(t, report(&daymarkv1.ReportRequest{EntryId: proto.String(entry.GetId())}))
+		require.NoError(t, report(&daymarkv1.ReportRequest{UserId: proto.String("ann")}))
+
+		refused(t, report(&daymarkv1.ReportRequest{TrackId: proto.String(hidden.GetId())}),
+			connect.CodePermissionDenied, "42501")
+		refused(t, report(&daymarkv1.ReportRequest{TrackId: proto.String(uuid.NewString())}),
+			connect.CodePermissionDenied, "42501")
+		refused(t, report(&daymarkv1.ReportRequest{}), connect.CodeInvalidArgument, "22023")
+		refused(t, report(&daymarkv1.ReportRequest{UserId: proto.String("bob")}),
+			connect.CodeInvalidArgument, "22023")
+		refused(t, report(&daymarkv1.ReportRequest{UserId: proto.String("ann"), Reason: "dislike"}),
+			connect.CodeInvalidArgument, "23514")
+
+		// A block sent first must not lose the report.
+		_, err = e.as("bob").SetBlocked(ctx, &daymarkv1.SetBlockedRequest{UserId: "ann", Blocked: true})
+		require.NoError(t, err)
+		require.NoError(t, report(&daymarkv1.ReportRequest{TrackId: proto.String(track.GetId())}))
+	})
+}
+
 func (s *Suite) TestActivitiesAndPlaces() {
 	s.run(func(t *testing.T, e *env) {
 		ctx := t.Context()

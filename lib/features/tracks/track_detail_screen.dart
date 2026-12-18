@@ -9,6 +9,7 @@ import '../../domain/activity_x.dart';
 import '../../domain/track_types.dart';
 import '../../domain/values.dart';
 import '../../shared/widgets.dart';
+import '../moderation/moderation_actions.dart';
 import '../rankings/ranking_card.dart';
 import 'entry_sheet.dart';
 import 'history_chart.dart';
@@ -73,7 +74,18 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
     final options = allowedAggregations(track.valueType, activity);
     final viewAs = options.contains(_viewAs) ? _viewAs! : track.aggregation;
     final summary = TrackSummary(track, entries, viewAs: viewAs);
-    final contributions = summary.contributions;
+    // Totals still count a blocked person's entries, as they do for the group.
+    final blocked = ref.watch(blockedIdsProvider);
+    final contributions = [
+      for (final part in summary.contributions)
+        if (!blocked.contains(part.key)) part,
+    ];
+    final history = blocked.isEmpty
+        ? entries
+        : [
+            for (final e in entries)
+              if (!blocked.contains(e.recordedBy)) e,
+          ];
     final followers = members.where((m) => m.role != MemberRole.owner).length;
     final isGroup =
         members.any((m) => m.role == MemberRole.contributor) ||
@@ -93,31 +105,35 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
               icon: const Icon(Icons.tune_rounded),
               onPressed: () => context.push('/track/${track.id}/edit'),
             ),
-          ] else if (view.myRole != null)
-            PopupMenuButton<String>(
-              onSelected: (action) async {
-                final repo = ref.read(repositoryProvider);
-                if (action == 'notify') {
-                  await repo.setNotifications(track.id, !view.notificationsOn);
-                } else if (action == 'leave') {
-                  await repo.unfollow(track.id);
-                  if (context.mounted) context.pop();
-                }
+          ] else
+            ModerationMenu(
+              personId: track.ownerId,
+              personName: personName(people[track.ownerId]),
+              trackId: track.id,
+              onBlocked: () {
+                if (context.mounted) context.pop();
               },
-              itemBuilder: (_) => [
-                CheckedPopupMenuItem(
-                  value: 'notify',
-                  checked: view.notificationsOn,
-                  child: const Text('Notify me of new entries'),
-                ),
-                PopupMenuItem(
-                  value: 'leave',
-                  child: Text(
-                    view.myRole == MemberRole.contributor
-                        ? 'Leave group'
-                        : 'Unfollow',
+              actions: [
+                if (view.myRole != null) ...[
+                  CheckedPopupMenuItem(
+                    value: () => ref
+                        .read(repositoryProvider)
+                        .setNotifications(track.id, !view.notificationsOn),
+                    checked: view.notificationsOn,
+                    child: const Text('Notify me of new entries'),
                   ),
-                ),
+                  PopupMenuItem(
+                    value: () async {
+                      await ref.read(repositoryProvider).unfollow(track.id);
+                      if (context.mounted) context.pop();
+                    },
+                    child: Text(
+                      view.myRole == MemberRole.contributor
+                          ? 'Leave group'
+                          : 'Unfollow',
+                    ),
+                  ),
+                ],
               ],
             ),
         ],
@@ -267,14 +283,14 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
             child: SectionLabel(
               'History',
               trailing: Text(
-                '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'}',
+                '${history.length} ${history.length == 1 ? 'entry' : 'entries'}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: c.onSurfaceVariant,
                 ),
               ),
             ),
           ),
-          if (entries.isEmpty)
+          if (history.isEmpty)
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.edit_note_rounded,
@@ -286,12 +302,12 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
             )
           else
             SliverList.builder(
-              itemCount: entries.length,
+              itemCount: history.length,
               itemBuilder: (context, i) => _EntryTile(
-                entry: entries[i],
+                entry: history[i],
                 track: track,
-                person: people[entries[i].recordedBy],
-                mine: entries[i].recordedBy == me,
+                person: people[history[i].recordedBy],
+                mine: history[i].recordedBy == me,
                 showAuthor: isGroup,
               ),
             ),
@@ -371,7 +387,19 @@ class _EntryTile extends ConsumerWidget {
               size: 18,
               color: c.onSurfaceVariant,
             )
-          : null,
+          : mine
+          ? null
+          : ModerationMenu(
+              personId: entry.recordedBy,
+              personName: personName(person),
+              entryId: entry.id,
+              onBlocked: () {
+                // Blocking the owner takes the whole track away.
+                if (entry.recordedBy == track.ownerId && context.mounted) {
+                  context.pop();
+                }
+              },
+            ),
       onTap: mine
           ? () => showEntrySheet(context, ref, track, existing: entry)
           : null,

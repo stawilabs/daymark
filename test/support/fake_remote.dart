@@ -206,6 +206,34 @@ class FakeRemote implements RemoteApi {
     );
   }
 
+  /// Profile ids this user blocked, and the reports they sent.
+  final blocked = <String>{};
+  final reports = <Map<String, Object?>>[];
+
+  @override
+  Future<void> setBlocked(String userId, bool blocked) async {
+    _check(userId);
+    blocked ? this.blocked.add(userId) : this.blocked.remove(userId);
+    if (!blocked) return;
+    for (final MapEntry(:key, value: m) in members.entries.toList()) {
+      final owner = tracks[m['track_id']]?['owner_id'];
+      if ((owner == me && m['user_id'] == userId) ||
+          (owner == userId && m['user_id'] == me)) {
+        members[key] = {
+          ...m,
+          'deleted_at': _now().toIso8601String(),
+          '_t': _now(),
+        };
+      }
+    }
+  }
+
+  @override
+  Future<void> report(Map<String, Object?> report) async {
+    _check(report['id'] as String);
+    reports.add(report);
+  }
+
   @override
   Future<PullResult> pull(DateTime? since) async {
     if (offline) throw const RemoteException('offline', offline: true);
@@ -251,6 +279,10 @@ class FakeRemote implements RemoteApi {
           if (p['profile_id'] == me && changed(p)) _public(p),
       ],
       revoked: List.of(revoked),
+      blocked: [
+        for (final id in blocked)
+          {'id': id, 'display_name': profiles[id]?['display_name']},
+      ],
     );
     revoked.clear();
     return result;

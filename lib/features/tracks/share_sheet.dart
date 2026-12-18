@@ -9,6 +9,7 @@ import '../../data/database.dart';
 import '../../domain/track_types.dart';
 import '../../shared/widgets.dart';
 import '../../sync/remote_api.dart';
+import '../moderation/moderation_actions.dart';
 
 Future<void> showShareSheet(BuildContext context, Track track) =>
     showModalBottomSheet<void>(
@@ -230,6 +231,10 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
                 title: Text(personName(people[m.userId])),
                 subtitle: Text(
                   m.role == MemberRole.contributor ? 'Contributor' : 'Follower',
+                ),
+                trailing: ModerationMenu(
+                  personId: m.userId,
+                  personName: personName(people[m.userId]),
                 ),
               ),
           ],

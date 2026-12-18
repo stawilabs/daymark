@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/report_reason.dart';
 import '../domain/track_types.dart';
 import '../location/geo_fix.dart';
 import '../location/place.dart';
@@ -19,9 +20,11 @@ enum OutboxKind {
   invitation(2),
   memberAdd(2),
   membership(2),
+  report(2),
   entry(3),
   entryPlace(4),
-  geoPoint(5);
+  geoPoint(5),
+  block(6);
 
   const OutboxKind(this.priority);
   final int priority;
@@ -732,6 +735,81 @@ class TrackRepository {
           PlacedEntry(r.readTable(db.entries), r.readTable(db.tracks)),
       ],
     );
+  }
+
+  // ----------------------------------------------------- blocks, reports
+
+  Stream<List<BlockedPerson>> watchBlocked() => (db.select(
+    db.blocks,
+  )..orderBy([(b) => OrderingTerm.asc(b.name)])).watch();
+
+  /// Keeps the user and [userId] apart. Their tracks leave this device at
+  /// once and they leave the user's tracks; the server does the same for both.
+  Future<void> block(String userId, String name) async {
+    if (userId == me) throw StateError('You cannot block yourself');
+    await db.transaction(() async {
+      await db
+          .into(db.blocks)
+          .insertOnConflictUpdate(
+            BlocksCompanion.insert(userId: userId, name: name),
+          );
+      final tracks = await db.select(db.tracks).get();
+      for (final t in tracks.where((t) => t.ownerId == userId)) {
+        await (db.delete(
+          db.entries,
+        )..where((e) => e.trackId.equals(t.id))).go();
+        await (db.delete(
+          db.members,
+        )..where((m) => m.trackId.equals(t.id))).go();
+        await (db.delete(db.tracks)..where((x) => x.id.equals(t.id))).go();
+        // A follow still waiting would be refused.
+        await (db.delete(db.outbox)..where(
+              (o) =>
+                  o.kind.equals(OutboxKind.membership.name) &
+                  o.entityId.equals(t.id),
+            ))
+            .go();
+      }
+      final mine = [
+        for (final t in tracks)
+          if (t.ownerId == me) t.id,
+      ];
+      await (db.update(db.members)
+            ..where((m) => m.userId.equals(userId) & m.trackId.isIn(mine)))
+          .write(MembersCompanion(deletedAt: Value(_clock())));
+      await _enqueue(OutboxKind.block, userId, {'blocked': true});
+    });
+    _changed();
+  }
+
+  /// Lifts a block. Tracks have to be followed or shared again.
+  Future<void> unblock(String userId) async {
+    await db.transaction(() async {
+      await (db.delete(db.blocks)..where((b) => b.userId.equals(userId))).go();
+      await _enqueue(OutboxKind.block, userId, {'blocked': false});
+    });
+    _changed();
+  }
+
+  /// Reports one track, entry or person to the operators.
+  Future<void> report({
+    String? trackId,
+    String? entryId,
+    String? userId,
+    required ReportReason reason,
+    String details = '',
+  }) async {
+    assert([trackId, entryId, userId].nonNulls.length == 1);
+    final id = _uuid.v4();
+    await _enqueue(OutboxKind.report, id, {
+      'id': id,
+      'track_id': ?trackId,
+      'entry_id': ?entryId,
+      'user_id': ?userId,
+      'reason': reason.code,
+      'details': details.trim(),
+    });
+    _changed();
   }
 
   // --------------------------------------------------------------- outbox

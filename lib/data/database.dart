@@ -124,6 +124,17 @@ class Invitations extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// People the user has blocked. Their names are kept because nothing else
+/// about them is.
+@DataClassName('BlockedPerson')
+class Blocks extends Table {
+  TextColumn get userId => text()();
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {userId};
+}
+
 /// Outbound changes waiting to reach the server. One row per entity:
 /// a newer change to the same entity replaces the pending one, because
 /// every payload is a full snapshot.
@@ -164,13 +175,14 @@ class KeyValues extends Table {
     Outbox,
     KeyValues,
     Activities,
+    Blocks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -198,6 +210,7 @@ class AppDatabase extends _$AppDatabase {
             ))
             .go();
       }
+      if (from < 4) await m.createTable(blocks);
     },
   );
 

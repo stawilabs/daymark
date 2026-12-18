@@ -2541,6 +2541,7 @@ class PullChangesResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? revoked,
     $core.Iterable<Activity>? activities,
     $core.Iterable<EntryPlace>? entryPlaces,
+    $core.Iterable<Profile>? blocked,
   }) {
     final result = PullChangesResponse._();
     if (serverTime != null) result.serverTime = serverTime;
@@ -2551,6 +2552,7 @@ class PullChangesResponse extends $pb.GeneratedMessage {
     if (revoked != null) result.revoked.addAll(revoked);
     if (activities != null) result.activities.addAll(activities);
     if (entryPlaces != null) result.entryPlaces.addAll(entryPlaces);
+    if (blocked != null) result.blocked.addAll(blocked);
     return result;
   }
 
@@ -2582,6 +2584,8 @@ class PullChangesResponse extends $pb.GeneratedMessage {
         subBuilder: Activity.$_createMessage)
     ..pPM<EntryPlace>(8, _omitFieldNames ? '' : 'entryPlaces',
         subBuilder: EntryPlace.$_createMessage)
+    ..pPM<Profile>(9, _omitFieldNames ? '' : 'blocked',
+        subBuilder: Profile.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2641,6 +2645,282 @@ class PullChangesResponse extends $pb.GeneratedMessage {
   /// The caller's own places only.
   @$pb.TagNumber(8)
   $pb.PbList<EntryPlace> get entryPlaces => $_getList(7);
+
+  /// Everyone the caller has blocked, whatever since is.
+  @$pb.TagNumber(9)
+  $pb.PbList<Profile> get blocked => $_getList(8);
+}
+
+class SetBlockedRequest extends $pb.GeneratedMessage {
+  factory SetBlockedRequest({
+    $core.String? userId,
+    $core.bool? blocked,
+  }) {
+    final result = SetBlockedRequest._();
+    if (userId != null) result.userId = userId;
+    if (blocked != null) result.blocked = blocked;
+    return result;
+  }
+
+  SetBlockedRequest._();
+
+  factory SetBlockedRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetBlockedRequest()..mergeFromBuffer(data, registry);
+  factory SetBlockedRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetBlockedRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetBlockedRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: SetBlockedRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'userId')
+    ..aOB(2, _omitFieldNames ? '' : 'blocked')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetBlockedRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetBlockedRequest copyWith(void Function(SetBlockedRequest) updates) =>
+      super.copyWith((message) => updates(message as SetBlockedRequest))
+          as SetBlockedRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SetBlockedRequest() / SetBlockedRequest.new instead')
+  static SetBlockedRequest create() => SetBlockedRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SetBlockedRequest._();
+  @$core.override
+  SetBlockedRequest createEmptyInstance() => SetBlockedRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SetBlockedRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SetBlockedRequest>(
+          SetBlockedRequest.$_createMessage);
+  static SetBlockedRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get userId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set userId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUserId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUserId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get blocked => $_getBF(1);
+  @$pb.TagNumber(2)
+  set blocked($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasBlocked() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearBlocked() => $_clearField(2);
+}
+
+class SetBlockedResponse extends $pb.GeneratedMessage {
+  factory SetBlockedResponse() => SetBlockedResponse._();
+
+  SetBlockedResponse._();
+
+  factory SetBlockedResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetBlockedResponse()..mergeFromBuffer(data, registry);
+  factory SetBlockedResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetBlockedResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetBlockedResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: SetBlockedResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetBlockedResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetBlockedResponse copyWith(void Function(SetBlockedResponse) updates) =>
+      super.copyWith((message) => updates(message as SetBlockedResponse))
+          as SetBlockedResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SetBlockedResponse() / SetBlockedResponse.new instead')
+  static SetBlockedResponse create() => SetBlockedResponse._();
+  static $pb.GeneratedMessage $_createMessage() => SetBlockedResponse._();
+  @$core.override
+  SetBlockedResponse createEmptyInstance() => SetBlockedResponse._();
+  @$core.pragma('dart2js:noInline')
+  static SetBlockedResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetBlockedResponse>(
+          SetBlockedResponse.$_createMessage);
+  static SetBlockedResponse? _defaultInstance;
+}
+
+class ReportRequest extends $pb.GeneratedMessage {
+  factory ReportRequest({
+    $core.String? id,
+    $core.String? trackId,
+    $core.String? entryId,
+    $core.String? userId,
+    $core.String? reason,
+    $core.String? details,
+  }) {
+    final result = ReportRequest._();
+    if (id != null) result.id = id;
+    if (trackId != null) result.trackId = trackId;
+    if (entryId != null) result.entryId = entryId;
+    if (userId != null) result.userId = userId;
+    if (reason != null) result.reason = reason;
+    if (details != null) result.details = details;
+    return result;
+  }
+
+  ReportRequest._();
+
+  factory ReportRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ReportRequest()..mergeFromBuffer(data, registry);
+  factory ReportRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ReportRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ReportRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: ReportRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'trackId')
+    ..aOS(3, _omitFieldNames ? '' : 'entryId')
+    ..aOS(4, _omitFieldNames ? '' : 'userId')
+    ..aOS(5, _omitFieldNames ? '' : 'reason')
+    ..aOS(6, _omitFieldNames ? '' : 'details')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportRequest copyWith(void Function(ReportRequest) updates) =>
+      super.copyWith((message) => updates(message as ReportRequest))
+          as ReportRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ReportRequest() / ReportRequest.new instead')
+  static ReportRequest create() => ReportRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ReportRequest._();
+  @$core.override
+  ReportRequest createEmptyInstance() => ReportRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ReportRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ReportRequest>(
+          ReportRequest.$_createMessage);
+  static ReportRequest? _defaultInstance;
+
+  /// Generated on the device; a repeated id is ignored.
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  /// Exactly one of these three.
+  @$pb.TagNumber(2)
+  $core.String get trackId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set trackId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTrackId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTrackId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get entryId => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set entryId($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasEntryId() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearEntryId() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get userId => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set userId($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasUserId() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearUserId() => $_clearField(4);
+
+  /// spam, harassment, hate, sexual, violence, self_harm, child_safety,
+  /// privacy or other.
+  @$pb.TagNumber(5)
+  $core.String get reason => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set reason($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasReason() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearReason() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get details => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set details($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasDetails() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearDetails() => $_clearField(6);
+}
+
+class ReportResponse extends $pb.GeneratedMessage {
+  factory ReportResponse() => ReportResponse._();
+
+  ReportResponse._();
+
+  factory ReportResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ReportResponse()..mergeFromBuffer(data, registry);
+  factory ReportResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ReportResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ReportResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: ReportResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportResponse copyWith(void Function(ReportResponse) updates) =>
+      super.copyWith((message) => updates(message as ReportResponse))
+          as ReportResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ReportResponse() / ReportResponse.new instead')
+  static ReportResponse create() => ReportResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ReportResponse._();
+  @$core.override
+  ReportResponse createEmptyInstance() => ReportResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ReportResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ReportResponse>(
+          ReportResponse.$_createMessage);
+  static ReportResponse? _defaultInstance;
 }
 
 class DiscoverTracksRequest extends $pb.GeneratedMessage {
@@ -3370,6 +3650,18 @@ class DaymarkServiceApi {
           $pb.ClientContext? ctx, SearchPeopleRequest request) =>
       _client.invoke<SearchPeopleResponse>(ctx, 'DaymarkService',
           'SearchPeople', request, SearchPeopleResponse());
+
+  /// Keeps the caller and a person apart, in both directions, or undoes it.
+  $async.Future<SetBlockedResponse> setBlocked(
+          $pb.ClientContext? ctx, SetBlockedRequest request) =>
+      _client.invoke<SetBlockedResponse>(
+          ctx, 'DaymarkService', 'SetBlocked', request, SetBlockedResponse());
+
+  /// Tells the operators about a track, an entry or a person.
+  $async.Future<ReportResponse> report(
+          $pb.ClientContext? ctx, ReportRequest request) =>
+      _client.invoke<ReportResponse>(
+          ctx, 'DaymarkService', 'Report', request, ReportResponse());
 
   /// Creates a community activity, or returns the existing one by name.
   $async.Future<CreateActivityResponse> createActivity(

@@ -7,13 +7,14 @@
 - **Tags:** habit tracker, progress tracking, goal tracking
 - **Contact email:** info@stawi.org
 - **Privacy policy URL:** https://daymark.stawi.org/privacy/ (source: `docs/store/privacy-policy.html`)
+- **Terms of use:** https://daymark.stawi.org/terms/
 - **Account deletion URL:** https://daymark.stawi.org/delete-account/
 
 ## Short description (80 characters max)
 Track anything over time, share your progress, and follow what matters.
 
 ## Full description
-Daymark tracks anything that produces a number over time: push-ups, kilometres run, glasses of water, savings, blood pressure, litres of milk. It's one simple tool for all of them.
+Daymark tracks anything that produces a number over time: push-ups, kilometres run, glasses of water, savings, hours slept, litres of milk. It's one simple tool for all of them.
 
 **Track it your way**
 Create a track in seconds. Choose a number, yes/no or a duration, pick daily, weekly or monthly, and decide how it adds up: a total, an average, the latest value, the lowest, the highest or a count.
@@ -36,6 +37,9 @@ Keep a track personal, share it with people you choose, or make it public. Invit
 **Follow and discover**
 Follow public tracks from friends, coaches and communities, and get a notice in the app when they record something new.
 
+**Stay in control**
+Report anything that breaks the rules and block anyone you don't want to hear from.
+
 **Private by design**
 No ads. No analytics. Your data is never sold. Location is optional, private to you, and never tracked in the background.
 
@@ -52,8 +56,12 @@ All features need sign-in. Anyone can create a Stawi account from the sign-in sc
 ## Content rating questionnaire
 - Category: Utility / productivity (not a game).
 - Users can share content with other users (tracks, entries) and see other users' names: **Yes**.
+- Users can report content and people, and block people: **Yes** (menu on every track, entry and person). Reports are reviewed by us: `docs/store/operator-moderation.md`.
 - No violence, sexual content, profanity, gambling or controlled substances. Location is collected only for the user's own timeline and anonymous aggregate rankings; it is never shared with other users.
 - Expected rating: Everyone / PEGI 3, with "Users interact".
+
+## Health apps declaration
+Tick **Activity and fitness** and **Sleep management**. Daymark is not a medical device and gives no health advice.
 
 ## Target audience
 18 and over. The app isn't designed for children.

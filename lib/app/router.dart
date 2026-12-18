@@ -7,6 +7,7 @@ import '../features/auth/sign_in_screen.dart';
 import '../features/following/following_screen.dart';
 import '../features/following/join_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/moderation/blocked_people_screen.dart';
 import '../features/profile/places_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/tracks/track_detail_screen.dart';
@@ -90,6 +91,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/places',
         parentNavigatorKey: _rootKey,
         builder: (_, _) => const PlacesScreen(),
+      ),
+      GoRoute(
+        path: '/blocked',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const BlockedPeopleScreen(),
       ),
       GoRoute(
         path: '/tracks/new',
