@@ -40,6 +40,13 @@ SQL
   done
   cat <<'SQL'
 
+-- What operators removed here stays removed. Removed activities get the name
+-- remove_activity_name gave them, so their tracks still find them.
+update src_entries s set deleted_at = coalesce(s.deleted_at, now())
+from entry_takedowns r where r.entry_id = s.id;
+update src_activities s set name = 'Removed', name_key = 'removed ' || r.activity_id
+from removed_activity_names r where r.name_key = s.name_key;
+
 -- These would add and rewrite memberships, which are copied as they are.
 alter table tracks disable trigger tracks_owner_guard;
 alter table track_members disable trigger track_members_update_guard;

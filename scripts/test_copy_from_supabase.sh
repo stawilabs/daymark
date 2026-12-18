@@ -97,6 +97,17 @@ check "the later profile change wins" "Ann, later,Robert" "select string_agg(dis
 check "unfollowing is copied" "t" "select deleted_at is not null from track_members where track_id = '$T1' and user_id = 'bob'"
 check "an activity made on both sides is one" "1 2" \
   "select count(distinct a.id) || ' ' || count(*) from activities a join tracks t on t.activity_id = a.id where a.name_key = 'chess'"
+# Operators remove an activity name and an entry here; old phones keep using both.
+dst -c "select remove_activity_name((select id from activities where name_key = 'chess')); select remove_entry('$E2')" >/dev/null
+src <<SQL
+update entries set value = 8, revision = 9 where id = '$E2';
+insert into tracks (id, owner_id, name, value_type, unit, frequency, visibility, aggregation, created_at, updated_at, activity_id)
+  select '10000000-0000-4000-8000-000000000005', 'bob', 'Chess 2', 'number', 'games', 'daily', 'personal', 'sum', now(), now(), id from activities where name_key = 'chess';
+SQL
+copy --apply >/dev/null
+check "a removed entry stays removed" "t" "select deleted_at is not null from entries where id = '$E2'"
+check "a removed activity name stays removed" "0 3" \
+  "select (select count(*) from activities where name_key = 'chess') || ' ' || (select count(*) from tracks t join activities a on a.id = t.activity_id where a.name = 'Removed')"
 before="$(dst -At -c "$everything")"
 copy --apply >/dev/null
 check "copying again changes nothing" "$before" "$everything"
