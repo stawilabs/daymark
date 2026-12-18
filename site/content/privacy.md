@@ -52,7 +52,7 @@ Your display name and profile picture are visible to people who share a track wi
 
 ## Where it is stored
 
-Your data is stored on your device in a local database, so the app works offline, and on our own server in Germany. Encrypted connections (HTTPS) carry it between the app and the server, through Cloudflare. Backups are kept for 14 days in Cloudflare's storage in Western Europe. Location coordinates are stored in Stawi's geolocation service. Sign-in is handled by the Stawi account service; Daymark never sees your password or verification codes.
+Your data is stored on your device in a local database, so the app works offline, and on our own server, which is currently in Uganda. We plan to move it to a data centre in Germany, and will update this policy when we do. Encrypted connections (HTTPS) carry it between the app and the server, through Cloudflare. Backups are kept for 14 days in Cloudflare's storage in Western Europe. Location coordinates are stored in Stawi's geolocation service. Sign-in is handled by the Stawi account service; Daymark never sees your password or verification codes.
 
 ## How long we keep it
 

@@ -1,6 +1,6 @@
 # Google Play Data safety answers: Daymark
 
-These answers match the code as of 18 Dec 2026 (version 1.2.0): no analytics, crash reporting or ad SDKs. Sign-in goes through the Stawi account service. Data is stored on the device (Drift) and on Stawi's own server in Germany, with backups at Cloudflare in Western Europe. Optional location is captured at the moment of recording, in the foreground only: coordinates go to Stawi's own geolocation service, and town and country are stored with the entry on Stawi's server.
+These answers match the code as of 18 Dec 2026 (version 1.2.0): no analytics, crash reporting or ad SDKs. Sign-in goes through the Stawi account service. Data is stored on the device (Drift) and on Stawi's own server (in Uganda while Daymark is being built; production will run in a Contabo data centre in Germany: update the privacy policy when it moves), with backups at Cloudflare in Western Europe. Optional location is captured at the moment of recording, in the foreground only: coordinates go to Stawi's own geolocation service, and town and country are stored with the entry on Stawi's server.
 
 ## Overview
 | Question | Answer |
