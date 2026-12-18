@@ -134,6 +134,7 @@ select pg_temp.check(not exists (select 1 from entries where note is not null an
   'everything is blank at once');
 select pg_temp.check(exists (select 1 from entries where id = :'e_his' and value = 7 and deleted_at is null),
   'other people keep their own entries');
+select pg_temp.check(exists (select 1 from entry_takedowns where entry_id = :'e_hers_in_his'), 'what an operator removed stays removed');
 select pg_temp.check((select array_agg(blocker_id) from blocks where 'del-her' in (blocker_id, blocked_id)) = array['del-him']
   and is_suspended('del-her'), 'a suspension and others'' blocks stay');
 
@@ -154,6 +155,16 @@ select push_track(pg_temp.track(:'hers', 'Hers again', 5));
 select pg_temp.check((select name = 'Deleted' and deleted_at is not null from tracks where id = :'hers'),
   'a late edit does not bring a track back');
 
+select push_entry_place(jsonb_build_object('entry_id', :'e_hers', 'country_code', 'KE', 'town', 'Nairobi', 'captured_at', now()));
+select pg_temp.check((select coalesce(country_code, town) is null from entry_places where entry_id = :'e_hers'),
+  'nor does a late place');
+insert into track_invitations (id, track_id, invited_by, invite_code) values (gen_random_uuid(), :'hers', 'del-her', 'lateinvite1');
+select report_content(jsonb_build_object('id', gen_random_uuid(), 'user_id', 'del-him', 'reason', 'spam'));
+select delete_my_account();
+reset role;
+select pg_temp.check(exists (select 1 from reports where reporter_id = 'del-her'), 'the daily report limit is not reset');
+select pg_temp.act_as('del-her');
+
 -- They come back and start again before the second step.
 update profiles set display_name = 'Her again' where id = 'del-her';
 select push_track(pg_temp.track('88888888-0000-0000-0000-000000000003', 'New start', 1));
@@ -165,6 +176,7 @@ update data_deletions set requested_at = requested_at - interval '8 days' where 
 select pg_temp.check(open_deletion_count() = 1, 'the second step is due after a week');
 update data_deletions set requested_at = requested_at + interval '8 days' where profile_id = 'del-her';
 select finish_deletion(id) from data_deletions where profile_id = 'del-her';
+select pg_temp.check(not exists (select 1 from reports where reporter_id = 'del-her'), 'their reports no longer name them');
 select pg_temp.check(not exists (select 1 from tracks where id = :'hers')
   and not exists (select 1 from entries where id in (:'e_hers', :'e_his_in_hers', :'e_hers_in_his'))
   and not exists (select 1 from track_members where track_id = :'hers' or (track_id = :'his' and user_id = 'del-her')),
@@ -176,4 +188,5 @@ select pg_temp.check((select finished_at is not null from data_deletions where p
 select delete_account('del-her'), delete_account('del-him');
 select finish_deletion(id) from data_deletions where finished_at is null;
 select pg_temp.check(not exists (select 1 from tracks where owner_id in ('del-her', 'del-him')), 'an operator can delete accounts too');
+delete from reports where profile_id = 'del-him';
 select 'ALL TESTS PASSED' as result;

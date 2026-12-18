@@ -29,12 +29,37 @@ $$;
 create or replace function public.erase_entries(p_entries uuid[]) returns void
 language sql security definer set search_path = public, pg_temp as $$
   select erase_places(p_entries);
-  delete from entry_takedowns where entry_id = any (p_entries);
   -- An edit still waiting on a phone must not win, so the revision jumps.
   update entries set value = 0, note = null, updated_at = now(), deleted_at = coalesce(deleted_at, now()),
          revision = least(revision::bigint + 1000000, 2147483647)::integer
   where id = any (p_entries);
 $$;
+
+-- An entry an operator removed may still be erased, but nothing else.
+create or replace function public.entries_takedown_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if current_profile_id() is not null
+     and not (new.deleted_at is not null and new.value = 0 and new.note is null)
+     and exists (select 1 from entry_takedowns where entry_id = new.id) then
+    raise exception 'this entry was removed' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+-- A phone can send a place after its entry was deleted elsewhere.
+create or replace function public.entry_places_erase_deleted() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if exists (select 1 from entries e join tracks t on t.id = e.track_id
+             where e.id = new.entry_id and (e.deleted_at is not null or t.deleted_at is not null)) then
+    new.country_code := null;
+    new.town := null;
+  end if;
+  return new;
+end $$;
+create trigger entry_places_erase_deleted before insert or update on public.entry_places
+  for each row execute function public.entry_places_erase_deleted();
 
 -- Deleting an entry or a track in the app erases it, and does not only hide it.
 -- What an operator removes is left to its author.
@@ -135,7 +160,9 @@ begin
   -- What others decided about this person stays: deleting an account must not
   -- lift a suspension or someone else's block.
   delete from blocks where blocker_id = p_profile;
-  update reports set reporter_id = 'deleted' where reporter_id = p_profile;
+  -- The last day's reports count towards a limit; finish_deletion does them.
+  update reports set reporter_id = 'deleted'
+  where reporter_id = p_profile and created_at < now() - interval '1 day';
 
   delete from data_deletions where profile_id = p_profile and finished_at is null;
   insert into data_deletions (profile_id) values (p_profile);
@@ -170,6 +197,9 @@ begin
     delete from entry_takedowns where entry_id = any (erased);
     delete from entries where id = any (erased);
     delete from track_takedowns where track_id = any (gone);
+    delete from track_invitations where track_id = any (gone);
+    update reports set reporter_id = 'deleted'
+    where reporter_id = r.profile_id and created_at <= r.requested_at;
     delete from track_members where track_id = any (gone)
       or (user_id = r.profile_id and deleted_at <= r.requested_at);
     delete from tracks where id = any (gone);
@@ -192,7 +222,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
 $$;
 
 revoke execute on function public.erase_places(uuid[]), public.erase_entries(uuid[]),
-  public.entries_erase_deleted(), public.tracks_erase_deleted(), public.delete_my_data(jsonb),
+  public.entries_erase_deleted(), public.entry_places_erase_deleted(), public.tracks_erase_deleted(), public.delete_my_data(jsonb),
   public.delete_account(text), public.delete_my_account(),
   public.finish_deletion(uuid), public.open_deletion_count() from public;
 grant execute on function public.delete_my_account(), public.delete_my_data(jsonb) to daymark_client;

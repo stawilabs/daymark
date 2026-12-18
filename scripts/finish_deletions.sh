@@ -9,6 +9,7 @@
 # Needs kubectl access to the cluster. Safe to repeat.
 set -euo pipefail
 
+run=no; [[ $# -eq 0 ]] || run=yes
 NS="${DATASTORE_NAMESPACE:-prod-datastore}"
 [[ $# -eq 0 || "$*" == "--run" ]] || { echo "usage: $0 [--run]" >&2; exit 2; }
 
@@ -24,17 +25,19 @@ due="$(daymark <<< "select id, profile_id, coalesce(array_to_string(entry_ids, '
   where finished_at is null and requested_at < now() - interval '7 days' order by requested_at")"
 [[ -n "$due" ]] || { echo "Nothing is due."; exit 0; }
 
-while IFS='|' read -r id profile entries; do
+# Called in a condition, where set -e does not apply: every step needs its own.
+finish() {
+  local id="$1" profile="$2" entries="$3" which
   [[ "$id" =~ ^[0-9a-f-]{36}$ && "$profile" =~ ^[A-Za-z0-9_-]+$ && "$entries" =~ ^(all|[0-9a-f,-]+)$ ]] ||
-    { echo "unexpected request $id" >&2; exit 1; }
+    { echo "unexpected request" >&2; return 1; }
   # Only Daymark's own points: other Stawi apps may have some of this person.
   which="subject_id = '$profile' and (extras->>'app' = 'daymark' or device_id like 'daymark-%')"
   [[ "$entries" == all ]] || which+=" and extras->>'entry_id' = any (string_to_array('$entries', ','))"
-  if [[ $# -eq 0 ]]; then
+  if [[ "$run" == no ]]; then
     echo "$id: $(places <<< "select count(*) from location_points where $which") location points"
-    continue
+    return
   fi
-  places <<SQL
+  places <<SQL || return 1
 begin;
 delete from geo_events where point_id in (select id from location_points where $which);
 with gone as (delete from location_points where $which returning 1)
@@ -47,4 +50,10 @@ delete from geofence_states g where g.subject_id = '$profile'
 commit;
 SQL
   daymark <<< "select finish_deletion('$id')" >/dev/null
-done <<< "$due"
+}
+
+failed=0
+while IFS='|' read -r -u 3 id profile entries; do
+  finish "$id" "$profile" "$entries" || { echo "FAILED: $id" >&2; failed=1; }
+done 3<<< "$due"
+exit "$failed"
