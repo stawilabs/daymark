@@ -419,6 +419,13 @@ func (s *Suite) TestSharing() {
 		require.Empty(t, seen[0].GetNote())
 		require.Equal(t, "private thought", e.pull("bob", nil).GetEntries()[0].GetNote())
 
+		// Nor by pushing an old revision of it on a track of one's own.
+		own := e.pushTrack("cat", newTrack("personal"))
+		stale := newEntry(own.GetId(), 1)
+		stale.Id = entry.GetId()
+		_, err = e.as("cat").PushEntry(ctx, &daymarkv1.PushEntryRequest{Entry: stale})
+		refused(t, err, connect.CodePermissionDenied, "42501")
+
 		// A contributor who left and is invited back to follow only follows.
 		_, err = e.as("bob").LeaveTrack(ctx, &daymarkv1.LeaveTrackRequest{TrackId: track.GetId()})
 		require.NoError(t, err)

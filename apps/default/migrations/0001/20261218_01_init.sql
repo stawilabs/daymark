@@ -316,8 +316,11 @@ end $$;
 create trigger track_members_update_guard before update on public.track_members
   for each row execute function public.track_members_update_guard();
 
+-- A deleted entry is its author's only; pull_changes tells others that it is
+-- gone without what it said.
 create policy entries_read on public.entries for select to daymark_client
-  using (public.can_view_track(track_id, public.current_profile_id()));
+  using (public.can_view_track(track_id, public.current_profile_id())
+         and (deleted_at is null or recorded_by = public.current_profile_id()));
 create policy entries_insert on public.entries for insert to daymark_client
   with check (recorded_by = public.current_profile_id()
               and public.can_contribute(track_id, public.current_profile_id()));
@@ -387,7 +390,12 @@ begin
     deleted_at = excluded.deleted_at
   where e.revision < excluded.revision;
 
-  select * into result from entries where id = (p->>'id')::uuid;
+  -- A stale revision skips the update and its ownership check.
+  select * into result from entries
+  where id = (p->>'id')::uuid and recorded_by = current_profile_id();
+  if not found then
+    raise exception 'this entry is not yours' using errcode = '42501';
+  end if;
   return result;
 end $$;
 
