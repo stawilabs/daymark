@@ -101,6 +101,15 @@ before="$(dst -At -c "$everything")"
 copy --apply >/dev/null
 check "copying again changes nothing" "$before" "$everything"
 
+src -c "insert into tracks (id, owner_id, name, value_type, frequency, visibility, aggregation, created_at, updated_at)
+  values ('10000000-0000-4000-8000-000000000009', 'ann', 'Hers', 'number', 'daily', 'personal', 'sum', now(), now())"
+dst -c "insert into tracks (id, owner_id, name, value_type, frequency, visibility, aggregation, created_at, updated_at)
+  values ('10000000-0000-4000-8000-000000000009', 'bob', 'His', 'number', 'daily', 'public', 'sum', now(), now())"
+if copy --apply >/dev/null 2>&1; then
+  echo "FAILED: an id with two owners must stop the copy" >&2; exit 1
+fi
+check "an id with two owners stops the copy" "His" "select name from tracks where id = '10000000-0000-4000-8000-000000000009'"
+
 if SOURCE_URL="$admin/nowhere" copy --apply >/dev/null 2>&1; then
   echo "FAILED: an unreachable source must fail" >&2; exit 1
 fi

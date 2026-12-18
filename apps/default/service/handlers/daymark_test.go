@@ -396,7 +396,9 @@ func (s *Suite) TestSharing() {
 		joined, err := e.as("bob").RedeemInvitation(ctx, &daymarkv1.RedeemInvitationRequest{InviteCode: "goodinvite"})
 		require.NoError(t, err)
 		require.Equal(t, track.GetId(), joined.GetTrackId())
-		e.pushEntry("bob", newEntry(track.GetId(), 3))
+		entry := newEntry(track.GetId(), 3)
+		entry.Note = proto.String("private thought")
+		e.pushEntry("bob", entry)
 
 		add := &daymarkv1.AddMemberRequest{TrackId: track.GetId(), UserId: "cat", Role: "follower"}
 		_, err = e.as("bob").AddMember(ctx, add)
@@ -405,6 +407,28 @@ func (s *Suite) TestSharing() {
 		require.NoError(t, err)
 		require.Len(t, e.pull("cat", nil).GetEntries(), 1)
 		_, err = e.as("cat").PushEntry(ctx, &daymarkv1.PushEntryRequest{Entry: newEntry(track.GetId(), 1)})
+		refused(t, err, connect.CodePermissionDenied, "42501")
+
+		// A deleted entry no longer tells others what it said.
+		entry.Revision, entry.DeletedAt = 2, timestamppb.Now()
+		e.pushEntry("bob", entry)
+		seen := e.pull("cat", nil).GetEntries()
+		require.Len(t, seen, 1)
+		require.NotNil(t, seen[0].GetDeletedAt())
+		require.Zero(t, seen[0].GetValue())
+		require.Empty(t, seen[0].GetNote())
+		require.Equal(t, "private thought", e.pull("bob", nil).GetEntries()[0].GetNote())
+
+		// A contributor who left and is invited back to follow only follows.
+		_, err = e.as("bob").LeaveTrack(ctx, &daymarkv1.LeaveTrackRequest{TrackId: track.GetId()})
+		require.NoError(t, err)
+		follow := invite("followonly", nil)
+		follow.Role = "follower"
+		_, err = e.as("ann").CreateInvitation(ctx, follow)
+		require.NoError(t, err)
+		_, err = e.as("bob").RedeemInvitation(ctx, &daymarkv1.RedeemInvitationRequest{InviteCode: "followonly"})
+		require.NoError(t, err)
+		_, err = e.as("bob").PushEntry(ctx, &daymarkv1.PushEntryRequest{Entry: newEntry(track.GetId(), 1)})
 		refused(t, err, connect.CodePermissionDenied, "42501")
 	})
 }

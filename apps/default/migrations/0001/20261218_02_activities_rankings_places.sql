@@ -317,8 +317,15 @@ begin
       select m.* from track_members m join mine on mine.track_id = m.track_id
       where m.server_updated_at > since or m.track_id in (select track_id from fresh)
     ),
+    -- Others learn that an entry was deleted, not what it said. Sent on a full
+    -- refetch too: the phone may still hold the entry.
     e as (
-      select en.* from entries en join mine on mine.track_id = en.track_id
+      select en.id, en.track_id, en.recorded_by,
+             case when en.deleted_at is null or en.recorded_by = me then en.value else 0 end as value,
+             case when en.deleted_at is null or en.recorded_by = me then en.note end as note,
+             en.recorded_at, en.revision, en.created_at, en.updated_at, en.deleted_at,
+             en.server_updated_at
+      from entries en join mine on mine.track_id = en.track_id
       where en.server_updated_at > since or en.track_id in (select track_id from fresh)
     ),
     revoked as (

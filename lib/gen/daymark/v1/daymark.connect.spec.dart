@@ -4,6 +4,7 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
+
 import "daymark.pb.dart" as daymarkv1daymark;
 
 /// DaymarkService syncs tracks, entries and memberships for the caller.

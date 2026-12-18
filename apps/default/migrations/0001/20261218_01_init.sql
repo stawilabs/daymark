@@ -286,8 +286,8 @@ begin
   end if;
   if joining = 'invitation' and old.user_id = me then
     -- redeem_invitation: may restore, promote follower to contributor, and
-    -- record the invitation; it never demotes.
-    if new.role <> old.role and not (old.role = 'follower' and new.role = 'contributor') then
+    -- record the invitation; it never demotes an active member.
+    if new.role <> old.role and not restoring and not (old.role = 'follower' and new.role = 'contributor') then
       raise exception 'an invitation cannot demote a member' using errcode = '42501';
     end if;
   elsif joining = 'follow' and old.user_id = me then
@@ -444,8 +444,10 @@ begin
   on conflict (track_id, user_id) do update
     set deleted_at = null,
         joined_via = 'invitation',
-        -- an invitation can promote a follower to contributor, never demote
-        role = case when m.role = 'follower' then excluded.role else m.role end;
+        -- An invitation can promote a follower to contributor, never demote.
+        -- Someone who left starts over with the role they are invited to.
+        role = case when m.deleted_at is not null or m.role = 'follower'
+                    then excluded.role else m.role end;
   perform set_config('daymark.joining', '', true);
 
   select * into result from track_members where track_id = trk.id and user_id = me;

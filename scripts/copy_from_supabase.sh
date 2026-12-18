@@ -80,6 +80,20 @@ where a.id = i.target_id and a.merged_into is null and i.merged_into is not null
 update src_tracks t set activity_id = i.target_id
 from activity_ids i where t.activity_id = i.source_id;
 
+-- Ids are made on phones. The same id with another owner, author or track on
+-- the two sides is not the same thing: stop instead of mixing people's data.
+do $$ begin
+  if exists (select 1 from src_tracks s join tracks t using (id) where t.owner_id <> s.owner_id)
+     or exists (select 1 from src_entries s join entries e using (id)
+                where (e.recorded_by, e.track_id) <> (s.recorded_by, s.track_id))
+     or exists (select 1 from src_track_invitations s join track_invitations i using (id)
+                where i.track_id <> s.track_id)
+     or exists (select 1 from src_track_members s join src_tracks t on t.id = s.track_id
+                where (s.role = 'owner') <> (s.user_id = t.owner_id)) then
+    raise exception 'an id belongs to different people in the two databases; nothing was copied';
+  end if;
+end $$;
+
 insert into tracks as t select * from src_tracks
 on conflict (id) do update set
   name = excluded.name, description = excluded.description, value_type = excluded.value_type,

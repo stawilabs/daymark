@@ -4,6 +4,7 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
+
 import "daymark.pb.dart" as daymarkv1daymark;
 import "daymark.connect.spec.dart" as specs;
 
@@ -12,7 +13,7 @@ import "daymark.connect.spec.dart" as specs;
 /// Ids are UUIDs generated on the device, so every write can be retried.
 /// Field names match the columns and JSON keys of the SQL functions in
 /// apps/default/migrations: rows are converted with protojson, not by hand.
-extension type DaymarkServiceClient (connect.Transport _transport) {
+extension type DaymarkServiceClient(connect.Transport _transport) {
   /// Creates or updates the caller's own profile mirror.
   Future<daymarkv1daymark.UpsertProfileResponse> upsertProfile(
     daymarkv1daymark.UpsertProfileRequest input, {
