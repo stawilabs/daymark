@@ -1,6 +1,6 @@
 # Operator procedure: reports
 
-People report a track, an entry or a person from the app. The [terms](../../site/content/terms.md) say we aim to act within 24 hours. The alert `DaymarkReportReceived` emails the owner when one arrives.
+People report a track, an entry or a person from the app. The [terms](../../site/content/terms.md) say we aim to act within 24 hours. The alert `DaymarkReportsWaiting` emails the owner while any report is open.
 
 Open the database (Daymark's own tables are in `public`):
 

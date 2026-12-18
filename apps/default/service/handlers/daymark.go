@@ -6,10 +6,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/pitabwire/frame/v3/security"
-	"github.com/pitabwire/util"
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/metric"
-	"go.opentelemetry.io/otel/metric/noop"
 
 	"github.com/stawilabs/daymark/apps/default/service/repository"
 	daymarkv1 "github.com/stawilabs/daymark/gen/go/daymark/v1"
@@ -21,18 +17,12 @@ import (
 type Daymark struct {
 	daymarkv1connect.UnimplementedDaymarkServiceHandler
 
-	store   *repository.Store
-	reports metric.Int64Counter
+	store *repository.Store
 }
 
 // NewDaymark returns the service backed by store.
 func NewDaymark(store *repository.Store) *Daymark {
-	reports, err := otel.Meter("github.com/stawilabs/daymark").Int64Counter("daymark.reports",
-		metric.WithDescription("Reports of content or people."))
-	if err != nil {
-		reports = noop.Int64Counter{}
-	}
-	return &Daymark{store: store, reports: reports}
+	return &Daymark{store: store}
 }
 
 // call runs fn for the authenticated caller and maps its error.
@@ -169,13 +159,7 @@ func (d *Daymark) Report(
 	ctx context.Context, req *daymarkv1.ReportRequest,
 ) (*daymarkv1.ReportResponse, error) {
 	return call(ctx, func(caller string) (*daymarkv1.ReportResponse, error) {
-		if err := d.store.Report(ctx, caller, req); err != nil {
-			return nil, err
-		}
-		// The alert DaymarkReportReceived watches this.
-		d.reports.Add(ctx, 1)
-		util.Log(ctx).WithField("report_id", req.GetId()).WithField("reason", req.GetReason()).Warn("content reported")
-		return &daymarkv1.ReportResponse{}, nil
+		return &daymarkv1.ReportResponse{}, d.store.Report(ctx, caller, req)
 	})
 }
 

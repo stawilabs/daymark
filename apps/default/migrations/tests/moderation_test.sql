@@ -43,6 +43,8 @@ reset role;
 select set_config('request.jwt.claims', '{}', false);
 select pg_temp.check((select snapshot->>'note' = 'Buy now' and profile_id = 'mod-owner' from open_reports
   where id = '77777777-0000-0000-0000-00000000000a'), 'the report names the author and keeps what was said');
+select pg_temp.check(open_report_count() = 1 and has_function_privilege('pg_monitor', 'open_report_count()', 'execute')
+  and not has_function_privilege('daymark_client', 'open_report_count()', 'execute'), 'only monitoring counts reports');
 select take_down_track('77777777-0000-0000-0000-000000000001', 'spam');
 
 select pg_temp.act_as('mod-fan');

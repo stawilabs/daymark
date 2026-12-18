@@ -252,6 +252,13 @@ create view public.open_reports as
   where r.resolved_at is null
   order by (r.reason = 'child_safety') desc, r.created_at;
 
+-- For the database's metrics exporter, which reads as pg_monitor: the alert
+-- DaymarkReportsWaiting. It sees a number, never a report.
+create or replace function public.open_report_count() returns bigint
+language sql stable security definer set search_path = public as $$
+  select count(*) from reports where resolved_at is null
+$$;
+
 -- Makes every phone look at the tracks again: gone, or back in full.
 create or replace function public.resend_tracks(p_tracks uuid[]) returns void
 language sql security definer set search_path = public as $$
@@ -293,7 +300,7 @@ language sql security definer set search_path = public as $$
 $$;
 
 revoke execute on function
-  public.blocked_between(text, text), public.track_allowed(uuid, text),
+  public.open_report_count(), public.blocked_between(text, text), public.track_allowed(uuid, text),
   public.track_members_join_guard(), public.is_blocked(text), public.set_blocked(text, boolean),
   public.blocked_people(), public.report_content(jsonb), public.resend_tracks(uuid[]),
   public.take_down_track(uuid, text), public.restore_track(uuid), public.remove_entry(uuid),
@@ -304,3 +311,4 @@ grant execute on function
   public.is_blocked(text), public.set_blocked(text, boolean),
   public.blocked_people(), public.report_content(jsonb)
 to daymark_client;
+grant execute on function public.open_report_count() to pg_monitor;
