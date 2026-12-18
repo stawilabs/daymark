@@ -26,6 +26,15 @@ begin;
 create temp table _del_tracks on commit drop as
   select id from public.tracks where owner_id = '<PROFILE_ID>';
 
+-- Cluster only: Supabase has no blocks, takedowns or suspensions.
+delete from public.blocks
+ where blocker_id = '<PROFILE_ID>' or blocked_id = '<PROFILE_ID>';
+delete from public.track_takedowns where track_id in (select id from _del_tracks);
+delete from public.entry_takedowns where entry_id in
+ (select id from public.entries where recorded_by = '<PROFILE_ID>' or track_id in (select id from _del_tracks));
+delete from public.suspensions where profile_id = '<PROFILE_ID>';
+update public.reports set reporter_id = 'deleted' where reporter_id = '<PROFILE_ID>';
+
 -- Places (town and country) for entries the user recorded, or that sit on their tracks.
 delete from public.entry_places
  where profile_id = '<PROFILE_ID>'
@@ -36,13 +45,6 @@ delete from public.entry_places
 delete from public.entries
  where recorded_by = '<PROFILE_ID>'
     or track_id in (select id from _del_tracks);
-
--- Cluster only: Supabase has no blocks, takedowns or suspensions.
-delete from public.blocks
- where blocker_id = '<PROFILE_ID>' or blocked_id = '<PROFILE_ID>';
-delete from public.track_takedowns where track_id in (select id from _del_tracks);
-delete from public.suspensions where profile_id = '<PROFILE_ID>';
-update public.reports set reporter_id = 'deleted' where reporter_id = '<PROFILE_ID>';
 
 delete from public.track_invitations
  where invited_by = '<PROFILE_ID>'

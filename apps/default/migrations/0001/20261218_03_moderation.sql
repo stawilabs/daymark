@@ -42,6 +42,11 @@ create table public.track_takedowns (
   reason text not null,
   created_at timestamptz not null default now()
 );
+-- An entry an operator removed. Its author cannot bring it back.
+create table public.entry_takedowns (
+  entry_id uuid primary key,
+  created_at timestamptz not null default now()
+);
 create table public.suspensions (
   profile_id text primary key references public.profiles (id),
   reason text not null,
@@ -52,6 +57,7 @@ create table public.suspensions (
 alter table public.blocks enable row level security;
 alter table public.reports enable row level security;
 alter table public.track_takedowns enable row level security;
+alter table public.entry_takedowns enable row level security;
 alter table public.suspensions enable row level security;
 
 create or replace function public.blocked_between(p_a text, p_b text) returns boolean
@@ -62,11 +68,16 @@ language sql stable security definer set search_path = public as $$
   )
 $$;
 
+create or replace function public.is_suspended(p_user text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from suspensions where profile_id = p_user)
+$$;
+
 -- Whether others may see a track at all, whoever they are.
 create or replace function public.track_allowed(p_track uuid, p_owner text) returns boolean
 language sql stable security definer set search_path = public as $$
   select not exists (select 1 from track_takedowns where track_id = p_track)
-     and not exists (select 1 from suspensions where profile_id = p_owner)
+     and not is_suspended(p_owner)
 $$;
 
 -- As in 01, plus blocks, takedowns and suspensions.
@@ -97,7 +108,7 @@ returns boolean language sql stable security definer set search_path = public as
       or (t.visibility <> 'personal'
           and is_active_member(t.id, p_user, array['contributor'])
           and track_allowed(t.id, t.owner_id)
-          and not exists (select 1 from suspensions s where s.profile_id = p_user)
+          and not is_suspended(p_user)
           and not blocked_between(t.owner_id, p_user))
     )
   )
@@ -123,6 +134,78 @@ begin
 end $$;
 create trigger track_members_join_guard before insert or update on public.track_members
   for each row execute function public.track_members_join_guard();
+
+create or replace function public.entries_takedown_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if current_profile_id() is not null
+     and exists (select 1 from entry_takedowns where entry_id = new.id) then
+    raise exception 'this entry was removed' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger entries_takedown_guard before update on public.entries
+  for each row execute function public.entries_takedown_guard();
+
+-- Activity names are seen by everyone.
+create or replace function public.activities_suspension_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if is_suspended(current_profile_id()) then
+    raise exception 'this account is suspended' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger activities_suspension_guard before insert on public.activities
+  for each row execute function public.activities_suspension_guard();
+
+-- As in 02, without what operators have hidden.
+create or replace function public.activity_person_values(
+  p_activity uuid, p_from timestamptz, p_to timestamptz, p_aggregation text
+) returns table (profile_id text, value double precision, country_code text, town text)
+language sql stable security definer set search_path = public as $$
+  with recursive
+  -- Walk up to the final target, then down to everything merged into it.
+  up as (
+    select a.id, a.merged_into from activities a where a.id = p_activity
+    union
+    select a.id, a.merged_into from activities a join up on a.id = up.merged_into
+  ),
+  members as (
+    select up.id from up where up.merged_into is null
+    union
+    select a.id from activities a join members m on a.merged_into = m.id
+  ),
+  e as (
+    select en.id, en.recorded_by, en.value, en.recorded_at
+    from entries en
+    join tracks t on t.id = en.track_id
+    join profiles p on p.id = en.recorded_by
+    where t.activity_id in (select members.id from members)
+      and t.deleted_at is null and t.in_rankings
+      and p.in_rankings
+      and track_allowed(t.id, t.owner_id) and not is_suspended(en.recorded_by)
+      and en.deleted_at is null
+      and en.recorded_at >= p_from and en.recorded_at < p_to
+  ),
+  vals as (
+    select e.recorded_by,
+           case p_aggregation
+             when 'sum' then sum(e.value)
+             when 'average' then avg(e.value)
+             when 'min' then min(e.value)
+             when 'max' then max(e.value)
+             when 'count' then (count(*) filter (where e.value <> 0))::double precision
+             when 'last' then (array_agg(e.value order by e.recorded_at desc, e.id desc))[1]
+           end as v
+    from e group by e.recorded_by
+  )
+  select vals.recorded_by, vals.v, pl.country_code, pl.town
+  from vals
+  left join period_places((select array_agg(vals.recorded_by) from vals), p_from, p_to) pl
+    on pl.profile_id = vals.recorded_by
+  where vals.v is not null
+$$;
 
 create or replace function public.discover_tracks(p_query text default null, p_limit int default 30)
 returns table (
@@ -281,6 +364,14 @@ create or replace function public.remove_entry(p_entry uuid) returns void
 language sql security definer set search_path = public as $$
   update entries set deleted_at = now(), updated_at = now(), revision = revision + 1
   where id = p_entry and deleted_at is null;
+  insert into entry_takedowns (entry_id) values (p_entry) on conflict do nothing;
+$$;
+
+-- The name of a community activity; tracks linked to it keep working.
+create or replace function public.remove_activity_name(p_activity uuid) returns void
+language sql security definer set search_path = public as $$
+  update activities set name = 'Removed', name_key = 'removed ' || id
+  where id = p_activity and status = 'community';
 $$;
 
 create or replace function public.suspend_person(p_profile text, p_reason text) returns void
@@ -300,6 +391,8 @@ language sql security definer set search_path = public as $$
 $$;
 
 revoke execute on function
+  public.is_suspended(text), public.entries_takedown_guard(), public.activities_suspension_guard(),
+  public.remove_activity_name(uuid),
   public.open_report_count(), public.blocked_between(text, text), public.track_allowed(uuid, text),
   public.track_members_join_guard(), public.is_blocked(text), public.set_blocked(text, boolean),
   public.blocked_people(), public.report_content(jsonb), public.resend_tracks(uuid[]),
@@ -312,3 +405,17 @@ grant execute on function
   public.blocked_people(), public.report_content(jsonb)
 to daymark_client;
 grant execute on function public.open_report_count() to pg_monitor;
+
+-- Unless it is named last, a session's temporary schema is searched first, so
+-- whoever may create temporary tables could stand in for ours.
+do $$
+declare
+  f regprocedure;
+begin
+  for f in select p.oid::regprocedure from pg_proc p
+           join pg_roles r on r.oid = p.proowner
+           where p.pronamespace = 'public'::regnamespace and p.prosecdef and r.rolname = current_user
+  loop
+    execute format('alter function %s set search_path = public, pg_temp', f);
+  end loop;
+end $$;

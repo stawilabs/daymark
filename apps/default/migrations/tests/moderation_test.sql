@@ -70,12 +70,48 @@ select suspend_person('mod-owner', 'spam');
 select pg_temp.act_as('mod-fan');
 select pg_temp.check(not exists (select 1 from tracks where owner_id = 'mod-owner'),
   'nobody sees the tracks of a suspended person');
+select pg_temp.act_as('mod-owner');
+do $$ begin
+  begin
+    perform create_activity('Cheap pills', 'number', '', array['sum'], 'higher');
+    raise exception 'FAILED: a suspended person named an activity';
+  exception when insufficient_privilege then raise notice 'ok: a suspended person cannot name activities';
+  end;
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{}', false);
+select pg_temp.act_as('mod-fan');
+select create_activity('Mod metric', 'number', '', array['sum'], 'higher');
+reset role;
+select set_config('request.jwt.claims', '{}', false);
+update tracks set activity_id = (select id from activities where name_key = 'modmetric'), version = version + 1
+where id = '77777777-0000-0000-0000-000000000001';
+select pg_temp.check(not exists (select 1 from activity_person_values(
+  (select id from activities where name_key = 'modmetric'), now() - interval '1 day', now() + interval '1 day', 'sum')
+  where profile_id = 'mod-owner'), 'a suspended person is not in rankings');
 reset role;
 select set_config('request.jwt.claims', '{}', false);
 select unsuspend_person('mod-owner');
+select pg_temp.check(exists (select 1 from activity_person_values(
+  (select id from activities where name_key = 'modmetric'), now() - interval '1 day', now() + interval '1 day', 'sum')
+  where profile_id = 'mod-owner'), 'and is again afterwards');
+select pg_temp.check(not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
+  and proowner = 'daymark'::regrole and not 'search_path=public, pg_temp' = any (proconfig)),
+  'no function can be fooled by temporary tables');
 select remove_entry('77777777-0000-0000-0000-00000000000e');
 select resolve_report('77777777-0000-0000-0000-00000000000a', 'entry removed');
 select pg_temp.check(not exists (select 1 from open_reports), 'a resolved report leaves the queue');
+select pg_temp.act_as('mod-owner');
+do $$ begin
+  begin
+    perform push_entry(jsonb_build_object('id', '77777777-0000-0000-0000-00000000000e',
+      'track_id', '77777777-0000-0000-0000-000000000001', 'value', 1, 'note', 'Buy now', 'recorded_at', now(),
+      'revision', 99, 'created_at', (select created_at from entries where id = '77777777-0000-0000-0000-00000000000e'),
+      'updated_at', now()));
+    raise exception 'FAILED: the author brought a removed entry back';
+  exception when insufficient_privilege then raise notice 'ok: a removed entry stays removed';
+  end;
+end $$;
 select pg_temp.act_as('mod-fan');
 select pg_temp.check((pull_changes(null)->'entries'->0->>'deleted_at') is not null, 'the entry is gone for others');
 reset role;
