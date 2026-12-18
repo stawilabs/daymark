@@ -48,7 +48,7 @@ Sign in with your Stawi account.
 ## Graphics
 - App icon (512×512): `assets/brand/icon-512.png`
 - Feature graphic (1024×500): `assets/brand/feature-graphic.png`
-- Phone screenshots (1080×1920): `test_store/screenshots/1-home.png`, `2-track.png`, `3-following.png`, `4-rankings.png`
+- Phone screenshots (1080×1920): `test_store/screenshots/1-home.png`, `2-track.png`, `3-following.png`, `4-rankings.png`, `5-discover.png`. After regenerating them, remove the transparency Play refuses: `mogrify -alpha off -define png:color-type=2 test_store/screenshots/*.png`
 
 ## App access (for review)
 All features need sign-in. Anyone can create a Stawi account from the sign-in screen with an email address or phone number and a verification code, so reviewers need no invite. Choose "All or some functionality is restricted" and give these instructions, or a test account if review asks for one.
