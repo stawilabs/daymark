@@ -47,6 +47,11 @@ create table public.entry_takedowns (
   entry_id uuid primary key,
   created_at timestamptz not null default now()
 );
+-- Activity names an operator removed. Nobody can create them again.
+create table public.removed_activity_names (
+  name_key text primary key,
+  created_at timestamptz not null default now()
+);
 create table public.suspensions (
   profile_id text primary key references public.profiles (id),
   reason text not null,
@@ -58,6 +63,7 @@ alter table public.blocks enable row level security;
 alter table public.reports enable row level security;
 alter table public.track_takedowns enable row level security;
 alter table public.entry_takedowns enable row level security;
+alter table public.removed_activity_names enable row level security;
 alter table public.suspensions enable row level security;
 
 create or replace function public.blocked_between(p_a text, p_b text) returns boolean
@@ -148,16 +154,20 @@ create trigger entries_takedown_guard before update on public.entries
   for each row execute function public.entries_takedown_guard();
 
 -- Activity names are seen by everyone.
-create or replace function public.activities_suspension_guard() returns trigger
+create or replace function public.activities_name_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if is_suspended(current_profile_id()) then
     raise exception 'this account is suspended' using errcode = '42501';
   end if;
+  if current_profile_id() is not null
+     and exists (select 1 from removed_activity_names where name_key = new.name_key) then
+    raise exception 'this name is not allowed' using errcode = '42501';
+  end if;
   return new;
 end $$;
-create trigger activities_suspension_guard before insert on public.activities
-  for each row execute function public.activities_suspension_guard();
+create trigger activities_name_guard before insert on public.activities
+  for each row execute function public.activities_name_guard();
 
 -- As in 02, without what operators have hidden.
 create or replace function public.activity_person_values(
@@ -370,6 +380,10 @@ $$;
 -- The name of a community activity; tracks linked to it keep working.
 create or replace function public.remove_activity_name(p_activity uuid) returns void
 language sql security definer set search_path = public as $$
+  insert into removed_activity_names (name_key)
+  select name_key from activities
+  where id = p_activity and status = 'community' and name_key <> 'removed ' || id
+  on conflict do nothing;
   update activities set name = 'Removed', name_key = 'removed ' || id
   where id = p_activity and status = 'community';
 $$;
@@ -391,7 +405,7 @@ language sql security definer set search_path = public as $$
 $$;
 
 revoke execute on function
-  public.is_suspended(text), public.entries_takedown_guard(), public.activities_suspension_guard(),
+  public.is_suspended(text), public.entries_takedown_guard(), public.activities_name_guard(),
   public.remove_activity_name(uuid),
   public.open_report_count(), public.blocked_between(text, text), public.track_allowed(uuid, text),
   public.track_members_join_guard(), public.is_blocked(text), public.set_blocked(text, boolean),

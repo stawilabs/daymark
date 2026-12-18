@@ -98,6 +98,18 @@ select pg_temp.check(exists (select 1 from activity_person_values(
 select pg_temp.check(not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
   and proowner = 'daymark'::regrole and not 'search_path=public, pg_temp' = any (proconfig)),
   'no function can be fooled by temporary tables');
+select remove_activity_name((select id from activities where name_key = 'modmetric'));
+select pg_temp.check(not exists (select 1 from activities where name = 'Mod metric'), 'an activity name can be removed');
+select pg_temp.act_as('mod-fan');
+do $$ begin
+  begin
+    perform create_activity('mod-METRIC', 'number', '', array['sum'], 'higher');
+    raise exception 'FAILED: a removed activity name came back';
+  exception when insufficient_privilege then raise notice 'ok: a removed activity name stays removed';
+  end;
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{}', false);
 select remove_entry('77777777-0000-0000-0000-00000000000e');
 select resolve_report('77777777-0000-0000-0000-00000000000a', 'entry removed');
 select pg_temp.check(not exists (select 1 from open_reports), 'a resolved report leaves the queue');
