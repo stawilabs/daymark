@@ -51,7 +51,8 @@ belong to people rather than tenants.
   write only if it is newer (`push_entry` / `push_track`) and always returns
   its current row, which the client adopts. Concurrent measurements are
   separate entries, so only corrections of the same entry compete.
-- Deletes are tombstones (`deleted_at`), so they reach followers.
+- Deletes are tombstones (`deleted_at`) with their contents erased, so they
+  reach followers.
 - `pull_changes(since)` uses a server-stamped cursor with a 2-minute
   overlap. Newly joined tracks come back with their full history. Tracks the
   user lost access to (unshared, deleted, unfollowed) come back as `revoked`

@@ -150,6 +150,18 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
   return engine;
 });
 
+/// Erases everything the user has in Daymark, here and on the server, and
+/// signs out. Needs a connection; nothing is removed if the server fails.
+final deleteAccountProvider = Provider<Future<void> Function()>(
+  // Read, not watched: the engine goes away when the session ends.
+  (ref) =>
+      () => ref.read(syncEngineProvider).whilePaused(() async {
+        // A sync in between would send the profile again.
+        await ref.read(remoteApiProvider).deleteAccount();
+        await ref.read(sessionProvider.notifier).signOut();
+      }),
+);
+
 final syncStatusProvider = StreamProvider<SyncStatus>((ref) async* {
   final engine = ref.watch(syncEngineProvider);
   yield engine.currentStatus;

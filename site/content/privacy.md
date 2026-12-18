@@ -56,11 +56,11 @@ Your data is stored on your device in a local database, so the app works offline
 
 ## How long we keep it
 
-We keep your data, including location coordinates, while your account exists, and delete it when you delete your account. When you delete a track or an entry it is marked deleted, so the deletion reaches the people it was shared with, and it is no longer shown. Signing out removes your Daymark data from that device. Backups keep deleted data for up to 14 more days. Reports are kept while we need them to keep people safe, even if the content is deleted.
+We keep your data, including location coordinates, while your account exists, and delete it when you delete it or your account. When you delete a track or an entry, its contents are erased from our server at once; an empty record marked deleted stays, so the deletion reaches the people it was shared with. Signing out removes your Daymark data from that device. Backups keep deleted data for up to 14 more days. Reports are kept while we need them to keep people safe, even if the content is deleted. If an account was suspended or blocked by someone, we keep its id, without a name, after it is deleted.
 
-## Deleting your account
+## Deleting your data
 
-In the app, open **Profile → Delete account**. This sends a deletion request to [info@stawi.org](mailto:info@stawi.org) with your profile id. You can also email that address yourself with the subject "Delete my Daymark account". Within 30 days we delete your Daymark profile, the tracks you own and all their entries, the entries you recorded in other people's shared tracks, your memberships, your invitations, your blocks, and your places and location history, and confirm by email. Your Stawi account itself is separate; ask us if you also want it removed. More on the [delete account](/delete-account/) page.
+In the app, **Profile → Delete some data** erases the entries or places you choose and keeps your account. **Profile → Delete account** erases your Daymark profile, the tracks you own and all their entries, the entries you recorded in other people's shared tracks, your memberships, your invitations, your blocks, and your places and location history. Both happen at once, except that exact coordinates are removed from Stawi's location service within 30 days. You can also ask for either by writing to [info@stawi.org](mailto:info@stawi.org); we do it within 30 days and confirm by email. Your Stawi account itself is separate; ask us if you also want it removed. More on the [delete your data](/delete-account/) page.
 
 ## Children
 

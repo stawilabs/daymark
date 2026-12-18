@@ -236,6 +236,19 @@ func (s *Store) Report(ctx context.Context, caller string, r *daymarkv1.ReportRe
 	return s.exec(ctx, caller, "SELECT report_content(?::jsonb)", string(row))
 }
 
+// DeleteData erases the part of the caller's data that r describes.
+func (s *Store) DeleteData(
+	ctx context.Context, caller string, r *daymarkv1.DeleteDataRequest,
+) (*daymarkv1.DeleteDataResponse, error) {
+	out := &daymarkv1.DeleteDataResponse{}
+	return out, s.queryRow(ctx, caller, r, out, "SELECT jsonb_build_object('entries', delete_my_data(?::jsonb))")
+}
+
+// DeleteAccount erases everything the caller has in Daymark.
+func (s *Store) DeleteAccount(ctx context.Context, caller string) error {
+	return s.exec(ctx, caller, "SELECT delete_my_account()")
+}
+
 // CreateActivity creates a community activity or returns the existing one.
 func (s *Store) CreateActivity(
 	ctx context.Context, caller string, req *daymarkv1.CreateActivityRequest,

@@ -138,6 +138,84 @@ class SyncEngine {
     return run;
   }
 
+  /// Runs [action] with no sync under way and none starting until it is done.
+  Future<void> whilePaused(Future<void> Function() action) async {
+    while (_running != null) {
+      await _running;
+    }
+    _debounce?.cancel();
+    final done = Completer<void>();
+    _running = done.future;
+    try {
+      await action();
+    } finally {
+      _running = null;
+      _again = false;
+      done.complete();
+    }
+  }
+
+  /// Erases the user's own entries, or only their places, on the server and
+  /// then here. Returns how many. Nothing is removed if the server fails.
+  Future<int> deleteData(
+    DeletableData what, {
+    String? trackId,
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    var count = 0;
+    await whilePaused(() async {
+      final onServer = await remote.deleteData(
+        what,
+        trackId: trackId,
+        from: from,
+        to: to,
+      );
+      count = await db.transaction(() async {
+        final matching =
+            await (db.select(db.entries)..where((e) {
+                  var m = e.recordedBy.equals(me) & e.deletedAt.isNull();
+                  if (trackId != null) m = m & e.trackId.equals(trackId);
+                  if (from != null) {
+                    m = m & e.recordedAt.isBiggerOrEqualValue(from);
+                  }
+                  if (to != null) m = m & e.recordedAt.isSmallerThanValue(to);
+                  return m;
+                }))
+                .get();
+        final entries = what == DeletableData.entries;
+        final kinds = [
+          if (entries) OutboxKind.entry.name,
+          OutboxKind.entryPlace.name,
+          OutboxKind.geoPoint.name,
+        ];
+        var here = 0;
+        for (final e in matching) {
+          if (entries || e.placeTown != null || e.placeCountry != null) here++;
+          // Changes still waiting here would bring it back.
+          await (db.delete(
+            db.outbox,
+          )..where((o) => o.entityId.equals(e.id) & o.kind.isIn(kinds))).go();
+          final row = db.entries.id.equals(e.id);
+          if (entries) {
+            await (db.delete(db.entries)..where((_) => row)).go();
+          } else {
+            await (db.update(db.entries)..where((_) => row)).write(
+              const EntriesCompanion(
+                placeTown: Value(null),
+                placeCountry: Value(null),
+              ),
+            );
+          }
+        }
+        // Either side may have had some that the other did not.
+        return max(here, onServer);
+      });
+    });
+    requestSync();
+    return count;
+  }
+
   Future<void> _cycle({required bool quiet}) async {
     if (!quiet) _emit(_current.copyWith(syncing: true));
     try {

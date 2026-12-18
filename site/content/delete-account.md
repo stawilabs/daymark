@@ -1,20 +1,22 @@
 ---
-title: "Delete your Daymark account"
-description: "How to delete your Daymark account and the data that goes with it."
-lede: "You can delete your account and your Daymark data at any time."
+title: "Delete your Daymark data or account"
+description: "How to delete some of your Daymark data, or your account and everything in it."
+lede: "You can delete some of your data, or all of it, at any time."
 ---
 
-## From the app
+## Delete some of your data
 
-Open **Profile → Delete account** and confirm. This sends a deletion request to us with your profile id, so you don't need to type anything else.
+You keep your account. In the app (version 1.2 or later), open **Profile → Delete some data** and choose:
 
-## By email
+- **what:** your entries with their notes and places, or only the places
+- **from which track:** one of them, or all
+- **recorded when:** a period, or any time
 
-If you no longer have the app, email [info@stawi.org](mailto:info@stawi.org?subject=Delete%20my%20Daymark%20account) with the subject **"Delete my Daymark account"** from the address linked to your Stawi account.
+You can also delete a single entry, or a whole track with everything in it, where you see it in the app.
 
-## What gets deleted
+## Delete your account
 
-Within 30 days we delete, and confirm by email:
+In the app (version 1.2 or later), open **Profile → Delete account** and confirm. This deletes:
 
 - your Daymark profile
 - the tracks you own and all their entries
@@ -22,6 +24,16 @@ Within 30 days we delete, and confirm by email:
 - your memberships, invitations and blocks
 - your places and location history
 
-Your Stawi account itself is separate and is used by other Stawi apps. If you want that removed as well, say so in your email.
+Your Stawi account is separate and is used by other Stawi apps, so it stays. If you want that removed as well, write to us.
+
+## By email
+
+If you don't have the app, or have an older version, email [info@stawi.org](mailto:info@stawi.org?subject=Delete%20my%20Daymark%20data) from the address linked to your Stawi account. Say whether you want your account deleted or only some of your data, and which. We do it within 30 days and confirm by email.
+
+## How long it takes
+
+What you delete in the app is erased from our server at once. Other people's phones drop their copies the next time they sync. Exact coordinates, which Stawi's location service keeps, are removed within 30 days. Backups keep deleted data for up to 14 more days.
+
+We keep reports about content or people while we need them to keep people safe. If an account was suspended or blocked by someone, we keep its id, without a name, so that deleting it doesn't undo that.
 
 Questions? Write to [info@stawi.org](mailto:info@stawi.org).

@@ -766,6 +766,63 @@ void main() {
       expect(OutboxKind.report.priority, lessThan(OutboxKind.block.priority));
     });
   });
+
+  group('deleting some data', () {
+    test(
+      'includes what has not been sent, and only the chosen period',
+      () async {
+        remote.serverTrack('mine', 'john');
+        await engine.sync();
+        remote.offline = true;
+        final old = await repo.recordEntry(
+          trackId: 'mine',
+          value: 1,
+          recordedAt: DateTime.utc(2025, 3),
+        );
+        final recent = await repo.recordEntry(
+          trackId: 'mine',
+          value: 2,
+          recordedAt: DateTime.utc(2026, 3),
+        );
+        await expectLater(
+          engine.deleteData(DeletableData.entries, to: DateTime.utc(2026)),
+          throwsA(isA<RemoteException>()),
+        );
+        expect(await db.select(db.entries).get(), hasLength(2));
+
+        remote.offline = false;
+        expect(
+          await engine.deleteData(
+            DeletableData.entries,
+            to: DateTime.utc(2026),
+          ),
+          1,
+        );
+        await engine.sync();
+        expect(remote.entries, isNot(contains(old.id)));
+        expect(remote.entries, contains(recent.id));
+        expect((await db.select(db.entries).get()).single.id, recent.id);
+      },
+    );
+
+    test('only places keeps the entry and stops its unsent place', () async {
+      remote.serverTrack('mine', 'john');
+      await engine.sync();
+      final e = await repo.recordEntry(trackId: 'mine', value: 1);
+      await repo.attachPlace(
+        e.id,
+        const Place(countryCode: 'KE', town: 'Nairobi'),
+        GeoFix(lat: 1, lng: 2, accuracy: 3, at: DateTime.utc(2026)),
+      );
+      expect(await engine.deleteData(DeletableData.places), 1);
+      await engine.sync();
+      expect(remote.entries, contains(e.id));
+      expect(remote.places, isEmpty);
+      final row = (await db.select(db.entries).get()).single;
+      expect((row.value, row.placeTown, row.placeCountry), (1, null, null));
+      expect(await db.select(db.outbox).get(), isEmpty);
+    });
+  });
 }
 
 class _CountingSink implements GeoSink {

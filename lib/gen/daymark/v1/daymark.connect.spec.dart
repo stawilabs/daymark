@@ -131,6 +131,23 @@ abstract final class DaymarkService {
     daymarkv1daymark.ReportResponse.new,
   );
 
+  /// Erases part of the caller's data and keeps the account.
+  static const deleteData = connect.Spec(
+    '/$name/DeleteData',
+    connect.StreamType.unary,
+    daymarkv1daymark.DeleteDataRequest.new,
+    daymarkv1daymark.DeleteDataResponse.new,
+  );
+
+  /// Erases all the caller's data at once, and tells other phones to drop their
+  /// copies. The Stawi account is separate and stays.
+  static const deleteAccount = connect.Spec(
+    '/$name/DeleteAccount',
+    connect.StreamType.unary,
+    daymarkv1daymark.DeleteAccountRequest.new,
+    daymarkv1daymark.DeleteAccountResponse.new,
+  );
+
   /// Creates a community activity, or returns the existing one by name.
   static const createActivity = connect.Spec(
     '/$name/CreateActivity',

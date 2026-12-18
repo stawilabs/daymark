@@ -44,6 +44,11 @@ service DaymarkService {
   rpc SetBlocked(SetBlockedRequest) returns (SetBlockedResponse) {}
   // Tells the operators about a track, an entry or a person.
   rpc Report(ReportRequest) returns (ReportResponse) {}
+  // Erases part of the caller's data and keeps the account.
+  rpc DeleteData(DeleteDataRequest) returns (DeleteDataResponse) {}
+  // Erases all the caller's data at once, and tells other phones to drop their
+  // copies. The Stawi account is separate and stays.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse) {}
 
   // Creates a community activity, or returns the existing one by name.
   rpc CreateActivity(CreateActivityRequest) returns (CreateActivityResponse) {}
@@ -271,6 +276,23 @@ message ReportRequest {
   string details = 6;
 }
 message ReportResponse {}
+
+message DeleteDataRequest {
+  // entries, or places to keep the entries and erase where they were recorded.
+  string what = 1;
+  // Only the caller's entries in this track.
+  optional string track_id = 2;
+  // Only entries recorded in this period; the end is not included.
+  google.protobuf.Timestamp recorded_from = 3;
+  google.protobuf.Timestamp recorded_to = 4;
+}
+message DeleteDataResponse {
+  // How many entries it changed.
+  int32 entries = 1;
+}
+
+message DeleteAccountRequest {}
+message DeleteAccountResponse {}
 
 message DiscoverTracksRequest {
   string query = 1;

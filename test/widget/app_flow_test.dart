@@ -279,10 +279,74 @@ void main() {
     await tearDownApp(tester);
   });
 
-  testWidgets('profile offers account deletion with the profile id', (
+  testWidgets('some data can be deleted and the rest stays', (tester) async {
+    remote
+      ..serverTrack('keep', 'john')
+      ..serverTrack('clean', 'john')
+      ..serverEntry('e1', 'keep', 'john', 1)
+      ..serverEntry('e2', 'clean', 'john', 2);
+    remote.tracks['keep']!['name'] = 'Keep me';
+    remote.tracks['clean']!['name'] = 'Clean me';
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    await container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+    Future<List<String>> here() async => [
+      for (final e in await db.select(db.entries).get())
+        if (e.deletedAt == null) e.id,
+    ];
+    expect(await here(), unorderedEquals(['e1', 'e2']));
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Delete some data'), 200);
+    await tester.ensureVisible(find.text('Delete some data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete some data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All tracks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clean me').last);
+    await tester.pumpAndSettle();
+
+    Future<void> confirm() async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete').last);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    remote.offline = true;
+    await confirm();
+    expect(find.textContaining('You are offline'), findsOneWidget);
+    expect(await here(), unorderedEquals(['e1', 'e2']));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+
+    remote.offline = false;
+    await confirm();
+    expect(find.text('Deleted 1 entry'), findsOneWidget);
+    expect(await here(), ['e1']);
+    expect(remote.entries['e2']!['deleted_at'], isNotNull);
+    expect(remote.entries['e1']!['deleted_at'], isNull);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tearDownApp(tester);
+  });
+
+  testWidgets('deleting the account clears the server and the phone', (
     tester,
   ) async {
+    remote.serverTrack('mine', 'john');
     await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    await container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+    expect(remote.profiles, contains('john'));
+
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Delete account'), 200);
@@ -290,14 +354,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete your account?'), findsOneWidget);
-    expect(find.textContaining('john'), findsWidgets);
-    expect(
-      find.widgetWithText(FilledButton, 'Request deletion'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Cancel'));
+
+    // Nothing is removed unless the server has done its part.
+    remote.offline = true;
+    await tester.tap(find.text('Delete everything'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('You are offline'), findsOneWidget);
+    expect(await db.select(db.tracks).get(), isNotEmpty);
+
+    remote.offline = false;
+    await tester.tap(find.text('Delete everything'));
+    await tester.pumpAndSettle();
+    // As at every sign-out: what is still on screen asks who is signed in.
+    expect(tester.takeException(), isA<StateError>());
+    expect(remote.deleted, isTrue);
+    expect(remote.profiles, isNot(contains('john')));
+    expect(await db.select(db.tracks).get(), isEmpty);
+    expect(await db.select(db.outbox).get(), isEmpty);
+    expect(find.text('Continue with Stawi account'), findsOneWidget);
+    expect(find.text('Delete your account?'), findsNothing);
     await tearDownApp(tester);
   });
 

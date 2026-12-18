@@ -944,6 +944,80 @@ const ReportResponse$json = {
 final $typed_data.Uint8List reportResponseDescriptor =
     $convert.base64Decode('Cg5SZXBvcnRSZXNwb25zZQ==');
 
+@$core.Deprecated('Use deleteDataRequestDescriptor instead')
+const DeleteDataRequest$json = {
+  '1': 'DeleteDataRequest',
+  '2': [
+    {'1': 'what', '3': 1, '4': 1, '5': 9, '10': 'what'},
+    {
+      '1': 'track_id',
+      '3': 2,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'trackId',
+      '17': true
+    },
+    {
+      '1': 'recorded_from',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'recordedFrom'
+    },
+    {
+      '1': 'recorded_to',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.google.protobuf.Timestamp',
+      '10': 'recordedTo'
+    },
+  ],
+  '8': [
+    {'1': '_track_id'},
+  ],
+};
+
+/// Descriptor for `DeleteDataRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteDataRequestDescriptor = $convert.base64Decode(
+    'ChFEZWxldGVEYXRhUmVxdWVzdBISCgR3aGF0GAEgASgJUgR3aGF0Eh4KCHRyYWNrX2lkGAIgAS'
+    'gJSABSB3RyYWNrSWSIAQESPwoNcmVjb3JkZWRfZnJvbRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1'
+    'Zi5UaW1lc3RhbXBSDHJlY29yZGVkRnJvbRI7CgtyZWNvcmRlZF90bxgEIAEoCzIaLmdvb2dsZS'
+    '5wcm90b2J1Zi5UaW1lc3RhbXBSCnJlY29yZGVkVG9CCwoJX3RyYWNrX2lk');
+
+@$core.Deprecated('Use deleteDataResponseDescriptor instead')
+const DeleteDataResponse$json = {
+  '1': 'DeleteDataResponse',
+  '2': [
+    {'1': 'entries', '3': 1, '4': 1, '5': 5, '10': 'entries'},
+  ],
+};
+
+/// Descriptor for `DeleteDataResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteDataResponseDescriptor =
+    $convert.base64Decode(
+        'ChJEZWxldGVEYXRhUmVzcG9uc2USGAoHZW50cmllcxgBIAEoBVIHZW50cmllcw==');
+
+@$core.Deprecated('Use deleteAccountRequestDescriptor instead')
+const DeleteAccountRequest$json = {
+  '1': 'DeleteAccountRequest',
+};
+
+/// Descriptor for `DeleteAccountRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteAccountRequestDescriptor =
+    $convert.base64Decode('ChREZWxldGVBY2NvdW50UmVxdWVzdA==');
+
+@$core.Deprecated('Use deleteAccountResponseDescriptor instead')
+const DeleteAccountResponse$json = {
+  '1': 'DeleteAccountResponse',
+};
+
+/// Descriptor for `DeleteAccountResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteAccountResponseDescriptor =
+    $convert.base64Decode('ChVEZWxldGVBY2NvdW50UmVzcG9uc2U=');
+
 @$core.Deprecated('Use discoverTracksRequestDescriptor instead')
 const DiscoverTracksRequest$json = {
   '1': 'DiscoverTracksRequest',
@@ -1221,6 +1295,18 @@ const $core.Map<$core.String, $core.dynamic> DaymarkServiceBase$json = {
       '4': {}
     },
     {
+      '1': 'DeleteData',
+      '2': '.daymark.v1.DeleteDataRequest',
+      '3': '.daymark.v1.DeleteDataResponse',
+      '4': {}
+    },
+    {
+      '1': 'DeleteAccount',
+      '2': '.daymark.v1.DeleteAccountRequest',
+      '3': '.daymark.v1.DeleteAccountResponse',
+      '4': {}
+    },
+    {
       '1': 'CreateActivity',
       '2': '.daymark.v1.CreateActivityRequest',
       '3': '.daymark.v1.CreateActivityResponse',
@@ -1276,6 +1362,10 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.daymark.v1.SetBlockedResponse': SetBlockedResponse$json,
   '.daymark.v1.ReportRequest': ReportRequest$json,
   '.daymark.v1.ReportResponse': ReportResponse$json,
+  '.daymark.v1.DeleteDataRequest': DeleteDataRequest$json,
+  '.daymark.v1.DeleteDataResponse': DeleteDataResponse$json,
+  '.daymark.v1.DeleteAccountRequest': DeleteAccountRequest$json,
+  '.daymark.v1.DeleteAccountResponse': DeleteAccountResponse$json,
   '.daymark.v1.CreateActivityRequest': CreateActivityRequest$json,
   '.daymark.v1.CreateActivityResponse': CreateActivityResponse$json,
   '.daymark.v1.GetActivityRankingRequest': GetActivityRankingRequest$json,
@@ -1308,7 +1398,10 @@ final $typed_data.Uint8List daymarkServiceDescriptor = $convert.base64Decode(
     'LlNlYXJjaFBlb3BsZVJlc3BvbnNlIgASTQoKU2V0QmxvY2tlZBIdLmRheW1hcmsudjEuU2V0Qm'
     'xvY2tlZFJlcXVlc3QaHi5kYXltYXJrLnYxLlNldEJsb2NrZWRSZXNwb25zZSIAEkEKBlJlcG9y'
     'dBIZLmRheW1hcmsudjEuUmVwb3J0UmVxdWVzdBoaLmRheW1hcmsudjEuUmVwb3J0UmVzcG9uc2'
-    'UiABJZCg5DcmVhdGVBY3Rpdml0eRIhLmRheW1hcmsudjEuQ3JlYXRlQWN0aXZpdHlSZXF1ZXN0'
-    'GiIuZGF5bWFyay52MS5DcmVhdGVBY3Rpdml0eVJlc3BvbnNlIgASZQoSR2V0QWN0aXZpdHlSYW'
-    '5raW5nEiUuZGF5bWFyay52MS5HZXRBY3Rpdml0eVJhbmtpbmdSZXF1ZXN0GiYuZGF5bWFyay52'
-    'MS5HZXRBY3Rpdml0eVJhbmtpbmdSZXNwb25zZSIA');
+    'UiABJNCgpEZWxldGVEYXRhEh0uZGF5bWFyay52MS5EZWxldGVEYXRhUmVxdWVzdBoeLmRheW1h'
+    'cmsudjEuRGVsZXRlRGF0YVJlc3BvbnNlIgASVgoNRGVsZXRlQWNjb3VudBIgLmRheW1hcmsudj'
+    'EuRGVsZXRlQWNjb3VudFJlcXVlc3QaIS5kYXltYXJrLnYxLkRlbGV0ZUFjY291bnRSZXNwb25z'
+    'ZSIAElkKDkNyZWF0ZUFjdGl2aXR5EiEuZGF5bWFyay52MS5DcmVhdGVBY3Rpdml0eVJlcXVlc3'
+    'QaIi5kYXltYXJrLnYxLkNyZWF0ZUFjdGl2aXR5UmVzcG9uc2UiABJlChJHZXRBY3Rpdml0eVJh'
+    'bmtpbmcSJS5kYXltYXJrLnYxLkdldEFjdGl2aXR5UmFua2luZ1JlcXVlc3QaJi5kYXltYXJrLn'
+    'YxLkdldEFjdGl2aXR5UmFua2luZ1Jlc3BvbnNlIgA=');

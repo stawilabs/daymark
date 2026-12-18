@@ -163,6 +163,22 @@ func (d *Daymark) Report(
 	})
 }
 
+func (d *Daymark) DeleteData(
+	ctx context.Context, req *daymarkv1.DeleteDataRequest,
+) (*daymarkv1.DeleteDataResponse, error) {
+	return call(ctx, func(caller string) (*daymarkv1.DeleteDataResponse, error) {
+		return d.store.DeleteData(ctx, caller, req)
+	})
+}
+
+func (d *Daymark) DeleteAccount(
+	ctx context.Context, _ *daymarkv1.DeleteAccountRequest,
+) (*daymarkv1.DeleteAccountResponse, error) {
+	return call(ctx, func(caller string) (*daymarkv1.DeleteAccountResponse, error) {
+		return &daymarkv1.DeleteAccountResponse{}, d.store.DeleteAccount(ctx, caller)
+	})
+}
+
 func (d *Daymark) CreateActivity(
 	ctx context.Context, req *daymarkv1.CreateActivityRequest,
 ) (*daymarkv1.CreateActivityResponse, error) {

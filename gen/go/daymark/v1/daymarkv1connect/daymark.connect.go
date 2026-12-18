@@ -61,6 +61,11 @@ const (
 	DaymarkServiceSetBlockedProcedure = "/daymark.v1.DaymarkService/SetBlocked"
 	// DaymarkServiceReportProcedure is the procedure name of the DaymarkService's Report RPC.
 	DaymarkServiceReportProcedure = "/daymark.v1.DaymarkService/Report"
+	// DaymarkServiceDeleteDataProcedure is the procedure name of the DaymarkService's DeleteData RPC.
+	DaymarkServiceDeleteDataProcedure = "/daymark.v1.DaymarkService/DeleteData"
+	// DaymarkServiceDeleteAccountProcedure is the procedure name of the DaymarkService's DeleteAccount
+	// RPC.
+	DaymarkServiceDeleteAccountProcedure = "/daymark.v1.DaymarkService/DeleteAccount"
 	// DaymarkServiceCreateActivityProcedure is the procedure name of the DaymarkService's
 	// CreateActivity RPC.
 	DaymarkServiceCreateActivityProcedure = "/daymark.v1.DaymarkService/CreateActivity"
@@ -175,6 +180,20 @@ var (
 			Procedure:  DaymarkServiceReportProcedure,
 		}
 	})
+	daymarkServiceDeleteDataSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_daymark_v1_daymark_proto.Services().ByName("DaymarkService").Methods().ByName("DeleteData"),
+			Procedure:  DaymarkServiceDeleteDataProcedure,
+		}
+	})
+	daymarkServiceDeleteAccountSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_daymark_v1_daymark_proto.Services().ByName("DaymarkService").Methods().ByName("DeleteAccount"),
+			Procedure:  DaymarkServiceDeleteAccountProcedure,
+		}
+	})
 	daymarkServiceCreateActivitySpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -218,6 +237,11 @@ type DaymarkServiceClient interface {
 	SetBlocked(context.Context, *v1.SetBlockedRequest) (*v1.SetBlockedResponse, error)
 	// Tells the operators about a track, an entry or a person.
 	Report(context.Context, *v1.ReportRequest) (*v1.ReportResponse, error)
+	// Erases part of the caller's data and keeps the account.
+	DeleteData(context.Context, *v1.DeleteDataRequest) (*v1.DeleteDataResponse, error)
+	// Erases all the caller's data at once, and tells other phones to drop their
+	// copies. The Stawi account is separate and stays.
+	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 	// Creates a community activity, or returns the existing one by name.
 	CreateActivity(context.Context, *v1.CreateActivityRequest) (*v1.CreateActivityResponse, error)
 	GetActivityRanking(context.Context, *v1.GetActivityRankingRequest) (*v1.GetActivityRankingResponse, error)
@@ -256,6 +280,11 @@ type DaymarkServiceHandler interface {
 	SetBlocked(context.Context, *v1.SetBlockedRequest) (*v1.SetBlockedResponse, error)
 	// Tells the operators about a track, an entry or a person.
 	Report(context.Context, *v1.ReportRequest) (*v1.ReportResponse, error)
+	// Erases part of the caller's data and keeps the account.
+	DeleteData(context.Context, *v1.DeleteDataRequest) (*v1.DeleteDataResponse, error)
+	// Erases all the caller's data at once, and tells other phones to drop their
+	// copies. The Stawi account is separate and stays.
+	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 	// Creates a community activity, or returns the existing one by name.
 	CreateActivity(context.Context, *v1.CreateActivityRequest) (*v1.CreateActivityResponse, error)
 	GetActivityRanking(context.Context, *v1.GetActivityRankingRequest) (*v1.GetActivityRankingResponse, error)
@@ -281,6 +310,8 @@ func RegisterDaymarkServiceHandler(server *connect.Server, svc DaymarkServiceHan
 		connect.Method{Spec: daymarkServiceSearchPeopleSpec(), Handler: adapter.searchPeople},
 		connect.Method{Spec: daymarkServiceSetBlockedSpec(), Handler: adapter.setBlocked},
 		connect.Method{Spec: daymarkServiceReportSpec(), Handler: adapter.report},
+		connect.Method{Spec: daymarkServiceDeleteDataSpec(), Handler: adapter.deleteData},
+		connect.Method{Spec: daymarkServiceDeleteAccountSpec(), Handler: adapter.deleteAccount},
 		connect.Method{Spec: daymarkServiceCreateActivitySpec(), Handler: adapter.createActivity},
 		connect.Method{Spec: daymarkServiceGetActivityRankingSpec(), Handler: adapter.getActivityRanking},
 	)
@@ -347,6 +378,14 @@ func (UnimplementedDaymarkServiceHandler) SetBlocked(context.Context, *v1.SetBlo
 
 func (UnimplementedDaymarkServiceHandler) Report(context.Context, *v1.ReportRequest) (*v1.ReportResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.Report is not implemented")
+}
+
+func (UnimplementedDaymarkServiceHandler) DeleteData(context.Context, *v1.DeleteDataRequest) (*v1.DeleteDataResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.DeleteData is not implemented")
+}
+
+func (UnimplementedDaymarkServiceHandler) DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.DeleteAccount is not implemented")
 }
 
 func (UnimplementedDaymarkServiceHandler) CreateActivity(context.Context, *v1.CreateActivityRequest) (*v1.CreateActivityResponse, error) {
@@ -476,6 +515,22 @@ func (c *daymarkServiceClient) SetBlocked(ctx context.Context, req *v1.SetBlocke
 func (c *daymarkServiceClient) Report(ctx context.Context, req *v1.ReportRequest) (*v1.ReportResponse, error) {
 	var res v1.ReportResponse
 	if err := c.client.CallUnary(ctx, daymarkServiceReportSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *daymarkServiceClient) DeleteData(ctx context.Context, req *v1.DeleteDataRequest) (*v1.DeleteDataResponse, error) {
+	var res v1.DeleteDataResponse
+	if err := c.client.CallUnary(ctx, daymarkServiceDeleteDataSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *daymarkServiceClient) DeleteAccount(ctx context.Context, req *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error) {
+	var res v1.DeleteAccountResponse
+	if err := c.client.CallUnary(ctx, daymarkServiceDeleteAccountSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -673,6 +728,30 @@ func (h daymarkServiceHandler) report(ctx context.Context, _ connect.Spec, strea
 		return err
 	}
 	res, err := h.svc.Report(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h daymarkServiceHandler) deleteData(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteDataRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteData(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h daymarkServiceHandler) deleteAccount(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteAccountRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteAccount(ctx, &req)
 	if err != nil {
 		return err
 	}
