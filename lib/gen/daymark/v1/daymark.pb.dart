@@ -2923,6 +2923,251 @@ class ReportResponse extends $pb.GeneratedMessage {
   static ReportResponse? _defaultInstance;
 }
 
+class DeleteDataRequest extends $pb.GeneratedMessage {
+  factory DeleteDataRequest({
+    $core.String? what,
+    $core.String? trackId,
+    $0.Timestamp? recordedFrom,
+    $0.Timestamp? recordedTo,
+  }) {
+    final result = DeleteDataRequest._();
+    if (what != null) result.what = what;
+    if (trackId != null) result.trackId = trackId;
+    if (recordedFrom != null) result.recordedFrom = recordedFrom;
+    if (recordedTo != null) result.recordedTo = recordedTo;
+    return result;
+  }
+
+  DeleteDataRequest._();
+
+  factory DeleteDataRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteDataRequest()..mergeFromBuffer(data, registry);
+  factory DeleteDataRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteDataRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteDataRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: DeleteDataRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'what')
+    ..aOS(2, _omitFieldNames ? '' : 'trackId')
+    ..aOM<$0.Timestamp>(3, _omitFieldNames ? '' : 'recordedFrom',
+        subBuilder: $0.Timestamp.$_createMessage)
+    ..aOM<$0.Timestamp>(4, _omitFieldNames ? '' : 'recordedTo',
+        subBuilder: $0.Timestamp.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteDataRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteDataRequest copyWith(void Function(DeleteDataRequest) updates) =>
+      super.copyWith((message) => updates(message as DeleteDataRequest))
+          as DeleteDataRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DeleteDataRequest() / DeleteDataRequest.new instead')
+  static DeleteDataRequest create() => DeleteDataRequest._();
+  static $pb.GeneratedMessage $_createMessage() => DeleteDataRequest._();
+  @$core.override
+  DeleteDataRequest createEmptyInstance() => DeleteDataRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteDataRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DeleteDataRequest>(
+          DeleteDataRequest.$_createMessage);
+  static DeleteDataRequest? _defaultInstance;
+
+  /// entries, or places to keep the entries and erase where they were recorded.
+  @$pb.TagNumber(1)
+  $core.String get what => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set what($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWhat() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWhat() => $_clearField(1);
+
+  /// Only the caller's entries in this track.
+  @$pb.TagNumber(2)
+  $core.String get trackId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set trackId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTrackId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTrackId() => $_clearField(2);
+
+  /// Only entries recorded in this period; the end is not included.
+  @$pb.TagNumber(3)
+  $0.Timestamp get recordedFrom => $_getN(2);
+  @$pb.TagNumber(3)
+  set recordedFrom($0.Timestamp value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRecordedFrom() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRecordedFrom() => $_clearField(3);
+  @$pb.TagNumber(3)
+  $0.Timestamp ensureRecordedFrom() => $_ensure(2);
+
+  @$pb.TagNumber(4)
+  $0.Timestamp get recordedTo => $_getN(3);
+  @$pb.TagNumber(4)
+  set recordedTo($0.Timestamp value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRecordedTo() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRecordedTo() => $_clearField(4);
+  @$pb.TagNumber(4)
+  $0.Timestamp ensureRecordedTo() => $_ensure(3);
+}
+
+class DeleteDataResponse extends $pb.GeneratedMessage {
+  factory DeleteDataResponse({
+    $core.int? entries,
+  }) {
+    final result = DeleteDataResponse._();
+    if (entries != null) result.entries = entries;
+    return result;
+  }
+
+  DeleteDataResponse._();
+
+  factory DeleteDataResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteDataResponse()..mergeFromBuffer(data, registry);
+  factory DeleteDataResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteDataResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteDataResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: DeleteDataResponse.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'entries')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteDataResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteDataResponse copyWith(void Function(DeleteDataResponse) updates) =>
+      super.copyWith((message) => updates(message as DeleteDataResponse))
+          as DeleteDataResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DeleteDataResponse() / DeleteDataResponse.new instead')
+  static DeleteDataResponse create() => DeleteDataResponse._();
+  static $pb.GeneratedMessage $_createMessage() => DeleteDataResponse._();
+  @$core.override
+  DeleteDataResponse createEmptyInstance() => DeleteDataResponse._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteDataResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteDataResponse>(
+          DeleteDataResponse.$_createMessage);
+  static DeleteDataResponse? _defaultInstance;
+
+  /// How many entries it changed.
+  @$pb.TagNumber(1)
+  $core.int get entries => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set entries($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasEntries() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearEntries() => $_clearField(1);
+}
+
+class DeleteAccountRequest extends $pb.GeneratedMessage {
+  factory DeleteAccountRequest() => DeleteAccountRequest._();
+
+  DeleteAccountRequest._();
+
+  factory DeleteAccountRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteAccountRequest()..mergeFromBuffer(data, registry);
+  factory DeleteAccountRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteAccountRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteAccountRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: DeleteAccountRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteAccountRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteAccountRequest copyWith(void Function(DeleteAccountRequest) updates) =>
+      super.copyWith((message) => updates(message as DeleteAccountRequest))
+          as DeleteAccountRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteAccountRequest() / DeleteAccountRequest.new instead')
+  static DeleteAccountRequest create() => DeleteAccountRequest._();
+  static $pb.GeneratedMessage $_createMessage() => DeleteAccountRequest._();
+  @$core.override
+  DeleteAccountRequest createEmptyInstance() => DeleteAccountRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteAccountRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteAccountRequest>(
+          DeleteAccountRequest.$_createMessage);
+  static DeleteAccountRequest? _defaultInstance;
+}
+
+class DeleteAccountResponse extends $pb.GeneratedMessage {
+  factory DeleteAccountResponse() => DeleteAccountResponse._();
+
+  DeleteAccountResponse._();
+
+  factory DeleteAccountResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteAccountResponse()..mergeFromBuffer(data, registry);
+  factory DeleteAccountResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteAccountResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteAccountResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: DeleteAccountResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteAccountResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteAccountResponse copyWith(
+          void Function(DeleteAccountResponse) updates) =>
+      super.copyWith((message) => updates(message as DeleteAccountResponse))
+          as DeleteAccountResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteAccountResponse() / DeleteAccountResponse.new instead')
+  static DeleteAccountResponse create() => DeleteAccountResponse._();
+  static $pb.GeneratedMessage $_createMessage() => DeleteAccountResponse._();
+  @$core.override
+  DeleteAccountResponse createEmptyInstance() => DeleteAccountResponse._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteAccountResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteAccountResponse>(
+          DeleteAccountResponse.$_createMessage);
+  static DeleteAccountResponse? _defaultInstance;
+}
+
 class DiscoverTracksRequest extends $pb.GeneratedMessage {
   factory DiscoverTracksRequest({
     $core.String? query,
@@ -3662,6 +3907,19 @@ class DaymarkServiceApi {
           $pb.ClientContext? ctx, ReportRequest request) =>
       _client.invoke<ReportResponse>(
           ctx, 'DaymarkService', 'Report', request, ReportResponse());
+
+  /// Erases part of the caller's data and keeps the account.
+  $async.Future<DeleteDataResponse> deleteData(
+          $pb.ClientContext? ctx, DeleteDataRequest request) =>
+      _client.invoke<DeleteDataResponse>(
+          ctx, 'DaymarkService', 'DeleteData', request, DeleteDataResponse());
+
+  /// Erases all the caller's data at once, and tells other phones to drop their
+  /// copies. The Stawi account is separate and stays.
+  $async.Future<DeleteAccountResponse> deleteAccount(
+          $pb.ClientContext? ctx, DeleteAccountRequest request) =>
+      _client.invoke<DeleteAccountResponse>(ctx, 'DaymarkService',
+          'DeleteAccount', request, DeleteAccountResponse());
 
   /// Creates a community activity, or returns the existing one by name.
   $async.Future<CreateActivityResponse> createActivity(

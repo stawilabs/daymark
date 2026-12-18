@@ -92,6 +92,9 @@ class PersonResult {
   final String? displayName;
 }
 
+/// What can be deleted without deleting the account. The names are the API's.
+enum DeletableData { entries, places }
+
 /// The server, as seen by the sync engine. Implemented over the
 /// Daymark service in production and in memory in tests.
 abstract class RemoteApi {
@@ -127,6 +130,18 @@ abstract class RemoteApi {
 
   /// Files a report for the operators.
   Future<void> report(Map<String, Object?> report);
+
+  /// Erases the user's own entries, or only where they were recorded, and
+  /// returns how many. [to] is not included.
+  Future<int> deleteData(
+    DeletableData what, {
+    String? trackId,
+    DateTime? from,
+    DateTime? to,
+  });
+
+  /// Erases everything the user has in Daymark.
+  Future<void> deleteAccount();
 
   Future<PullResult> pull(DateTime? since);
 

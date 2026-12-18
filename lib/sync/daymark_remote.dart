@@ -196,6 +196,30 @@ class DaymarkRemote implements RemoteApi {
   );
 
   @override
+  Future<int> deleteData(
+    DeletableData what, {
+    String? trackId,
+    DateTime? from,
+    DateTime? to,
+  }) => _guard(() async {
+    final res = await _client.deleteData(
+      pb.DeleteDataRequest(
+        what: what.name,
+        trackId: trackId,
+        recordedFrom: from == null
+            ? null
+            : Timestamp.fromDateTime(from.toUtc()),
+        recordedTo: to == null ? null : Timestamp.fromDateTime(to.toUtc()),
+      ),
+    );
+    return res.entries;
+  });
+
+  @override
+  Future<void> deleteAccount() =>
+      _guard(() => _client.deleteAccount(pb.DeleteAccountRequest()));
+
+  @override
   Future<PullResult> pull(DateTime? since) => _guard(() async {
     final res = await _client.pullChanges(
       pb.PullChangesRequest(

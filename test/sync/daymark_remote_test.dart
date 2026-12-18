@@ -320,4 +320,26 @@ void main() {
     final pulled = await remote.pull(null);
     expect(pulled.blocked.single, containsPair('display_name', 'Peter'));
   });
+
+  test('deleting data says what, from where and when', () async {
+    answer(pb.DeleteDataResponse(entries: 3));
+    final count = await remote.deleteData(
+      DeletableData.places,
+      trackId: 't1',
+      to: DateTime.utc(2026),
+    );
+    expect(count, 3);
+    final req = pb.DeleteDataRequest.fromBuffer(sent);
+    expect(req.what, 'places');
+    expect(req.trackId, 't1');
+    expect(req.hasRecordedFrom(), isFalse);
+    expect(req.recordedTo.toDateTime(), DateTime.utc(2026));
+  });
+
+  test('deleting the account names nobody: the token says who', () async {
+    answer(pb.DeleteAccountResponse());
+    await remote.deleteAccount();
+    expect(url, endsWith('/daymark.v1.DaymarkService/DeleteAccount'));
+    expect(sent, isEmpty);
+  });
 }

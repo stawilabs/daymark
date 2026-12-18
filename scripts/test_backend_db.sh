@@ -34,13 +34,14 @@ for f in "$ROOT"/0001/*.sql "$ROOT"/tests/*.sql; do
   run -U daymark -d daymark < "$f"
 done
 
-# The operator's account deletion has to keep up with the schema.
-echo "== docs/store/operator-deletion.md"
-deletion="$(sed -n '/^```sql$/,/^```$/p' "$ROOT/../../../docs/store/operator-deletion.md" | sed '/^```/d')"
-[[ "$deletion" == *"delete from public.profiles"* ]] || { echo "FAILED: no deletion statements found" >&2; exit 1; }
+# The accounts the tests left behind have a bit of everything.
+echo "== account deletion"
 for id in mod-owner mod-fan john; do
-  run -U daymark -d daymark <<< "${deletion//<PROFILE_ID>/$id}"
-  left="$(run -U daymark -d daymark -At -c "select count(*) from profiles where id = '$id'")"
-  [[ "$left" == 0 ]] || { echo "FAILED: $id is still there" >&2; exit 1; }
+  run -U daymark -d daymark <<< "select delete_account('$id'); select finish_deletion(id) from data_deletions where profile_id = '$id';" >/dev/null
+  left="$(run -U daymark -d daymark -At -c "select (select count(*) from tracks where owner_id = '$id')
+    + (select count(*) from entries where recorded_by = '$id') + (select count(*) from track_members where user_id = '$id')
+    + (select count(*) from entry_places where profile_id = '$id')
+    + (select count(*) from profiles where id = '$id' and (username is not null or display_name is not null))")"
+  [[ "$left" == 0 ]] || { echo "FAILED: $left rows of $id are still there" >&2; exit 1; }
 done
 echo "ok: accounts can be deleted"

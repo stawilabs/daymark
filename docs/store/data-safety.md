@@ -7,8 +7,10 @@ These answers match the code as of 18 Dec 2026 (version 1.2.0): no analytics, cr
 |---|---|
 | Does your app collect or share any of the required user data types? | Yes |
 | Is all of the user data collected by your app encrypted in transit? | Yes (HTTPS only) |
-| Do you provide a way for users to request that their data is deleted? | Yes: Profile → Delete account, or email info@stawi.org |
+| Do you provide a way for users to request that their data is deleted? | Yes: Profile → Delete some data or Delete account, or email info@stawi.org |
 | Account deletion URL | https://daymark.stawi.org/delete-account/ |
+| Can users ask for some or all of their data to be deleted without deleting their account? | Yes |
+| Data deletion URL | https://daymark.stawi.org/delete-account/ (the same page covers both) |
 | Privacy policy URL | https://daymark.stawi.org/privacy/ |
 
 ## Data types collected
@@ -31,7 +33,7 @@ Not collected: contacts, financial info, messages, app interactions or analytics
 - **Where it goes:** coordinates to Stawi's geolocation service (api.stawi.org/geolocation) with a random per-install device ID and the user's profile id; kept while the account exists and deleted on account deletion, visible only to the user. Town and country are stored with the entry on Stawi's server, kept with the entry, visible only to the user.
 - **Why:** app functionality only: the user's own places timeline and anonymous rankings (town and country only, aggregated; no one's place or values are shown). Not used for ads, analytics or personalisation, and not shared. Stawi's location service and Cloudflare act for Daymark, so no sharing is declared.
 - **User control:** optional. In-app prominent disclosure before the system prompt; "Save location with entries" switch in Profile; "Include me in anonymous rankings" switch in Profile and a per-track switch.
-- **Deletion:** account deletion covers location history (town and country, and the user's points in the geolocation service via the operator procedure in `docs/store/operator-deletion.md`).
+- **Deletion:** the user can erase places, entries or the account in the app. Town and country go at once; the points in the geolocation service within 30 days (`docs/store/operator-deletion.md`).
 
 ## Processing
 - Data isn't processed ephemerally: it's stored to sync between devices.

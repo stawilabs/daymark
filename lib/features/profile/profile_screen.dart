@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
@@ -11,6 +10,7 @@ import '../../domain/track_types.dart';
 import '../../location/location_capture.dart';
 import '../../shared/legal_links.dart';
 import '../../shared/widgets.dart';
+import '../../sync/remote_api.dart';
 import '../tracks/track_editor_screen.dart' show defaultVisibilityKey;
 
 final _defaultVisibilityProvider = StreamProvider<TrackVisibility>(
@@ -299,10 +299,21 @@ class ProfileScreen extends ConsumerWidget {
             },
           ),
           ListTile(
+            leading: const Icon(Icons.delete_sweep_outlined),
+            title: const Text('Delete some data'),
+            subtitle: const Text('Entries or places you choose'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/delete-data'),
+          ),
+          ListTile(
             leading: Icon(Icons.delete_forever_outlined, color: c.error),
             title: Text('Delete account', style: TextStyle(color: c.error)),
             subtitle: const Text('Remove your Daymark data for good'),
-            onTap: () => _requestDeletion(context, meId),
+            onTap: () => showDialog<void>(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => const _DeleteAccountDialog(),
+            ),
           ),
           const SizedBox(height: 8),
           const Center(child: LegalLinks()),
@@ -313,46 +324,83 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-/// Where account deletion requests go; also named in the privacy policy.
-const deletionEmail = 'info@stawi.org';
+class _DeleteAccountDialog extends ConsumerStatefulWidget {
+  const _DeleteAccountDialog();
 
-Future<void> _requestDeletion(BuildContext context, String profileId) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Delete your account?'),
-      content: Text(
-        'We will delete your Daymark profile, your tracks with all their '
-        'entries, your entries in shared tracks and your memberships, '
-        'within 30 days of your request.\n\n'
-        'Your request opens an email to $deletionEmail with your profile '
-        'id ($profileId). Send it from any address you can be reached at.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+  @override
+  ConsumerState<_DeleteAccountDialog> createState() =>
+      _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
+  bool _deleting = false;
+  String? _error;
+
+  Future<void> _delete() async {
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(deleteAccountProvider)();
+    } on RemoteException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _deleting = false;
+        _error = e.offline
+            ? 'You are offline. Connect and try again.'
+            : 'That did not work. Please try again.';
+      });
+      return;
+    }
+    if (mounted) navigator.pop();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Your Daymark data was deleted')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return PopScope(
+      canPop: !_deleting,
+      child: AlertDialog(
+        scrollable: true,
+        title: const Text('Delete your account?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This deletes your Daymark profile, your tracks with everything '
+              'recorded in them, and your entries in other people\'s tracks. '
+              'It happens now and cannot be undone.\n\n'
+              'Your location history is removed within 30 days. Your Stawi '
+              'account stays, because other apps use it.\n\n'
+              'If you use Daymark on another phone, sign out there first.',
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              Text(_error!, style: TextStyle(color: c.error)),
+            ],
+          ],
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Request deletion'),
-        ),
-      ],
-    ),
-  );
-  if (ok != true) return;
-  // Percent-encoded by hand: queryParameters encodes spaces as '+', which
-  // mail apps show literally.
-  String enc(String v) => Uri.encodeComponent(v);
-  final uri = Uri.parse(
-    'mailto:$deletionEmail'
-    '?subject=${enc('Delete my Daymark account')}'
-    '&body=${enc('Please delete my Daymark account and data.\n\nProfile id: $profileId')}',
-  );
-  if (!await launchUrl(uri) && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Email $deletionEmail with your profile id: $profileId'),
+        actions: [
+          TextButton(
+            onPressed: _deleting ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: c.error,
+              foregroundColor: c.onError,
+            ),
+            onPressed: _deleting ? null : _delete,
+            child: Text(_deleting ? 'Deleting…' : 'Delete everything'),
+          ),
+        ],
       ),
     );
   }

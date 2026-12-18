@@ -382,7 +382,22 @@ class TrackRepository {
   Future<void> deleteTrack(String id) async {
     final current = await _ownedTrack(id);
     final now = _clock();
-    await updateTrack(current.copyWith(deletedAt: Value(now)));
+    await db.transaction(() async {
+      // Places and points of its entries must not be sent afterwards.
+      final ids = db.selectOnly(db.entries)
+        ..addColumns([db.entries.id])
+        ..where(db.entries.trackId.equals(id));
+      await (db.delete(db.outbox)..where(
+            (o) =>
+                o.entityId.isInQuery(ids) &
+                o.kind.isIn([
+                  OutboxKind.entryPlace.name,
+                  OutboxKind.geoPoint.name,
+                ]),
+          ))
+          .go();
+      await updateTrack(current.copyWith(deletedAt: Value(now)));
+    });
   }
 
   Future<Track> _ownedTrack(String id) async {

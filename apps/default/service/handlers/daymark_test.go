@@ -409,7 +409,7 @@ func (s *Suite) TestSharing() {
 		_, err = e.as("cat").PushEntry(ctx, &daymarkv1.PushEntryRequest{Entry: newEntry(track.GetId(), 1)})
 		refused(t, err, connect.CodePermissionDenied, "42501")
 
-		// A deleted entry no longer tells others what it said.
+		// A deleted entry no longer tells anyone what it said.
 		entry.Revision, entry.DeletedAt = 2, timestamppb.Now()
 		e.pushEntry("bob", entry)
 		seen := e.pull("cat", nil).GetEntries()
@@ -417,7 +417,7 @@ func (s *Suite) TestSharing() {
 		require.NotNil(t, seen[0].GetDeletedAt())
 		require.Zero(t, seen[0].GetValue())
 		require.Empty(t, seen[0].GetNote())
-		require.Equal(t, "private thought", e.pull("bob", nil).GetEntries()[0].GetNote())
+		require.Empty(t, e.pull("bob", nil).GetEntries()[0].GetNote())
 
 		// Nor by pushing an old revision of it on a track of one's own.
 		own := e.pushTrack("cat", newTrack("personal"))
@@ -630,4 +630,34 @@ func pullRepeatedly(ctx context.Context, client daymarkv1connect.DaymarkServiceC
 		}
 	}
 	return nil
+}
+
+func (s *Suite) TestDeletion() {
+	s.run(func(t *testing.T, e *env) {
+		ctx := t.Context()
+		e.signUp("ann", "bob")
+		track := e.pushTrack("ann", newTrack("public"))
+		_, err := e.as("bob").FollowTrack(ctx, &daymarkv1.FollowTrackRequest{TrackId: track.GetId()})
+		require.NoError(t, err)
+		e.pushEntry("ann", newEntry(track.GetId(), 5))
+		old := newEntry(track.GetId(), 6)
+		old.RecordedAt = timestamppb.New(time.Now().AddDate(-1, 0, 0))
+		e.pushEntry("ann", old)
+
+		_, err = e.as("ann").DeleteData(ctx, &daymarkv1.DeleteDataRequest{})
+		refused(t, err, connect.CodeInvalidArgument, "22023")
+		gone, err := e.as("ann").DeleteData(ctx, &daymarkv1.DeleteDataRequest{
+			What: "entries", TrackId: proto.String(track.GetId()),
+			RecordedTo: timestamppb.New(time.Now().AddDate(0, -1, 0)),
+		})
+		require.NoError(t, err)
+		require.EqualValues(t, 1, gone.GetEntries())
+		for _, entry := range e.pull("bob", nil).GetEntries() {
+			require.Equal(t, entry.GetId() == old.GetId(), entry.GetDeletedAt() != nil)
+		}
+
+		_, err = e.as("ann").DeleteAccount(ctx, &daymarkv1.DeleteAccountRequest{})
+		require.NoError(t, err)
+		require.Contains(t, e.pull("bob", nil).GetRevoked(), track.GetId())
+	})
 }

@@ -211,6 +211,52 @@ class FakeRemote implements RemoteApi {
   final reports = <Map<String, Object?>>[];
 
   @override
+  Future<int> deleteData(
+    DeletableData what, {
+    String? trackId,
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    _check(me);
+    var count = 0;
+    for (final e in entries.values) {
+      final at = DateTime.parse(e['recorded_at'] as String);
+      if (e['recorded_by'] != me ||
+          e['deleted_at'] != null ||
+          (trackId != null && e['track_id'] != trackId) ||
+          (from != null && at.isBefore(from)) ||
+          (to != null && !at.isBefore(to))) {
+        continue;
+      }
+      final place = places[e['id']];
+      if (what == DeletableData.places && place == null) continue;
+      count++;
+      place?.addAll({'town': null, 'country_code': null, '_t': _now()});
+      if (what == DeletableData.places) continue;
+      e.addAll({
+        'value': 0.0,
+        'note': null,
+        'revision': (e['revision'] as int) + 1000000,
+        'deleted_at': _now().toIso8601String(),
+        '_t': _now(),
+      });
+    }
+    return count;
+  }
+
+  /// Whether the account was deleted.
+  bool deleted = false;
+
+  @override
+  Future<void> deleteAccount() async {
+    _check(me);
+    deleted = true;
+    profiles.remove(me);
+    tracks.removeWhere((_, t) => t['owner_id'] == me);
+    entries.removeWhere((_, e) => e['recorded_by'] == me);
+  }
+
+  @override
   Future<void> setBlocked(String userId, bool blocked) async {
     _check(userId);
     blocked ? this.blocked.add(userId) : this.blocked.remove(userId);

@@ -279,6 +279,43 @@ extension type DaymarkServiceClient(connect.Transport _transport) {
     );
   }
 
+  /// Erases part of the caller's data and keeps the account.
+  Future<daymarkv1daymark.DeleteDataResponse> deleteData(
+    daymarkv1daymark.DeleteDataRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.DaymarkService.deleteData,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Erases all the caller's data at once, and tells other phones to drop their
+  /// copies. The Stawi account is separate and stays.
+  Future<daymarkv1daymark.DeleteAccountResponse> deleteAccount(
+    daymarkv1daymark.DeleteAccountRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.DaymarkService.deleteAccount,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
   /// Creates a community activity, or returns the existing one by name.
   Future<daymarkv1daymark.CreateActivityResponse> createActivity(
     daymarkv1daymark.CreateActivityRequest input, {
