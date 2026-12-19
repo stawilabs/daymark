@@ -114,6 +114,14 @@ func (d *Daymark) CreateInvitation(
 	})
 }
 
+func (d *Daymark) PreviewInvitation(
+	ctx context.Context, req *daymarkv1.PreviewInvitationRequest,
+) (*daymarkv1.PreviewInvitationResponse, error) {
+	return call(ctx, func(caller string) (*daymarkv1.PreviewInvitationResponse, error) {
+		return d.store.PreviewInvitation(ctx, caller, req.GetInviteCode())
+	})
+}
+
 func (d *Daymark) RedeemInvitation(
 	ctx context.Context, req *daymarkv1.RedeemInvitationRequest,
 ) (*daymarkv1.RedeemInvitationResponse, error) {

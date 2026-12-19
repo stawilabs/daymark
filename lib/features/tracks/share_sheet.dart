@@ -62,9 +62,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
         .createInvitation(track.id, role: _role);
     final link = '${Env.shareLinkBase}/join/${invitation.inviteCode}';
     final verb = _role == MemberRole.contributor ? 'Track with me' : 'Follow';
-    final text =
-        '$verb "${track.name}" on Daymark: $link\n'
-        'Or enter code ${invitation.inviteCode} in the app.';
+    final text = '$verb "${track.name}" on Daymark: $link';
     if (!mounted) return;
     final box = context.findRenderObject() as RenderBox?;
     final result = await SharePlus.instance.share(
@@ -165,7 +163,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Links expire after 14 days and work once you are back online.',
+            'They tap the link and accept. It works for 14 days, once you are online.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: c.onSurfaceVariant,
             ),

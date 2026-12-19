@@ -174,6 +174,24 @@ extension type DaymarkServiceClient(connect.Transport _transport) {
     );
   }
 
+  /// What a share link invites the caller to, before they accept it.
+  Future<daymarkv1daymark.PreviewInvitationResponse> previewInvitation(
+    daymarkv1daymark.PreviewInvitationRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.DaymarkService.previewInvitation,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
   Future<daymarkv1daymark.RedeemInvitationResponse> redeemInvitation(
     daymarkv1daymark.RedeemInvitationRequest input, {
     connect.Headers? headers,

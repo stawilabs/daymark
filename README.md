@@ -137,9 +137,9 @@ flutter run --dart-define=OAUTH2_CLIENT_ID=dchut1spf2t1vemum170
 Share links are `https://daymark.stawi.org/join/<code>`. Android opens them in
 the app when the app is signed with a certificate listed in
 `site/static/.well-known/assetlinks.json` (Play's signing key and the upload
-key). Elsewhere they open the website's invitation page, which links to
-`org.stawi.daymark://app/join/<code>` and shows the code to type under
-Following → Join.
+key). Elsewhere they open the website's invitation page, which has one
+button to `org.stawi.daymark://app/join/<code>`. The app shows who invites the
+person to what, and they accept.
 
 **iOS.** The `ios/` folder is not generated yet: iOS is disabled in this
 machine's Flutter config. On a Mac, run `flutter create --platforms ios .`,

@@ -39,6 +39,8 @@ abstract class DaymarkServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $1.AddMemberRequest request);
   $async.Future<$1.CreateInvitationResponse> createInvitation(
       $pb.ServerContext ctx, $1.CreateInvitationRequest request);
+  $async.Future<$1.PreviewInvitationResponse> previewInvitation(
+      $pb.ServerContext ctx, $1.PreviewInvitationRequest request);
   $async.Future<$1.RedeemInvitationResponse> redeemInvitation(
       $pb.ServerContext ctx, $1.RedeemInvitationRequest request);
   $async.Future<$1.PullChangesResponse> pullChanges(
@@ -80,6 +82,8 @@ abstract class DaymarkServiceBase extends $pb.GeneratedService {
         return $1.AddMemberRequest();
       case 'CreateInvitation':
         return $1.CreateInvitationRequest();
+      case 'PreviewInvitation':
+        return $1.PreviewInvitationRequest();
       case 'RedeemInvitation':
         return $1.RedeemInvitationRequest();
       case 'PullChanges':
@@ -126,6 +130,8 @@ abstract class DaymarkServiceBase extends $pb.GeneratedService {
         return addMember(ctx, request as $1.AddMemberRequest);
       case 'CreateInvitation':
         return createInvitation(ctx, request as $1.CreateInvitationRequest);
+      case 'PreviewInvitation':
+        return previewInvitation(ctx, request as $1.PreviewInvitationRequest);
       case 'RedeemInvitation':
         return redeemInvitation(ctx, request as $1.RedeemInvitationRequest);
       case 'PullChanges':

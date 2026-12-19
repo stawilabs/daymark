@@ -394,9 +394,26 @@ func (s *Suite) TestSharing() {
 
 		_, err = e.as("bob").RedeemInvitation(ctx, &daymarkv1.RedeemInvitationRequest{InviteCode: "expiredone"})
 		refused(t, err, connect.CodeNotFound, "P0002")
+		_, err = e.as("bob").PreviewInvitation(ctx, &daymarkv1.PreviewInvitationRequest{InviteCode: "expiredone"})
+		refused(t, err, connect.CodeNotFound, "P0002")
+		preview := func() *daymarkv1.PreviewInvitationResponse {
+			res, previewErr := e.as("bob").PreviewInvitation(
+				ctx, &daymarkv1.PreviewInvitationRequest{InviteCode: "goodinvite"})
+			require.NoError(t, previewErr)
+			return res
+		}
+		offered := preview()
+		require.Equal(t, track.GetId(), offered.GetTrackId())
+		require.Equal(t, track.GetName(), offered.GetTrackName())
+		require.Equal(t, "ann", offered.GetOwnerId())
+		require.Equal(t, "contributor", offered.GetRole())
+		require.False(t, offered.GetJoined())
+		require.Empty(t, e.pull("bob", nil).GetTracks(), "looking is not joining")
+
 		joined, err := e.as("bob").RedeemInvitation(ctx, &daymarkv1.RedeemInvitationRequest{InviteCode: "goodinvite"})
 		require.NoError(t, err)
 		require.Equal(t, track.GetId(), joined.GetTrackId())
+		require.True(t, preview().GetJoined())
 		entry := newEntry(track.GetId(), 3)
 		entry.Note = proto.String("private thought")
 		e.pushEntry("bob", entry)

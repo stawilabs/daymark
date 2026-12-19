@@ -24,13 +24,7 @@ class FollowingScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Following'),
-          actions: [
-            TextButton(
-              onPressed: () => context.push('/join'),
-              child: const Text('Join'),
-            ),
-            const SyncIndicator(),
-          ],
+          actions: const [SyncIndicator()],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Following'),
@@ -61,7 +55,7 @@ class _FollowedList extends ConsumerWidget {
         child: EmptyState(
           icon: Icons.visibility_outlined,
           title: 'Not following anything yet',
-          message: 'Follow public tracks from Discover, or open a link someone shared with you.',
+          message: 'Tap a link someone sends you and accept, or find public tracks in Discover.',
           action: OutlinedButton(
             onPressed: () => DefaultTabController.of(context).animateTo(1),
             child: const Text('Discover tracks'),

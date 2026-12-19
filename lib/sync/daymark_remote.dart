@@ -240,16 +240,36 @@ class DaymarkRemote implements RemoteApi {
   });
 
   @override
-  Future<String> redeemInvitation(String code) async {
+  Future<InvitationPreview> previewInvitation(String code) => _invitation(
+    () async {
+      final res = await _client.previewInvitation(
+        pb.PreviewInvitationRequest(inviteCode: code),
+      );
+      return InvitationPreview(
+        trackId: res.trackId,
+        trackName: res.trackName,
+        ownerId: res.ownerId,
+        ownerName: res.ownerName.isEmpty ? null : res.ownerName,
+        ownerAvatarUrl: res.ownerAvatarUrl.isEmpty ? null : res.ownerAvatarUrl,
+        role: MemberRole.fromCode(res.role),
+        joined: res.joined,
+      );
+    },
+  );
+
+  @override
+  Future<String> redeemInvitation(String code) => _invitation(() async {
+    final res = await _client.redeemInvitation(
+      pb.RedeemInvitationRequest(inviteCode: code),
+    );
+    return res.trackId;
+  });
+
+  /// P0002 is transient for the outbox, but a bad code never becomes valid.
+  Future<T> _invitation<T>(Future<T> Function() call) async {
     try {
-      return await _guard(() async {
-        final res = await _client.redeemInvitation(
-          pb.RedeemInvitationRequest(inviteCode: code),
-        );
-        return res.trackId;
-      });
+      return await _guard(call);
     } on RemoteException catch (e) {
-      // P0002 is transient for the outbox, but a bad code never becomes valid.
       if (e.code == 'P0002') {
         throw RemoteException(e.message, permanent: true);
       }
