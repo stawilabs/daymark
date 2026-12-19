@@ -86,6 +86,14 @@ abstract final class DaymarkService {
     daymarkv1daymark.CreateInvitationResponse.new,
   );
 
+  /// What a share link invites the caller to, before they accept it.
+  static const previewInvitation = connect.Spec(
+    '/$name/PreviewInvitation',
+    connect.StreamType.unary,
+    daymarkv1daymark.PreviewInvitationRequest.new,
+    daymarkv1daymark.PreviewInvitationResponse.new,
+  );
+
   static const redeemInvitation = connect.Spec(
     '/$name/RedeemInvitation',
     connect.StreamType.unary,

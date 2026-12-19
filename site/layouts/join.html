@@ -9,12 +9,11 @@
 <main id="main" class="wrap prose">
   <div id="invite" hidden>
     <p><a class="button" id="open">Open in Daymark</a></p>
-    <p>Nothing happened? Open Daymark, go to <strong>Following</strong>, then <strong>Join</strong>, and enter this code:</p>
-    <p class="invite-code" id="code"></p>
+    <p>Then tap <strong>Accept</strong>. That's all.</p>
   </div>
-  <p id="no-code">Open the full link you were sent, or enter its code in Daymark under <strong>Following</strong>, then <strong>Join</strong>.</p>
+  <p id="no-code">This link is incomplete. Tap the one you were sent, or ask for a new one.</p>
   <h2>Don't have Daymark yet?</h2>
-  <p>It's an Android app, coming soon to Google Play. Keep this link: it works for 14 days after it was made.</p>
+  <p>It's an Android app, coming soon to Google Play. Once it's installed, tap the same link again. It works for 14 days after it was made.</p>
 </main>
 {{- $js := resources.Get "js/join.js" | minify | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>

@@ -46,6 +46,9 @@ const (
 	// DaymarkServiceCreateInvitationProcedure is the procedure name of the DaymarkService's
 	// CreateInvitation RPC.
 	DaymarkServiceCreateInvitationProcedure = "/daymark.v1.DaymarkService/CreateInvitation"
+	// DaymarkServicePreviewInvitationProcedure is the procedure name of the DaymarkService's
+	// PreviewInvitation RPC.
+	DaymarkServicePreviewInvitationProcedure = "/daymark.v1.DaymarkService/PreviewInvitation"
 	// DaymarkServiceRedeemInvitationProcedure is the procedure name of the DaymarkService's
 	// RedeemInvitation RPC.
 	DaymarkServiceRedeemInvitationProcedure = "/daymark.v1.DaymarkService/RedeemInvitation"
@@ -138,6 +141,13 @@ var (
 			Procedure:  DaymarkServiceCreateInvitationProcedure,
 		}
 	})
+	daymarkServicePreviewInvitationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_daymark_v1_daymark_proto.Services().ByName("DaymarkService").Methods().ByName("PreviewInvitation"),
+			Procedure:  DaymarkServicePreviewInvitationProcedure,
+		}
+	})
 	daymarkServiceRedeemInvitationSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -228,6 +238,8 @@ type DaymarkServiceClient interface {
 	// Adds a person to a track the caller owns.
 	AddMember(context.Context, *v1.AddMemberRequest) (*v1.AddMemberResponse, error)
 	CreateInvitation(context.Context, *v1.CreateInvitationRequest) (*v1.CreateInvitationResponse, error)
+	// What a share link invites the caller to, before they accept it.
+	PreviewInvitation(context.Context, *v1.PreviewInvitationRequest) (*v1.PreviewInvitationResponse, error)
 	RedeemInvitation(context.Context, *v1.RedeemInvitationRequest) (*v1.RedeemInvitationResponse, error)
 	// Everything the caller can see that changed since a previous server_time.
 	PullChanges(context.Context, *v1.PullChangesRequest) (*v1.PullChangesResponse, error)
@@ -271,6 +283,8 @@ type DaymarkServiceHandler interface {
 	// Adds a person to a track the caller owns.
 	AddMember(context.Context, *v1.AddMemberRequest) (*v1.AddMemberResponse, error)
 	CreateInvitation(context.Context, *v1.CreateInvitationRequest) (*v1.CreateInvitationResponse, error)
+	// What a share link invites the caller to, before they accept it.
+	PreviewInvitation(context.Context, *v1.PreviewInvitationRequest) (*v1.PreviewInvitationResponse, error)
 	RedeemInvitation(context.Context, *v1.RedeemInvitationRequest) (*v1.RedeemInvitationResponse, error)
 	// Everything the caller can see that changed since a previous server_time.
 	PullChanges(context.Context, *v1.PullChangesRequest) (*v1.PullChangesResponse, error)
@@ -304,6 +318,7 @@ func RegisterDaymarkServiceHandler(server *connect.Server, svc DaymarkServiceHan
 		connect.Method{Spec: daymarkServiceSetNotificationsSpec(), Handler: adapter.setNotifications},
 		connect.Method{Spec: daymarkServiceAddMemberSpec(), Handler: adapter.addMember},
 		connect.Method{Spec: daymarkServiceCreateInvitationSpec(), Handler: adapter.createInvitation},
+		connect.Method{Spec: daymarkServicePreviewInvitationSpec(), Handler: adapter.previewInvitation},
 		connect.Method{Spec: daymarkServiceRedeemInvitationSpec(), Handler: adapter.redeemInvitation},
 		connect.Method{Spec: daymarkServicePullChangesSpec(), Handler: adapter.pullChanges},
 		connect.Method{Spec: daymarkServiceDiscoverTracksSpec(), Handler: adapter.discoverTracks},
@@ -354,6 +369,10 @@ func (UnimplementedDaymarkServiceHandler) AddMember(context.Context, *v1.AddMemb
 
 func (UnimplementedDaymarkServiceHandler) CreateInvitation(context.Context, *v1.CreateInvitationRequest) (*v1.CreateInvitationResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.CreateInvitation is not implemented")
+}
+
+func (UnimplementedDaymarkServiceHandler) PreviewInvitation(context.Context, *v1.PreviewInvitationRequest) (*v1.PreviewInvitationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "daymark.v1.DaymarkService.PreviewInvitation is not implemented")
 }
 
 func (UnimplementedDaymarkServiceHandler) RedeemInvitation(context.Context, *v1.RedeemInvitationRequest) (*v1.RedeemInvitationResponse, error) {
@@ -467,6 +486,14 @@ func (c *daymarkServiceClient) AddMember(ctx context.Context, req *v1.AddMemberR
 func (c *daymarkServiceClient) CreateInvitation(ctx context.Context, req *v1.CreateInvitationRequest) (*v1.CreateInvitationResponse, error) {
 	var res v1.CreateInvitationResponse
 	if err := c.client.CallUnary(ctx, daymarkServiceCreateInvitationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *daymarkServiceClient) PreviewInvitation(ctx context.Context, req *v1.PreviewInvitationRequest) (*v1.PreviewInvitationResponse, error) {
+	var res v1.PreviewInvitationResponse
+	if err := c.client.CallUnary(ctx, daymarkServicePreviewInvitationSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -656,6 +683,18 @@ func (h daymarkServiceHandler) createInvitation(ctx context.Context, _ connect.S
 		return err
 	}
 	res, err := h.svc.CreateInvitation(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h daymarkServiceHandler) previewInvitation(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PreviewInvitationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PreviewInvitation(ctx, &req)
 	if err != nil {
 		return err
 	}

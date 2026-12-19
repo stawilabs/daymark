@@ -2351,6 +2351,203 @@ class CreateInvitationResponse extends $pb.GeneratedMessage {
   static CreateInvitationResponse? _defaultInstance;
 }
 
+class PreviewInvitationRequest extends $pb.GeneratedMessage {
+  factory PreviewInvitationRequest({
+    $core.String? inviteCode,
+  }) {
+    final result = PreviewInvitationRequest._();
+    if (inviteCode != null) result.inviteCode = inviteCode;
+    return result;
+  }
+
+  PreviewInvitationRequest._();
+
+  factory PreviewInvitationRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PreviewInvitationRequest()..mergeFromBuffer(data, registry);
+  factory PreviewInvitationRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PreviewInvitationRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PreviewInvitationRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: PreviewInvitationRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'inviteCode')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewInvitationRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewInvitationRequest copyWith(
+          void Function(PreviewInvitationRequest) updates) =>
+      super.copyWith((message) => updates(message as PreviewInvitationRequest))
+          as PreviewInvitationRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use PreviewInvitationRequest() / PreviewInvitationRequest.new instead')
+  static PreviewInvitationRequest create() => PreviewInvitationRequest._();
+  static $pb.GeneratedMessage $_createMessage() => PreviewInvitationRequest._();
+  @$core.override
+  PreviewInvitationRequest createEmptyInstance() =>
+      PreviewInvitationRequest._();
+  @$core.pragma('dart2js:noInline')
+  static PreviewInvitationRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PreviewInvitationRequest>(
+          PreviewInvitationRequest.$_createMessage);
+  static PreviewInvitationRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get inviteCode => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set inviteCode($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasInviteCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearInviteCode() => $_clearField(1);
+}
+
+class PreviewInvitationResponse extends $pb.GeneratedMessage {
+  factory PreviewInvitationResponse({
+    $core.String? trackId,
+    $core.String? trackName,
+    $core.String? ownerId,
+    $core.String? ownerName,
+    $core.String? ownerAvatarUrl,
+    $core.String? role,
+    $core.bool? joined,
+  }) {
+    final result = PreviewInvitationResponse._();
+    if (trackId != null) result.trackId = trackId;
+    if (trackName != null) result.trackName = trackName;
+    if (ownerId != null) result.ownerId = ownerId;
+    if (ownerName != null) result.ownerName = ownerName;
+    if (ownerAvatarUrl != null) result.ownerAvatarUrl = ownerAvatarUrl;
+    if (role != null) result.role = role;
+    if (joined != null) result.joined = joined;
+    return result;
+  }
+
+  PreviewInvitationResponse._();
+
+  factory PreviewInvitationResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PreviewInvitationResponse()..mergeFromBuffer(data, registry);
+  factory PreviewInvitationResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PreviewInvitationResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PreviewInvitationResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'daymark.v1'),
+      createEmptyInstance: PreviewInvitationResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'trackId')
+    ..aOS(2, _omitFieldNames ? '' : 'trackName')
+    ..aOS(3, _omitFieldNames ? '' : 'ownerId')
+    ..aOS(4, _omitFieldNames ? '' : 'ownerName')
+    ..aOS(5, _omitFieldNames ? '' : 'ownerAvatarUrl')
+    ..aOS(6, _omitFieldNames ? '' : 'role')
+    ..aOB(7, _omitFieldNames ? '' : 'joined')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewInvitationResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewInvitationResponse copyWith(
+          void Function(PreviewInvitationResponse) updates) =>
+      super.copyWith((message) => updates(message as PreviewInvitationResponse))
+          as PreviewInvitationResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use PreviewInvitationResponse() / PreviewInvitationResponse.new instead')
+  static PreviewInvitationResponse create() => PreviewInvitationResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      PreviewInvitationResponse._();
+  @$core.override
+  PreviewInvitationResponse createEmptyInstance() =>
+      PreviewInvitationResponse._();
+  @$core.pragma('dart2js:noInline')
+  static PreviewInvitationResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PreviewInvitationResponse>(
+          PreviewInvitationResponse.$_createMessage);
+  static PreviewInvitationResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get trackId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set trackId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTrackId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTrackId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get trackName => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set trackName($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTrackName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTrackName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get ownerId => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set ownerId($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasOwnerId() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearOwnerId() => $_clearField(3);
+
+  /// Empty when the owner has no name.
+  @$pb.TagNumber(4)
+  $core.String get ownerName => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set ownerName($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasOwnerName() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearOwnerName() => $_clearField(4);
+
+  /// Empty when the owner has no photo.
+  @$pb.TagNumber(5)
+  $core.String get ownerAvatarUrl => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set ownerAvatarUrl($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasOwnerAvatarUrl() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearOwnerAvatarUrl() => $_clearField(5);
+
+  /// contributor or follower.
+  @$pb.TagNumber(6)
+  $core.String get role => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set role($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasRole() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearRole() => $_clearField(6);
+
+  /// The caller already has everything the link offers.
+  @$pb.TagNumber(7)
+  $core.bool get joined => $_getBF(6);
+  @$pb.TagNumber(7)
+  set joined($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasJoined() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearJoined() => $_clearField(7);
+}
+
 class RedeemInvitationRequest extends $pb.GeneratedMessage {
   factory RedeemInvitationRequest({
     $core.String? inviteCode,
@@ -3877,6 +4074,12 @@ class DaymarkServiceApi {
           $pb.ClientContext? ctx, CreateInvitationRequest request) =>
       _client.invoke<CreateInvitationResponse>(ctx, 'DaymarkService',
           'CreateInvitation', request, CreateInvitationResponse());
+
+  /// What a share link invites the caller to, before they accept it.
+  $async.Future<PreviewInvitationResponse> previewInvitation(
+          $pb.ClientContext? ctx, PreviewInvitationRequest request) =>
+      _client.invoke<PreviewInvitationResponse>(ctx, 'DaymarkService',
+          'PreviewInvitation', request, PreviewInvitationResponse());
   $async.Future<RedeemInvitationResponse> redeemInvitation(
           $pb.ClientContext? ctx, RedeemInvitationRequest request) =>
       _client.invoke<RedeemInvitationResponse>(ctx, 'DaymarkService',

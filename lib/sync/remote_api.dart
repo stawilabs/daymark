@@ -84,6 +84,29 @@ class DiscoveredTrack {
   final DateTime? lastEntryAt;
 }
 
+/// What a share link offers, shown before the user accepts it.
+class InvitationPreview {
+  const InvitationPreview({
+    required this.trackId,
+    required this.trackName,
+    required this.ownerId,
+    required this.role,
+    this.ownerName,
+    this.ownerAvatarUrl,
+    this.joined = false,
+  });
+
+  final String trackId;
+  final String trackName;
+  final String ownerId;
+  final MemberRole role;
+  final String? ownerName;
+  final String? ownerAvatarUrl;
+
+  /// The user already has everything the link offers.
+  final bool joined;
+}
+
 class PersonResult {
   const PersonResult(this.id, this.username, this.displayName);
 
@@ -144,6 +167,9 @@ abstract class RemoteApi {
   Future<void> deleteAccount();
 
   Future<PullResult> pull(DateTime? since);
+
+  /// What a share link invites the user to.
+  Future<InvitationPreview> previewInvitation(String code);
 
   /// Joins a track through a share-link code; returns the track id.
   Future<String> redeemInvitation(String code);

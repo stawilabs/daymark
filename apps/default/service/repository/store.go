@@ -175,6 +175,14 @@ func (s *Store) CreateInvitation(ctx context.Context, caller string, i *daymarkv
 		i.GetId(), i.GetTrackId(), caller, i.GetInviteCode(), i.GetRole(), expiresAt)
 }
 
+// PreviewInvitation tells what a share link invites the caller to.
+func (s *Store) PreviewInvitation(
+	ctx context.Context, caller, code string,
+) (*daymarkv1.PreviewInvitationResponse, error) {
+	out := &daymarkv1.PreviewInvitationResponse{}
+	return out, s.query(ctx, caller, out, "SELECT preview_invitation(?)", code)
+}
+
 // RedeemInvitation joins a track through a share link; returns the track id.
 func (s *Store) RedeemInvitation(ctx context.Context, caller, code string) (string, error) {
 	out := &daymarkv1.Member{}

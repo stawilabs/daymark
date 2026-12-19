@@ -32,6 +32,8 @@ service DaymarkService {
   // Adds a person to a track the caller owns.
   rpc AddMember(AddMemberRequest) returns (AddMemberResponse) {}
   rpc CreateInvitation(CreateInvitationRequest) returns (CreateInvitationResponse) {}
+  // What a share link invites the caller to, before they accept it.
+  rpc PreviewInvitation(PreviewInvitationRequest) returns (PreviewInvitationResponse) {}
   rpc RedeemInvitation(RedeemInvitationRequest) returns (RedeemInvitationResponse) {}
 
   // Everything the caller can see that changed since a previous server_time.
@@ -229,6 +231,23 @@ message CreateInvitationRequest {
   google.protobuf.Timestamp expires_at = 5;
 }
 message CreateInvitationResponse {}
+
+message PreviewInvitationRequest {
+  string invite_code = 1;
+}
+message PreviewInvitationResponse {
+  string track_id = 1;
+  string track_name = 2;
+  string owner_id = 3;
+  // Empty when the owner has no name.
+  string owner_name = 4;
+  // Empty when the owner has no photo.
+  string owner_avatar_url = 5;
+  // contributor or follower.
+  string role = 6;
+  // The caller already has everything the link offers.
+  bool joined = 7;
+}
 
 message RedeemInvitationRequest {
   string invite_code = 1;

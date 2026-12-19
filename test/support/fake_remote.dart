@@ -338,6 +338,25 @@ class FakeRemote implements RemoteApi {
       Map.of(row)..remove('_t');
 
   @override
+  Future<InvitationPreview> previewInvitation(String code) async {
+    _check(code);
+    final inv = invitations[code];
+    if (inv == null) {
+      throw const RemoteException('invalid code', permanent: true);
+    }
+    final track = tracks[inv['track_id']]!;
+    final owner = track['owner_id'] as String;
+    return InvitationPreview(
+      trackId: track['id'] as String,
+      trackName: track['name'] as String,
+      ownerId: owner,
+      ownerName: profiles[owner]?['display_name'] as String?,
+      role: MemberRole.fromCode(inv['role'] as String),
+      joined: members.containsKey('${track['id']}|$me'),
+    );
+  }
+
+  @override
   Future<String> redeemInvitation(String code) async {
     final inv = invitations[code];
     if (inv == null)

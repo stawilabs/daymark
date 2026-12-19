@@ -732,6 +732,42 @@ const CreateInvitationResponse$json = {
 final $typed_data.Uint8List createInvitationResponseDescriptor =
     $convert.base64Decode('ChhDcmVhdGVJbnZpdGF0aW9uUmVzcG9uc2U=');
 
+@$core.Deprecated('Use previewInvitationRequestDescriptor instead')
+const PreviewInvitationRequest$json = {
+  '1': 'PreviewInvitationRequest',
+  '2': [
+    {'1': 'invite_code', '3': 1, '4': 1, '5': 9, '10': 'inviteCode'},
+  ],
+};
+
+/// Descriptor for `PreviewInvitationRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List previewInvitationRequestDescriptor =
+    $convert.base64Decode(
+        'ChhQcmV2aWV3SW52aXRhdGlvblJlcXVlc3QSHwoLaW52aXRlX2NvZGUYASABKAlSCmludml0ZU'
+        'NvZGU=');
+
+@$core.Deprecated('Use previewInvitationResponseDescriptor instead')
+const PreviewInvitationResponse$json = {
+  '1': 'PreviewInvitationResponse',
+  '2': [
+    {'1': 'track_id', '3': 1, '4': 1, '5': 9, '10': 'trackId'},
+    {'1': 'track_name', '3': 2, '4': 1, '5': 9, '10': 'trackName'},
+    {'1': 'owner_id', '3': 3, '4': 1, '5': 9, '10': 'ownerId'},
+    {'1': 'owner_name', '3': 4, '4': 1, '5': 9, '10': 'ownerName'},
+    {'1': 'owner_avatar_url', '3': 5, '4': 1, '5': 9, '10': 'ownerAvatarUrl'},
+    {'1': 'role', '3': 6, '4': 1, '5': 9, '10': 'role'},
+    {'1': 'joined', '3': 7, '4': 1, '5': 8, '10': 'joined'},
+  ],
+};
+
+/// Descriptor for `PreviewInvitationResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List previewInvitationResponseDescriptor = $convert.base64Decode(
+    'ChlQcmV2aWV3SW52aXRhdGlvblJlc3BvbnNlEhkKCHRyYWNrX2lkGAEgASgJUgd0cmFja0lkEh'
+    '0KCnRyYWNrX25hbWUYAiABKAlSCXRyYWNrTmFtZRIZCghvd25lcl9pZBgDIAEoCVIHb3duZXJJ'
+    'ZBIdCgpvd25lcl9uYW1lGAQgASgJUglvd25lck5hbWUSKAoQb3duZXJfYXZhdGFyX3VybBgFIA'
+    'EoCVIOb3duZXJBdmF0YXJVcmwSEgoEcm9sZRgGIAEoCVIEcm9sZRIWCgZqb2luZWQYByABKAhS'
+    'BmpvaW5lZA==');
+
 @$core.Deprecated('Use redeemInvitationRequestDescriptor instead')
 const RedeemInvitationRequest$json = {
   '1': 'RedeemInvitationRequest',
@@ -1259,6 +1295,12 @@ const $core.Map<$core.String, $core.dynamic> DaymarkServiceBase$json = {
       '4': {}
     },
     {
+      '1': 'PreviewInvitation',
+      '2': '.daymark.v1.PreviewInvitationRequest',
+      '3': '.daymark.v1.PreviewInvitationResponse',
+      '4': {}
+    },
+    {
       '1': 'RedeemInvitation',
       '2': '.daymark.v1.RedeemInvitationRequest',
       '3': '.daymark.v1.RedeemInvitationResponse',
@@ -1347,6 +1389,8 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.daymark.v1.AddMemberResponse': AddMemberResponse$json,
   '.daymark.v1.CreateInvitationRequest': CreateInvitationRequest$json,
   '.daymark.v1.CreateInvitationResponse': CreateInvitationResponse$json,
+  '.daymark.v1.PreviewInvitationRequest': PreviewInvitationRequest$json,
+  '.daymark.v1.PreviewInvitationResponse': PreviewInvitationResponse$json,
   '.daymark.v1.RedeemInvitationRequest': RedeemInvitationRequest$json,
   '.daymark.v1.RedeemInvitationResponse': RedeemInvitationResponse$json,
   '.daymark.v1.PullChangesRequest': PullChangesRequest$json,
@@ -1389,19 +1433,21 @@ final $typed_data.Uint8List daymarkServiceDescriptor = $convert.base64Decode(
     'RkTWVtYmVyEhwuZGF5bWFyay52MS5BZGRNZW1iZXJSZXF1ZXN0Gh0uZGF5bWFyay52MS5BZGRN'
     'ZW1iZXJSZXNwb25zZSIAEl8KEENyZWF0ZUludml0YXRpb24SIy5kYXltYXJrLnYxLkNyZWF0ZU'
     'ludml0YXRpb25SZXF1ZXN0GiQuZGF5bWFyay52MS5DcmVhdGVJbnZpdGF0aW9uUmVzcG9uc2Ui'
-    'ABJfChBSZWRlZW1JbnZpdGF0aW9uEiMuZGF5bWFyay52MS5SZWRlZW1JbnZpdGF0aW9uUmVxdW'
-    'VzdBokLmRheW1hcmsudjEuUmVkZWVtSW52aXRhdGlvblJlc3BvbnNlIgASUAoLUHVsbENoYW5n'
-    'ZXMSHi5kYXltYXJrLnYxLlB1bGxDaGFuZ2VzUmVxdWVzdBofLmRheW1hcmsudjEuUHVsbENoYW'
-    '5nZXNSZXNwb25zZSIAElkKDkRpc2NvdmVyVHJhY2tzEiEuZGF5bWFyay52MS5EaXNjb3ZlclRy'
-    'YWNrc1JlcXVlc3QaIi5kYXltYXJrLnYxLkRpc2NvdmVyVHJhY2tzUmVzcG9uc2UiABJTCgxTZW'
-    'FyY2hQZW9wbGUSHy5kYXltYXJrLnYxLlNlYXJjaFBlb3BsZVJlcXVlc3QaIC5kYXltYXJrLnYx'
-    'LlNlYXJjaFBlb3BsZVJlc3BvbnNlIgASTQoKU2V0QmxvY2tlZBIdLmRheW1hcmsudjEuU2V0Qm'
-    'xvY2tlZFJlcXVlc3QaHi5kYXltYXJrLnYxLlNldEJsb2NrZWRSZXNwb25zZSIAEkEKBlJlcG9y'
-    'dBIZLmRheW1hcmsudjEuUmVwb3J0UmVxdWVzdBoaLmRheW1hcmsudjEuUmVwb3J0UmVzcG9uc2'
-    'UiABJNCgpEZWxldGVEYXRhEh0uZGF5bWFyay52MS5EZWxldGVEYXRhUmVxdWVzdBoeLmRheW1h'
-    'cmsudjEuRGVsZXRlRGF0YVJlc3BvbnNlIgASVgoNRGVsZXRlQWNjb3VudBIgLmRheW1hcmsudj'
-    'EuRGVsZXRlQWNjb3VudFJlcXVlc3QaIS5kYXltYXJrLnYxLkRlbGV0ZUFjY291bnRSZXNwb25z'
-    'ZSIAElkKDkNyZWF0ZUFjdGl2aXR5EiEuZGF5bWFyay52MS5DcmVhdGVBY3Rpdml0eVJlcXVlc3'
-    'QaIi5kYXltYXJrLnYxLkNyZWF0ZUFjdGl2aXR5UmVzcG9uc2UiABJlChJHZXRBY3Rpdml0eVJh'
-    'bmtpbmcSJS5kYXltYXJrLnYxLkdldEFjdGl2aXR5UmFua2luZ1JlcXVlc3QaJi5kYXltYXJrLn'
-    'YxLkdldEFjdGl2aXR5UmFua2luZ1Jlc3BvbnNlIgA=');
+    'ABJiChFQcmV2aWV3SW52aXRhdGlvbhIkLmRheW1hcmsudjEuUHJldmlld0ludml0YXRpb25SZX'
+    'F1ZXN0GiUuZGF5bWFyay52MS5QcmV2aWV3SW52aXRhdGlvblJlc3BvbnNlIgASXwoQUmVkZWVt'
+    'SW52aXRhdGlvbhIjLmRheW1hcmsudjEuUmVkZWVtSW52aXRhdGlvblJlcXVlc3QaJC5kYXltYX'
+    'JrLnYxLlJlZGVlbUludml0YXRpb25SZXNwb25zZSIAElAKC1B1bGxDaGFuZ2VzEh4uZGF5bWFy'
+    'ay52MS5QdWxsQ2hhbmdlc1JlcXVlc3QaHy5kYXltYXJrLnYxLlB1bGxDaGFuZ2VzUmVzcG9uc2'
+    'UiABJZCg5EaXNjb3ZlclRyYWNrcxIhLmRheW1hcmsudjEuRGlzY292ZXJUcmFja3NSZXF1ZXN0'
+    'GiIuZGF5bWFyay52MS5EaXNjb3ZlclRyYWNrc1Jlc3BvbnNlIgASUwoMU2VhcmNoUGVvcGxlEh'
+    '8uZGF5bWFyay52MS5TZWFyY2hQZW9wbGVSZXF1ZXN0GiAuZGF5bWFyay52MS5TZWFyY2hQZW9w'
+    'bGVSZXNwb25zZSIAEk0KClNldEJsb2NrZWQSHS5kYXltYXJrLnYxLlNldEJsb2NrZWRSZXF1ZX'
+    'N0Gh4uZGF5bWFyay52MS5TZXRCbG9ja2VkUmVzcG9uc2UiABJBCgZSZXBvcnQSGS5kYXltYXJr'
+    'LnYxLlJlcG9ydFJlcXVlc3QaGi5kYXltYXJrLnYxLlJlcG9ydFJlc3BvbnNlIgASTQoKRGVsZX'
+    'RlRGF0YRIdLmRheW1hcmsudjEuRGVsZXRlRGF0YVJlcXVlc3QaHi5kYXltYXJrLnYxLkRlbGV0'
+    'ZURhdGFSZXNwb25zZSIAElYKDURlbGV0ZUFjY291bnQSIC5kYXltYXJrLnYxLkRlbGV0ZUFjY2'
+    '91bnRSZXF1ZXN0GiEuZGF5bWFyay52MS5EZWxldGVBY2NvdW50UmVzcG9uc2UiABJZCg5DcmVh'
+    'dGVBY3Rpdml0eRIhLmRheW1hcmsudjEuQ3JlYXRlQWN0aXZpdHlSZXF1ZXN0GiIuZGF5bWFyay'
+    '52MS5DcmVhdGVBY3Rpdml0eVJlc3BvbnNlIgASZQoSR2V0QWN0aXZpdHlSYW5raW5nEiUuZGF5'
+    'bWFyay52MS5HZXRBY3Rpdml0eVJhbmtpbmdSZXF1ZXN0GiYuZGF5bWFyay52MS5HZXRBY3Rpdm'
+    'l0eVJhbmtpbmdSZXNwb25zZSIA');

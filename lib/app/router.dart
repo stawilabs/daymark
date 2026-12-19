@@ -133,17 +133,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // A link that lost its code has nothing to accept.
+      GoRoute(path: '/join', redirect: (_, _) => '/following'),
       GoRoute(
-        path: '/join',
+        path: '/join/:code',
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const JoinScreen(),
-        routes: [
-          GoRoute(
-            path: ':code',
-            parentNavigatorKey: _rootKey,
-            builder: (_, s) => JoinScreen(code: s.pathParameters['code']),
-          ),
-        ],
+        builder: (_, s) => JoinScreen(code: s.pathParameters['code']!),
       ),
     ],
   );

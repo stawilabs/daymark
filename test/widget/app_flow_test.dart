@@ -13,6 +13,7 @@ import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_remote.dart';
@@ -230,11 +231,88 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       shared.single,
-      matches(RegExp(r'https://daymark\.stawi\.org/join/[0-9A-Za-z]+')),
+      matches(
+        RegExp(
+          r'^Follow "Water" on Daymark: https://daymark\.stawi\.org/join/[0-9A-Za-z]+$',
+        ),
+      ),
     );
     expect(find.text('Only people you invite can see it.'), findsOneWidget);
     expect(remote.tracks[track.id]?['visibility'], 'shared');
 
+    await tearDownApp(tester);
+  });
+
+  /// Peter's link to his track, opened on this phone.
+  Future<GoRouter> openInvitation(WidgetTester tester) async {
+    remote
+      ..serverTrack('t-peter', 'peter', visibility: 'shared')
+      ..profiles['peter'] = {'id': 'peter', 'display_name': 'Peter'}
+      ..invitations['goodlink'] = {'track_id': 't-peter', 'role': 'follower'};
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    ).read(routerProvider)..go('/join/goodlink');
+    await tester.pumpAndSettle();
+    return router;
+  }
+
+  testWidgets('a share link shows who invites and is accepted in one tap', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openInvitation(tester);
+    expect(find.text('Peter invited you to'), findsOneWidget);
+    expect(find.text('Running'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing, reason: 'no code to type');
+    expect(remote.members, isNot(contains('t-peter|john')));
+
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(remote.members, contains('t-peter|john'));
+    expect(find.textContaining('by Peter'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Running').hitTestable(), findsOneWidget);
+
+    await openInvitation(tester);
+    expect(find.text('Open track'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('an invitation can be left alone', (tester) async {
+    await pumpApp(tester);
+    await openInvitation(tester);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not following anything yet'), findsOneWidget);
+    expect(remote.members, isNot(contains('t-peter|john')));
+    await tearDownApp(tester);
+  });
+
+  testWidgets('an invitation opens once the phone is back online', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    remote.offline = true;
+    await openInvitation(tester);
+    expect(find.textContaining('You are offline'), findsOneWidget);
+    remote.offline = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Accept'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('a link that has ended says so', (tester) async {
+    await pumpApp(tester);
+    final router = await openInvitation(tester);
+    router.go('/join/oldlink');
+    await tester.pumpAndSettle();
+    expect(find.text('This invitation no longer works'), findsOneWidget);
+    router.go('/join');
+    await tester.pumpAndSettle();
+    expect(find.text('Not following anything yet'), findsOneWidget);
     await tearDownApp(tester);
   });
 
