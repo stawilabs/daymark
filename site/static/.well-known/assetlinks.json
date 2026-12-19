@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.stawi.daymark",
+      "sha256_cert_fingerprints": [
+        "02:F7:A8:0A:A0:CA:EF:67:4E:BA:26:05:F8:D1:2F:DE:F7:70:7D:F9:20:D4:7A:17:01:24:ED:9B:EA:F7:B7:FB",
+        "1F:93:9F:F5:F7:7E:28:8D:E4:2E:18:53:40:8F:38:3D:51:D7:62:8B:52:62:EC:EB:7E:F8:7C:E8:93:85:F9:5C"
+      ]
+    }
+  }
+]

@@ -25,10 +25,9 @@ class FollowingScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Following'),
           actions: [
-            IconButton(
-              tooltip: 'Join with a code',
-              icon: const Icon(Icons.qr_code_2_rounded),
+            TextButton(
               onPressed: () => context.push('/join'),
+              child: const Text('Join'),
             ),
             const SyncIndicator(),
           ],

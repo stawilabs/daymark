@@ -95,9 +95,9 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
       appBar: AppBar(
         actions: [
           if (view.isOwner) ...[
-            IconButton(
-              tooltip: 'Share',
-              icon: const Icon(Icons.ios_share_rounded),
+            TextButton.icon(
+              icon: const Icon(Icons.share_rounded),
+              label: const Text('Share'),
               onPressed: () => showShareSheet(context, track),
             ),
             IconButton(

@@ -28,8 +28,8 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Share links: https://daymark.stawi.org/join/<code>. Verifying
-                 them as App Links needs /.well-known/assetlinks.json on that host. -->
+            <!-- Share links: https://daymark.stawi.org/join/<code>, verified by
+                 site/static/.well-known/assetlinks.json. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

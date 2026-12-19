@@ -1,0 +1,21 @@
+{{ define "main" }}
+<div class="band band-orange">
+  {{ partial "header.html" . }}
+  <div class="wrap page-head">
+    <h1>{{ .Title }}</h1>
+    <p class="page-lede">{{ .Params.lede }}</p>
+  </div>
+</div>
+<main id="main" class="wrap prose">
+  <div id="invite" hidden>
+    <p><a class="button" id="open">Open in Daymark</a></p>
+    <p>Nothing happened? Open Daymark, go to <strong>Following</strong>, then <strong>Join</strong>, and enter this code:</p>
+    <p class="invite-code" id="code"></p>
+  </div>
+  <p id="no-code">Open the full link you were sent, or enter its code in Daymark under <strong>Following</strong>, then <strong>Join</strong>.</p>
+  <h2>Don't have Daymark yet?</h2>
+  <p>It's an Android app, coming soon to Google Play. Keep this link: it works for 14 days after it was made.</p>
+</main>
+{{- $js := resources.Get "js/join.js" | minify | fingerprint }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+{{ end }}

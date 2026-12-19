@@ -11,6 +11,7 @@ import 'package:daymark/sync/remote_api.dart';
 import 'package:daymark/sync/sync_engine.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -187,38 +188,55 @@ void main() {
     await tearDownApp(tester);
   });
 
-  testWidgets(
-    'a share link for a personal track asks to make it shared first',
-    (tester) async {
-      await pumpApp(tester);
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(DaymarkApp)),
-      );
-      final pending = container
-          .read(repositoryProvider)
-          .createTrack(
-            name: 'Water',
-            valueType: ValueType.number,
-            frequency: Frequency.daily,
-            visibility: TrackVisibility.personal,
-            aggregation: Aggregation.sum,
-          );
-      await tester.pumpAndSettle();
-      final track = await pending;
-      container.read(routerProvider).push('/track/${track.id}');
-      await tester.pumpAndSettle();
+  testWidgets('a personal track is shared with a link from the track list', (
+    tester,
+  ) async {
+    final shared = <String>[];
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      shared.add((call.arguments as Map)['text'] as String);
+      return 'sent';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-      await tester.tap(find.byTooltip('Share'));
-      await tester.pumpAndSettle();
-      expect(find.text('Make it shared'), findsOneWidget);
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    final repo = container.read(repositoryProvider);
+    final pending = repo.createTrack(
+      name: 'Water',
+      valueType: ValueType.number,
+      frequency: Frequency.daily,
+      visibility: TrackVisibility.personal,
+      aggregation: Aggregation.sum,
+    );
+    await tester.pumpAndSettle();
+    final track = await pending;
+    container.read(routerProvider).go('/tracks');
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Make it shared'));
-      await tester.pumpAndSettle();
-      expect(find.text('Share invite link'), findsOneWidget);
+    await tester.tap(find.byTooltip('Share Water').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Only you can see this track'), findsOneWidget);
+    expect(
+      container.read(trackViewProvider(track.id)).value?.track.visibility,
+      anyOf(isNull, TrackVisibility.personal),
+      reason: 'opening the sheet shares nothing',
+    );
 
-      await tearDownApp(tester);
-    },
-  );
+    await tester.tap(find.text('Share link'));
+    await tester.pumpAndSettle();
+    expect(
+      shared.single,
+      matches(RegExp(r'https://daymark\.stawi\.org/join/[0-9A-Za-z]+')),
+    );
+    expect(find.text('Only people you invite can see it.'), findsOneWidget);
+    expect(remote.tracks[track.id]?['visibility'], 'shared');
+
+    await tearDownApp(tester);
+  });
 
   testWidgets('discover lists public tracks and follows them', (tester) async {
     remote.discoverResults = [

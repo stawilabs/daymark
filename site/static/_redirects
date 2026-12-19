@@ -1,0 +1,2 @@
+/join/:code/ /join/:code 301
+/join/:code /join/ 200

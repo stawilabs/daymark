@@ -134,10 +134,12 @@ flutter run --dart-define=OAUTH2_CLIENT_ID=dchut1spf2t1vemum170
 # optional: DAYMARK_API_URL, OAUTH2_ISSUER_URL, OAUTH2_AUDIENCES, API_BASE_URL, PROFILE_URL, SHARE_LINK_BASE
 ```
 
-Share links are `https://daymark.stawi.org/join/<code>`. Android App Link
-verification needs `/.well-known/assetlinks.json` on that host. Until then,
-`org.stawi.daymark://app/join/<code>` works, and so does typing the code
-under Following → Join.
+Share links are `https://daymark.stawi.org/join/<code>`. Android opens them in
+the app when the app is signed with a certificate listed in
+`site/static/.well-known/assetlinks.json` (Play's signing key and the upload
+key). Elsewhere they open the website's invitation page, which links to
+`org.stawi.daymark://app/join/<code>` and shows the code to type under
+Following → Join.
 
 **iOS.** The `ios/` folder is not generated yet: iOS is disabled in this
 machine's Flutter config. On a Mac, run `flutter create --platforms ios .`,
