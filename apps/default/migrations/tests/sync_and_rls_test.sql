@@ -189,6 +189,35 @@ do $$ begin
   end;
 end $$;
 
+-- Sharing it again starts with nobody: no old member, no old link
+select pg_temp.act_as('john');
+select push_track(jsonb_build_object('id', '33333333-3333-3333-3333-333333333333', 'name', 'Group push-ups',
+  'value_type', 'number', 'unit', 'reps', 'frequency', 'daily', 'visibility', 'shared',
+  'aggregation', 'sum', 'version', 3, 'created_at', now(), 'updated_at', now()));
+select pg_temp.check((select count(*) from track_members where track_id = '33333333-3333-3333-3333-333333333333'
+  and deleted_at is null) = 1, 'only the owner is left on a track that was personal');
+select pg_temp.act_as('mary');
+select pg_temp.check((select count(*) from tracks where id = '33333333-3333-3333-3333-333333333333') = 0,
+  'sharing again does not bring former members back');
+do $$ begin
+  begin
+    perform redeem_invitation('JOINPUSHUPS1');
+    raise exception 'FAILED: an old link worked after the track was personal';
+  exception when no_data_found then raise notice 'ok: links made before are revoked';
+  end;
+end $$;
+select pg_temp.act_as('john');
+insert into track_invitations (id, track_id, invited_by, invite_code, role)
+values ('dddddddd-0000-0000-0000-000000000003', '33333333-3333-3333-3333-333333333333', 'john', 'JOINAGAIN001', 'follower');
+select pg_temp.act_as('mary');
+select redeem_invitation('JOINAGAIN001');
+select pg_temp.check((select count(*) from entries where track_id = '33333333-3333-3333-3333-333333333333') > 0,
+  'a new link lets a former member back in');
+select pg_temp.act_as('john');
+select push_track(jsonb_build_object('id', '33333333-3333-3333-3333-333333333333', 'name', 'Group push-ups',
+  'value_type', 'number', 'unit', 'reps', 'frequency', 'daily', 'visibility', 'personal',
+  'aggregation', 'sum', 'version', 4, 'created_at', now(), 'updated_at', now()));
+
 -- Peter unfollows (tombstone) and pull reports it
 select pg_temp.act_as('peter');
 select set_config('test.before', clock_timestamp()::text, false);
