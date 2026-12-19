@@ -46,7 +46,12 @@ class RuntimeTransport implements connect.Transport {
           body: body,
         );
         final headers = connect.Headers();
-        res.headers.forEach(headers.add);
+        // The platform HTTP client has already unpacked the body but leaves the
+        // header, which Connect would refuse or unpack a second time.
+        res.headers.forEach((name, value) {
+          if (name.toLowerCase() != 'content-encoding')
+            headers.add(name, value);
+        });
         return connect.HttpResponse(
           res.status,
           headers,

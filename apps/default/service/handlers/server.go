@@ -30,6 +30,9 @@ func NewServer(
 	daymarkv1connect.RegisterDaymarkServiceHandler(server, NewDaymark(store))
 
 	mux := http.NewServeMux()
-	connecthttp.Mount(mux, server, connecthttp.WithReadMaxBytes(maxRequestBytes))
+	// No compression: app 1.2.0 refuses compressed replies, although its HTTP
+	// client has unpacked them.
+	connecthttp.Mount(mux, server,
+		connecthttp.WithReadMaxBytes(maxRequestBytes), connecthttp.WithCompressors())
 	return mux, nil
 }
