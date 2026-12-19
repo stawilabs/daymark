@@ -9,14 +9,18 @@ import 'package:connectrpc/protocol/connect.dart' as connect_protocol;
 /// Connect transport whose HTTP calls go through [AuthRuntime.send], so
 /// Antinvestor services are called with the runtime's own (possibly
 /// DPoP-bound) token. `send` returns error responses instead of throwing, so
-/// Connect errors keep their code, message and details. Unary only.
+/// Connect errors keep their code, message and details. Requests and replies are
+/// sent whole, so streams suit small uploads, not long-lived calls.
 class RuntimeTransport implements connect.Transport {
-  RuntimeTransport({required AuthRuntime runtime, required Uri baseUrl})
-    : _delegate = connect_protocol.Transport(
-        baseUrl: baseUrl.toString(),
-        codec: const connect_protobuf.ProtoCodec(),
-        httpClient: _httpClient(runtime, baseUrl),
-      );
+  RuntimeTransport({
+    required AuthRuntime runtime,
+    required Uri baseUrl,
+    Duration? timeout,
+  }) : _delegate = connect_protocol.Transport(
+         baseUrl: baseUrl.toString(),
+         codec: const connect_protobuf.ProtoCodec(),
+         httpClient: _httpClient(runtime, baseUrl, timeout),
+       );
 
   final connect.Transport _delegate;
 
@@ -33,32 +37,37 @@ class RuntimeTransport implements connect.Transport {
     connect.Spec<I, O> spec,
     Stream<I> input, [
     connect.CallOptions? options,
-  ]) => throw UnimplementedError('Streaming RPCs are not supported');
+  ]) => _delegate.stream(spec, input, options);
 
-  static connect.HttpClient _httpClient(AuthRuntime runtime, Uri baseUrl) =>
-      (connect.HttpRequest req) async {
-        final body = await _collect(req.body);
-        final url = Uri.parse(req.url);
-        final res = await runtime.send(
-          url.hasScheme ? url.toString() : baseUrl.resolveUri(url).toString(),
-          method: req.method,
-          headers: {for (final h in req.header.entries) h.name: h.value},
-          body: body,
-        );
-        final headers = connect.Headers();
-        // The platform HTTP client has already unpacked the body but leaves the
-        // header, which Connect would refuse or unpack a second time.
-        res.headers.forEach((name, value) {
-          if (name.toLowerCase() != 'content-encoding')
-            headers.add(name, value);
-        });
-        return connect.HttpResponse(
-          res.status,
-          headers,
-          Stream<Uint8List>.value(res.body),
-          connect.Headers(),
-        );
-      };
+  static connect.HttpClient _httpClient(
+    AuthRuntime runtime,
+    Uri baseUrl,
+    Duration? timeout,
+  ) => (connect.HttpRequest req) async {
+    final body = await _collect(req.body);
+    final url = Uri.parse(req.url);
+    final res = await runtime.send(
+      url.hasScheme ? url.toString() : baseUrl.resolveUri(url).toString(),
+      method: req.method,
+      headers: {for (final h in req.header.entries) h.name: h.value},
+      body: body,
+      timeout: timeout,
+    );
+    final headers = connect.Headers();
+    // The platform HTTP client has already unpacked the body but leaves the
+    // header, which Connect would refuse or unpack a second time.
+    res.headers.forEach((name, value) {
+      if (name.toLowerCase() != 'content-encoding') {
+        headers.add(name, value);
+      }
+    });
+    return connect.HttpResponse(
+      res.status,
+      headers,
+      Stream<Uint8List>.value(res.body),
+      connect.Headers(),
+    );
+  };
 
   static Future<Uint8List> _collect(Stream<Uint8List>? body) async {
     if (body == null) return Uint8List(0);

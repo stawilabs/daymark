@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Daymark": a navigational beacon. Paper and ink, with one signal colour
 /// reserved for the things you act on and the numbers that matter.

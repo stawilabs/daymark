@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:antinvestor_auth_runtime/antinvestor_auth_runtime.dart';
+import 'package:antinvestor_ui_profile/my_profile.dart';
 import 'package:daymark/app/app.dart';
 import 'package:daymark/app/providers.dart';
 import 'package:daymark/app/router.dart';
@@ -7,7 +10,7 @@ import 'package:daymark/domain/track_types.dart';
 import 'package:daymark/sync/remote_api.dart';
 import 'package:daymark/sync/sync_engine.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,8 +29,11 @@ void main() {
   late AppDatabase db;
   late FakeRemote remote;
 
+  var accountUpdates = 0;
+
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
+    accountUpdates = 0;
     remote = FakeRemote(me: 'john');
   });
 
@@ -43,9 +49,20 @@ void main() {
         overrides: [
           missingConfigProvider.overrideWithValue(const []),
           authRuntimeProvider.overrideWithValue(
-            WireRuntime((_, _) => throw UnimplementedError()),
+            WireRuntime((url, _) async {
+              expect(url, endsWith('/profile.v1.ProfileService/Update'));
+              accountUpdates++;
+              return ApiResponse(
+                status: 200,
+                headers: const {'content-type': 'application/proto'},
+                body: Uint8List(0),
+              );
+            }),
           ),
           databaseProvider.overrideWithValue(db),
+          myProfileRepositoryProvider.overrideWith(
+            (ref) => ref.watch(ownProfileEditorProvider),
+          ),
           remoteApiProvider.overrideWithValue(remote),
           sessionProvider.overrideWith(() => _SignedIn(user)),
           syncEngineProvider.overrideWith((ref) {
@@ -84,6 +101,31 @@ void main() {
     expect(find.text('Continue with Stawi account'), findsOneWidget);
     expect(find.text('Terms of use'), findsOneWidget);
     expect(find.text('Privacy policy'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('a new name is saved to the account and shown', (tester) async {
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DaymarkApp)),
+    );
+    await container.read(syncEngineProvider).sync();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Edit profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap to add a photo'), findsOneWidget);
+    expect(find.textContaining('Your photo is public'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'John Mark');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(accountUpdates, 1);
+    expect(find.text('Edit Profile'), findsNothing);
+    expect(find.text('John Mark'), findsOneWidget);
+    expect(remote.profiles['john']?['display_name'], 'John Mark');
     await tearDownApp(tester);
   });
 

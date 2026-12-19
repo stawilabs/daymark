@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:antinvestor_auth_runtime/antinvestor_auth_runtime.dart';
+import 'package:antinvestor_ui_profile/my_profile.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,6 +94,20 @@ final remoteApiProvider = Provider<RemoteApi>(
 final profileServiceProvider = Provider<ProfileService>(
   (ref) => ProfileService(ref.watch(authRuntimeProvider)),
 );
+
+/// Lets the shared profile screens read and save the user's own profile.
+final ownProfileEditorProvider = Provider<MyProfileRepository>((ref) {
+  final db = ref.watch(databaseProvider);
+  final me = ref.watch(meProvider);
+  return ref
+      .watch(profileServiceProvider)
+      .editor(
+        own: () => (db.select(
+          db.profiles,
+        )..where((p) => p.id.equals(me))).getSingleOrNull(),
+        save: ref.watch(repositoryProvider).saveOwnProfile,
+      );
+});
 
 final repositoryProvider = Provider<TrackRepository>((ref) {
   final repo = TrackRepository(

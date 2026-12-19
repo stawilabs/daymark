@@ -63,7 +63,7 @@ class GeolocatorSource implements LocationSource {
 class GeocodingResolver implements PlaceResolver {
   @override
   Future<Place?> resolve(double lat, double lng) async {
-    final marks = await placemarkFromCoordinates(lat, lng);
+    final marks = await Geocoding().placemarkFromCoordinates(lat, lng);
     if (marks.isEmpty) return null;
     final m = marks.first;
     String? clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();

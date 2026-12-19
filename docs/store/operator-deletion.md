@@ -31,6 +31,14 @@ It removes the person's Daymark points from Stawi's geolocation service (databas
    ```
 4. The second step follows a week later, as above. Then confirm by email from info@stawi.org, and mention the backups.
 
+### Their profile photo
+
+Removing or changing a photo in the app also deletes the old file. The file stays, open to anyone with its link, if that delete failed, or if an older app made the change. Deleting the Daymark account keeps the photo, because other Stawi apps use it. If they ask for a photo to be erased:
+
+1. Find every photo they have had, in the profile service's database: `select value, created_at from property_entries where profile_id = '<PROFILE_ID>' and key = 'avatar_url' and value <> '';`. The media id is the last part of each link.
+2. If they still use that photo, ask them to remove it in the app first. Other Stawi apps show it too.
+3. Call `files.v1.FilesService/DeleteContent` with that `media_id`, signed in as an administrator, then check that the link no longer opens.
+
 If they still have the app on a phone, ask them to sign out there first: it would send their name again.
 
 ## What stays

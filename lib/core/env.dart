@@ -24,6 +24,12 @@ abstract final class Env {
     defaultValue: 'https://api.stawi.org/profile',
   );
 
+  /// Antinvestor files service (profile photos).
+  static const filesUrl = String.fromEnvironment(
+    'FILES_URL',
+    defaultValue: 'https://api.stawi.org/files',
+  );
+
   /// Antinvestor geolocation service (location points).
   static const geolocationUrl = String.fromEnvironment(
     'GEOLOCATION_URL',

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:antinvestor_ui_profile/my_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/env.dart';
 import '../features/auth/sign_in_screen.dart';
@@ -87,6 +88,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        parentNavigatorKey: _rootKey,
+        builder: (context, _) => MyProfileEditScreen(
+          onDone: () =>
+              context.canPop() ? context.pop() : context.go('/profile'),
+          photoNote:
+              'Your photo is public, and appears in every Stawi app you use.',
+          recoverLostPhoto: true,
+        ),
       ),
       GoRoute(
         path: '/places',

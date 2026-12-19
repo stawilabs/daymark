@@ -1,7 +1,7 @@
 ---
 title: "Daymark privacy policy"
 description: "What the Daymark app collects, where it is stored, who can see it, and how to delete your account."
-lede: "Effective 18 December 2026"
+lede: "Effective 19 December 2026"
 ---
 
 <div class="summary">
@@ -17,13 +17,14 @@ Daymark is an app by Stawi. You sign in with your Stawi account, the same accoun
 ## What Daymark collects
 
 - **Account details:** your Stawi profile id, and the display name, username and profile picture link from your Stawi profile. Daymark uses these to show who recorded an entry or owns a track.
+- **Profile photo (optional):** if you add one, the photo you choose or take. It is made smaller on your phone, then stored by Stawi's file service and used in every Stawi app. Anyone who has its link can open it without signing in. Before the photo leaves your phone, Daymark removes the details your camera saved inside the file, such as where it was taken. Daymark opens the camera or your photos only when you ask.
 - **What you record:** each track you create (name, description, unit, how often it is measured, who can see it, and the activity it is linked to, if any) and each entry (value, optional note, time recorded). Tracks can hold anything you choose to measure, including health or financial figures. Please only record what you are comfortable storing.
 - **Sharing relationships:** which tracks you own, contribute to or follow, the invitation links you create, and whether you want notices for a track.
 - **Location, only if you allow it:** the precise position where you recorded an entry, and the town and country it falls in. See [Location](#location) below.
 - **Ranking settings:** whether you take part in anonymous rankings.
 - **Reports and blocks:** who you have blocked and, if you report something, your report with a copy of what you reported. Only our team sees reports.
 
-Daymark does not collect your contacts, photos, device identifiers for advertising, or usage analytics.
+Daymark does not collect your contacts, any other photos, device identifiers for advertising, or usage analytics.
 
 ## How it is used
 
@@ -56,7 +57,7 @@ Your data is stored on your device in a local database, so the app works offline
 
 ## How long we keep it
 
-We keep your data, including location coordinates, while your account exists, and delete it when you delete it or your account. When you delete a track or an entry, its contents are erased from our server at once; an empty record marked deleted stays, so the deletion reaches the people it was shared with. Signing out removes your Daymark data from that device. Backups keep deleted data for up to 14 more days. Reports are kept while we need them to keep people safe, even if the content is deleted. If an account was suspended or blocked by someone, we keep its id, without a name, after it is deleted.
+We keep your data, including location coordinates, while your account exists, and delete it when you delete it or your account. When you delete a track or an entry, its contents are erased from our server at once; an empty record marked deleted stays, so the deletion reaches the people it was shared with. Signing out removes your Daymark data from that device. Changing or removing your profile photo in Daymark also deletes the old file. If you were offline at that moment or changed it in another app, the file may remain; email [info@stawi.org](mailto:info@stawi.org) and we will delete it. Backups keep deleted data for up to 14 more days. Reports are kept while we need them to keep people safe, even if the content is deleted. If an account was suspended or blocked by someone, we keep its id, without a name, after it is deleted.
 
 ## Deleting your data
 
