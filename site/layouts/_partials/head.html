@@ -5,6 +5,9 @@
 {{- $desc := .Description | default site.Params.description }}
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $desc }}">
+{{- with .Params.robots }}
+<meta name="robots" content="{{ . }}">
+{{- end }}
 <link rel="canonical" href="{{ .Permalink }}">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EA6236">

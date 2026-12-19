@@ -259,3 +259,11 @@ a { color: inherit; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .hero-shot .phone { transform: none; }
 }
+
+/* Invitation page */
+[hidden] { display: none !important; }
+.prose a.button {
+  display: inline-block; padding: 14px 28px; border-radius: 999px;
+  background: var(--accent); color: var(--paper); font-weight: 600; text-decoration: none;
+}
+.invite-code { font: 600 26px/1.3 var(--head); letter-spacing: .06em; overflow-wrap: anywhere; user-select: all; }

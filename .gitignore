@@ -56,5 +56,6 @@ WORK_STATE.md
 
 # Marketing site build output
 /site/public/
+/site/.wrangler/
 /site/resources/
 /site/.hugo_build.lock

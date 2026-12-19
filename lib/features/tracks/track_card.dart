@@ -7,6 +7,7 @@ import '../../data/track_repository.dart';
 import '../../shared/widgets.dart';
 import 'entry_sheet.dart';
 import 'history_chart.dart';
+import 'share_sheet.dart';
 import 'track_summary.dart';
 
 /// A track at a glance: what it is, its value for the current period,
@@ -125,12 +126,24 @@ class TrackCard extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (view.canRecord)
-                    IconButton.filled(
-                      tooltip: 'Record ${view.track.name}',
-                      onPressed: () => showEntrySheet(context, ref, view.track),
-                      icon: const Icon(Icons.add_rounded),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (view.isOwner)
+                        IconButton(
+                          tooltip: 'Share ${view.track.name}',
+                          onPressed: () => showShareSheet(context, view.track),
+                          icon: const Icon(Icons.share_rounded),
+                        ),
+                      if (view.canRecord)
+                        IconButton.filled(
+                          tooltip: 'Record ${view.track.name}',
+                          onPressed: () =>
+                              showEntrySheet(context, ref, view.track),
+                          icon: const Icon(Icons.add_rounded),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),

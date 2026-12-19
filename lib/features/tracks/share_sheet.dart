@@ -19,8 +19,8 @@ Future<void> showShareSheet(BuildContext context, Track track) =>
       builder: (_) => ShareSheet(track: track),
     );
 
-/// The owner decides who sees a track: a link for followers or
-/// contributors, or adding people by name.
+/// The owner decides who sees a track: a link to view it or add entries, or
+/// adding people by name.
 class ShareSheet extends ConsumerStatefulWidget {
   const ShareSheet({super.key, required this.track});
 
@@ -42,14 +42,21 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
     super.dispose();
   }
 
-  Future<void> _makeShared() async {
-    final repo = ref.read(repositoryProvider);
-    await repo.updateTrack(
-      widget.track.copyWith(visibility: TrackVisibility.shared),
-    );
+  /// Inviting someone is what makes a personal track shared.
+  Future<void> _makeShared(Track track) async {
+    if (track.visibility != TrackVisibility.personal) return;
+    await ref
+        .read(repositoryProvider)
+        .updateTrack(track.copyWith(visibility: TrackVisibility.shared));
+  }
+
+  Future<void> _add(Track track, String personId) async {
+    await _makeShared(track);
+    await ref.read(repositoryProvider).addMember(track.id, personId, _role);
   }
 
   Future<void> _shareLink(Track track) async {
+    await _makeShared(track);
     final invitation = await ref
         .read(repositoryProvider)
         .createInvitation(track.id, role: _role);
@@ -111,32 +118,6 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
     final people = ref.watch(peopleProvider).value ?? const <String, Person>{};
     final others = members.where((m) => m.role != MemberRole.owner).toList();
 
-    if (track.visibility == TrackVisibility.personal) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Share "${track.name}"', style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(
-              'This track is personal, so only you can see it. Make it shared '
-              'to invite people with a link.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: c.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _makeShared,
-              child: const Text('Make it shared'),
-            ),
-          ],
-        ),
-      );
-    }
-
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ListView(
@@ -146,9 +127,15 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
           Text('Share "${track.name}"', style: theme.textTheme.headlineSmall),
           const SizedBox(height: 4),
           Text(
-            track.visibility == TrackVisibility.public
-                ? 'Public: anyone can find and follow it. Links can also invite contributors.'
-                : 'Shared: only people you invite can see it.',
+            switch (track.visibility) {
+              TrackVisibility.personal =>
+                'Only you can see this track now. People you invite will see '
+                    'all its entries and notes, but never your location.',
+              TrackVisibility.shared => 'Only people you invite can see it.',
+              TrackVisibility.public =>
+                'Anyone can find and follow it. A link takes people straight '
+                    'to it.',
+            },
             style: theme.textTheme.bodyMedium?.copyWith(
               color: c.onSurfaceVariant,
             ),
@@ -158,12 +145,12 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
             segments: const [
               ButtonSegment(
                 value: MemberRole.follower,
-                label: Text('Can follow'),
+                label: Text('Can view'),
                 icon: Icon(Icons.visibility_outlined),
               ),
               ButtonSegment(
                 value: MemberRole.contributor,
-                label: Text('Can contribute'),
+                label: Text('Can add entries'),
                 icon: Icon(Icons.group_add_outlined),
               ),
             ],
@@ -174,7 +161,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
           FilledButton.icon(
             onPressed: () => _shareLink(track),
             icon: const Icon(Icons.link_rounded),
-            label: const Text('Share invite link'),
+            label: const Text('Share link'),
           ),
           const SizedBox(height: 6),
           Text(
@@ -210,9 +197,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
               trailing: members.any((m) => m.userId == p.id)
                   ? const Icon(Icons.check_rounded)
                   : TextButton(
-                      onPressed: () => ref
-                          .read(repositoryProvider)
-                          .addMember(track.id, p.id, _role),
+                      onPressed: () => _add(track, p.id),
                       child: const Text('Add'),
                     ),
             ),
