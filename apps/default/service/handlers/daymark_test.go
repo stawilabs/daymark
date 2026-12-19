@@ -1,6 +1,7 @@
 package handlers_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -659,5 +660,23 @@ func (s *Suite) TestDeletion() {
 		_, err = e.as("ann").DeleteAccount(ctx, &daymarkv1.DeleteAccountRequest{})
 		require.NoError(t, err)
 		require.Contains(t, e.pull("bob", nil).GetRevoked(), track.GetId())
+	})
+}
+
+// App 1.2.0 refuses compressed replies, yet its HTTP client always offers gzip.
+func (s *Suite) TestRepliesAreNotCompressed() {
+	s.run(func(t *testing.T, e *env) {
+		body, err := proto.Marshal(&daymarkv1.UpsertProfileRequest{Profile: &daymarkv1.Profile{Id: "ann"}})
+		require.NoError(t, err)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
+			e.url+"/daymark.v1.DaymarkService/UpsertProfile", bytes.NewReader(body))
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/proto")
+		req.Header.Set("Accept-Encoding", "gzip")
+		res, err := (&tokenClient{token: "ann"}).Do(req)
+		require.NoError(t, err)
+		defer func() { _ = res.Body.Close() }()
+		require.Equal(t, http.StatusOK, res.StatusCode)
+		require.Empty(t, res.Header.Get("Content-Encoding"))
 	})
 }

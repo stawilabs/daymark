@@ -66,6 +66,18 @@ void main() {
 
   final at = DateTime.utc(2026, 12, 18, 9, 30, 0, 123, 456);
 
+  test('accepts replies the HTTP client has already decompressed', () async {
+    // As dart:io delivers them: plain bytes, with the header left in place.
+    for (final header in ['content-encoding', 'Content-Encoding']) {
+      runtime.onSend = (_, _) async => ApiResponse(
+        status: 200,
+        headers: {'content-type': 'application/proto', header: 'gzip'},
+        body: pb.UpsertProfileResponse().writeToBuffer(),
+      );
+      await remote.upsertProfile({'id': 'p1'});
+    }
+  });
+
   test('an entry of 0 survives the round trip', () async {
     final row = {
       'id': 'e1',
