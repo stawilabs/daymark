@@ -170,3 +170,8 @@ discovery, and in-app notices for new entries on followed tracks.
 Not yet: push notifications (the `notification_enabled` flag is stored and
 respected in-app), comments and messaging, removing a follower from a track,
 and caching avatar images offline.
+
+## License
+
+[Apache License 2.0](LICENSE). It covers the code, not the Daymark and Stawi
+names and logos.
