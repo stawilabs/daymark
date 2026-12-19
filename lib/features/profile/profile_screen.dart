@@ -1,10 +1,8 @@
-import 'package:drift/drift.dart' show Value;
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
-import '../../data/database.dart';
 import '../../data/track_repository.dart';
 import '../../domain/track_types.dart';
 import '../../location/location_capture.dart';
@@ -25,51 +23,6 @@ final _defaultVisibilityProvider = StreamProvider<TrackVisibility>(
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
-
-  Future<void> _editName(
-    BuildContext context,
-    WidgetRef ref,
-    Person? me,
-  ) async {
-    final controller = TextEditingController(text: me?.displayName ?? '');
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Your name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (name == null || name.isEmpty || me == null || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      // The profile service owns accounts; Daymark mirrors the result.
-      await ref.read(profileServiceProvider).updateName(name);
-      await ref
-          .read(repositoryProvider)
-          .saveOwnProfile(me.copyWith(displayName: Value(name)));
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Could not update your name. Check your connection.'),
-        ),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,7 +55,10 @@ class ProfileScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Row(
               children: [
-                PersonAvatar(person: me, size: 64),
+                GestureDetector(
+                  onTap: () => context.push('/profile/edit'),
+                  child: PersonAvatar(person: me, size: 64),
+                ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -123,9 +79,9 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Edit name',
+                  tooltip: 'Edit profile',
                   icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => _editName(context, ref, me),
+                  onPressed: () => context.push('/profile/edit'),
                 ),
               ],
             ),

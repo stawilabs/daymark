@@ -1,6 +1,6 @@
 # Google Play Data safety answers: Daymark
 
-These answers match the code as of 18 Dec 2026 (version 1.2.0): no analytics, crash reporting or ad SDKs. Sign-in goes through the Stawi account service. Data is stored on the device (Drift) and on Stawi's own server (in Uganda while Daymark is being built; production will run in a Contabo data centre in Germany: update the privacy policy when it moves), with backups at Cloudflare in Western Europe. Optional location is captured at the moment of recording, in the foreground only: coordinates go to Stawi's own geolocation service, and town and country are stored with the entry on Stawi's server.
+These answers match the code as of 19 Dec 2026 (version 1.3.0): no analytics, crash reporting or ad SDKs. Sign-in goes through the Stawi account service. Data is stored on the device (Drift) and on Stawi's own server, with backups at Cloudflare in Western Europe. Optional location is captured at the moment of recording, in the foreground only: coordinates go to Stawi's own geolocation service, and town and country are stored with the entry on Stawi's server.
 
 ## Overview
 | Question | Answer |
@@ -24,7 +24,7 @@ Daymark **shares** no data with third parties. Cloudflare (traffic and backups) 
 | Location → Precise location | Yes | No | Optional (asked on first record; "Save location with entries" switch in Profile) | App functionality |
 | Location → Approximate location | Yes | No | Optional (same switch) | App functionality |
 | Device or other IDs → Device or other IDs (random per-install ID `daymark-<uuid>`, sent only with location points) | Yes | No | Optional (only sent when location is on) | App functionality |
-| Photos (profile picture link from Stawi profile; the image itself isn't uploaded by Daymark) | No | No | n/a | n/a |
+| Photos and videos → Photos (the profile photo, if the user adds one) | Yes | No | Optional | App functionality, Account management |
 
 Not collected: contacts, financial info, messages, app interactions or analytics, crash logs, health info as a structured category. Users may type health or financial figures into a track, which is declared above as user-generated content.
 

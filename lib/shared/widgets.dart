@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:antinvestor_ui_profile/my_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/providers.dart';
+import '../core/env.dart';
 import '../data/database.dart';
 import '../sync/sync_engine.dart';
 
@@ -108,7 +110,10 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Initials avatar; profile photos are not cached offline.
+/// A person's photo, or their initials without one.
+///
+/// People choose their own photo address, so only Stawi's is loaded: any other
+/// could be used to see who looks at a track.
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar({super.key, this.person, this.size = 36});
 
@@ -118,24 +123,18 @@ class PersonAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    return CircleAvatar(
+    return CachedProfileAvatar(
+      name: person?.displayName ?? person?.username,
+      imageUrl: photoOf(person),
       radius: size / 2,
       backgroundColor: c.surfaceContainerHigh,
       foregroundColor: c.onSurface,
-      child: Text(
-        initials(person),
-        style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700),
-      ),
     );
   }
 
-  static String initials(Person? p) {
-    final name = (p?.displayName ?? p?.username ?? '').trim();
-    if (name.isEmpty) return '·';
-    final parts = name.split(RegExp(r'\s+'));
-    return parts.length > 1
-        ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
-        : name[0].toUpperCase();
+  static String? photoOf(Person? p) {
+    final url = p?.avatarUrl;
+    return PublicImages.mediaId(Env.filesUrl, url) == null ? null : url;
   }
 }
 

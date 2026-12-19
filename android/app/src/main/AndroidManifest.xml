@@ -44,6 +44,11 @@
                 <data android:scheme="org.stawi.daymark" android:host="app"/>
             </intent-filter>
         </activity>
+        <!-- Crops profile photos. -->
+        <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
 
         <!-- OAuth redirect for the Antinvestor auth runtime
              (flutter_web_auth_2). Must match Env.redirectUri. -->
