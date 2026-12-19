@@ -52,12 +52,11 @@ packages:
   antinvestor_auth_runtime:
     dependency: "direct main"
     description:
-      path: "ui/runtime"
-      ref: "ui/runtime/v0.6.0"
-      resolved-ref: "03fd5ef0bdb3a794b7d62c6d1968c8f4a073f8a9"
-      url: "https://github.com/antinvestor/service-authentication.git"
-    source: git
-    version: "0.6.0"
+      name: antinvestor_auth_runtime
+      sha256: "60931caad3a10883aa2d29d9ce63ff49642ecdf0d324c60514b57abd6845c644"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.6.1"
   antinvestor_ui_core:
     dependency: transitive
     description:
