@@ -1,5 +1,7 @@
 # Tag service-vX.Y.Z → tests → ghcr.io/stawilabs/daymark:vX.Y.Z. Flux image
 # automation in deployment.manifests rolls the newest version out.
+# Runs only when service paths (apps/, gen/, proto/, scripts/, go.mod/sum,
+# buf config) changed since the previous service tag.
 #
 # Separate from the app's vX.Y.Z tags, so either can be released alone.
 # The cluster pulls anonymously: make the package public once, after the first
@@ -15,13 +17,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A tag alone is not a reason to rebuild: skip the service when none of its
+  # paths changed since the previous service release.
+  changes:
+    name: Detect service changes
+    runs-on: ubuntu-latest
+    outputs:
+      service: ${{ steps.diff.outputs.service }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Diff against the previous service release
+        id: diff
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          PREV=$(git describe --tags --abbrev=0 --match 'service-v*' "${TAG}^" 2>/dev/null || true)
+          if [ -z "$PREV" ]; then
+            echo "No previous service tag; releasing the service."
+            echo "service=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$PREV" "$TAG")
+          if echo "$CHANGED" | grep -qE '^(apps/|gen/|proto/|scripts/|go\.(mod|sum)|buf\.(yaml|gen\.yaml))'; then
+            echo "service=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "service=false" >> "$GITHUB_OUTPUT"
+            echo "No service changes between $PREV and $TAG; skipping the service release."
+          fi
+
   test:
+    needs: changes
+    if: needs.changes.outputs.service == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
 
   image:
-    needs: test
+    needs: [changes, test]
+    if: needs.changes.outputs.service == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
