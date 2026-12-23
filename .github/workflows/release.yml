@@ -1,4 +1,6 @@
 # Tag vX.Y.Z → tests → signed AAB → Play internal track + GitHub release.
+# Runs only when app paths (lib/, android/, assets/, pubspec, build.yaml)
+# changed since the previous app tag; a service-only change skips it.
 # The service has its own tags: release-service.yml.
 # Promote internal → production with the "Promote" workflow (Actions → Promote → Run).
 #
@@ -21,12 +23,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A tag alone is not a reason to rebuild: skip the app when none of its
+  # paths changed since the previous app release.
+  changes:
+    name: Detect app changes
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Diff against the previous app release
+        id: diff
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          PREV=$(git describe --tags --abbrev=0 --match 'v*' "${TAG}^" 2>/dev/null || true)
+          if [ -z "$PREV" ]; then
+            echo "No previous app tag; releasing the app."
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$PREV" "$TAG")
+          if echo "$CHANGED" | grep -qE '^(lib/|android/|assets/|pubspec\.(yaml|lock)|build\.yaml)'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+            echo "No app changes between $PREV and $TAG; skipping the app release."
+          fi
+
   test:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     uses: ./.github/workflows/ci.yml
 
   android:
     name: Android release
-    needs: test
+    needs: [changes, test]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
