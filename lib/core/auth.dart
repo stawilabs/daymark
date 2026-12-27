@@ -19,12 +19,19 @@ final AuthConfig daymarkAuthConfig = AuthConfig(
 AuthRuntime buildAuthRuntime() => createAuthRuntime(daymarkAuthConfig);
 
 /// Waits for the runtime to finish restoring a stored session.
+///
+/// A transient background refresh (`refreshing`) is not a settled answer:
+/// the runtime keeps the existing session while it runs. `error` is settled
+/// only in the sense that restore gave up for now; callers must not treat it
+/// as a sign-out.
 Future<AuthState> settledState(
   AuthRuntime runtime, {
   Duration timeout = const Duration(seconds: 10),
 }) async {
   bool settled(AuthState s) =>
-      s != AuthState.initializing && s != AuthState.refreshing;
+      s == AuthState.authenticated ||
+      s == AuthState.unauthenticated ||
+      s == AuthState.error;
   if (settled(runtime.state)) return runtime.state;
   return runtime.authStateStream
       .firstWhere(settled)

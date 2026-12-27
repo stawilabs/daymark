@@ -42,7 +42,14 @@ class SessionController extends AsyncNotifier<Session?> {
     });
     ref.onDispose(sub.cancel);
 
-    if (await settledState(runtime) != AuthState.authenticated) return null;
+    final restored = await settledState(runtime);
+    if (restored == AuthState.unauthenticated) return null;
+    if (restored != AuthState.authenticated &&
+        restored != AuthState.refreshing) {
+      // A transient storage/platform failure is not a sign-out. Surface it
+      // as an error so the router waits instead of showing sign-in.
+      throw StateError('Could not restore the saved session yet');
+    }
     return _session(runtime);
   }
 
