@@ -8,7 +8,7 @@ on:
       to:
         description: Track to promote to
         type: choice
-        options: [production, beta, alpha]
+        options: [production, beta, alpha, internal]
         default: production
       rollout:
         description: Share of users (0.01–1.0). Below 1.0 is a staged rollout.
