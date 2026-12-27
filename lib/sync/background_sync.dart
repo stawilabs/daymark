@@ -49,7 +49,12 @@ void backgroundSyncDispatcher() {
     final runtime = buildAuthRuntime();
     final db = AppDatabase();
     try {
-      if (await settledState(runtime) != AuthState.authenticated) return true;
+      final restored = await settledState(runtime);
+      if (restored != AuthState.authenticated &&
+          restored != AuthState.refreshing) {
+        // Signed out: nothing to do. Restore error: retry on the next run.
+        return restored != AuthState.error;
+      }
       final me = (await runtime.getUserClaims()).sub;
       if (me == null) return true;
       final engine = SyncEngine(

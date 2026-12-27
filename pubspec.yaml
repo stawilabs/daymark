@@ -15,7 +15,7 @@ dependencies:
   antinvestor_api_files: ^2.0.0
   antinvestor_api_geolocation: ^2.0.0
   antinvestor_api_profile: ^2.0.0
-  antinvestor_auth_runtime: ^0.6.1
+  antinvestor_auth_runtime: ^0.7.0
   # The profile screens shared with other Stawi apps
   antinvestor_ui_profile: ^0.6.1
   connectrpc: ^2.0.0
