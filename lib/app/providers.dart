@@ -34,6 +34,9 @@ class SessionController extends AsyncNotifier<Session?> {
   Future<Session?> build() async {
     final runtime = ref.watch(authRuntimeProvider);
     final sub = runtime.authStateStream.listen((s) {
+      // This build and signIn() consume the state directly while loading;
+      // only react to later transitions, when a session is already settled.
+      if (state.isLoading) return;
       final signedIn = state.value != null;
       final settled =
           s == AuthState.authenticated || s == AuthState.unauthenticated;
@@ -42,13 +45,36 @@ class SessionController extends AsyncNotifier<Session?> {
     });
     ref.onDispose(sub.cancel);
 
-    final restored = await settledState(runtime);
+    var restored = await settledState(runtime);
     if (restored == AuthState.unauthenticated) return null;
     if (restored != AuthState.authenticated &&
         restored != AuthState.refreshing) {
-      // A transient storage/platform failure is not a sign-out. Surface it
-      // as an error so the router waits instead of showing sign-in.
-      throw StateError('Could not restore the saved session yet');
+      // A transient storage failure (for example the secure store briefly
+      // busy while background sync rotates tokens) is not a sign-out. Retry
+      // the restore a few times without launching an interactive flow;
+      // getUserClaims() triggers the runtime's own init retry.
+      for (var attempt = 0; attempt < 3; attempt++) {
+        await Future<void>.delayed(
+          Duration(milliseconds: 100 * (1 << attempt)),
+        );
+        try {
+          await runtime.getUserClaims().timeout(const Duration(seconds: 2));
+        } catch (_) {
+          // Still unavailable; check the runtime state and try again.
+        }
+        restored = runtime.state;
+        if (restored == AuthState.unauthenticated) return null;
+        if (restored == AuthState.authenticated ||
+            restored == AuthState.refreshing) {
+          break;
+        }
+      }
+      if (restored != AuthState.authenticated &&
+          restored != AuthState.refreshing) {
+        // Keep the stored session (not a sign-out), but let the person
+        // retry from sign-in instead of trapping the app on the splash.
+        throw StateError('Could not restore the saved session yet');
+      }
     }
     return _session(runtime);
   }
@@ -64,7 +90,15 @@ class SessionController extends AsyncNotifier<Session?> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final runtime = ref.read(authRuntimeProvider);
-      await runtime.ensureAuthenticated();
+      try {
+        await runtime.ensureAuthenticated();
+      } on AuthError catch (e) {
+        if (e.code != AuthErrorCode.storageUnavailable) rethrow;
+        // A stored session that cannot be restored must not block a fresh
+        // sign-in. Clear it and retry the interactive flow once.
+        await runtime.logout();
+        await runtime.ensureAuthenticated();
+      }
       return _session(runtime);
     });
   }

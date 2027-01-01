@@ -27,6 +27,12 @@ class _SignedIn extends SessionController {
   Future<Session?> build() async => id == null ? null : Session(id!);
 }
 
+class _RestoreFailed extends SessionController {
+  @override
+  Future<Session?> build() async =>
+      throw StateError('Could not restore the saved session yet');
+}
+
 void main() {
   late AppDatabase db;
   late FakeRemote remote;
@@ -103,6 +109,31 @@ void main() {
     expect(find.text('Continue with Stawi account'), findsOneWidget);
     expect(find.text('Terms of use'), findsOneWidget);
     expect(find.text('Privacy policy'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('a session restore error offers sign-in instead of spinning', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          missingConfigProvider.overrideWithValue(const []),
+          authRuntimeProvider.overrideWithValue(
+            WireRuntime((_, _) async => throw UnimplementedError()),
+          ),
+          databaseProvider.overrideWithValue(db),
+          sessionProvider.overrideWith(_RestoreFailed.new),
+        ],
+        child: const DaymarkApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Stawi account'), findsOneWidget);
+    expect(
+      find.text('Sign-in did not complete. Please try again.'),
+      findsOneWidget,
+    );
     await tearDownApp(tester);
   });
 

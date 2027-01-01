@@ -41,11 +41,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       final session = ref.read(sessionProvider);
       final atGate = loc == '/sign-in' || loc == '/splash' || loc == '/setup';
       final from = state.uri.queryParameters['from'];
-      if ((session.isLoading || session.hasError) && !session.hasValue) {
-        // Still restoring, or restore hit a transient infrastructure error:
-        // wait on the splash instead of asking for sign-in. A sign-in
+      if (session.isLoading && !session.hasValue) {
+        // Still restoring the saved session: wait on the splash. A sign-in
         // attempt that failed stays on the sign-in screen so the message is
-        // visible.
+        // visible. A restore error falls through to sign-in so the person
+        // has a way to retry or sign in again.
         if (loc == '/sign-in') return null;
         return loc == '/splash'
             ? null
