@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show gzip;
 import 'dart:typed_data';
 
 import 'package:antinvestor_auth_runtime/antinvestor_auth_runtime.dart';
@@ -67,14 +68,26 @@ void main() {
   final at = DateTime.utc(2026, 12, 18, 9, 30, 0, 123, 456);
 
   test('accepts replies the HTTP client has already decompressed', () async {
-    // As dart:io delivers them: plain bytes, with the header left in place.
-    for (final header in ['content-encoding', 'Content-Encoding']) {
-      runtime.onSend = (_, _) async => ApiResponse(
-        status: 200,
-        headers: {'content-type': 'application/proto', header: 'gzip'},
-        body: pb.UpsertProfileResponse().writeToBuffer(),
-      );
-      await remote.upsertProfile({'id': 'p1'});
+    final body = pb.PullChangesResponse(serverTime: Timestamp.fromDateTime(at))
+        .writeToBuffer();
+    final compressedLength = gzip.encode(body).length;
+    // As dart:io delivers them: plain bytes, with the headers left in place.
+    // The stale content-length counts the compressed bytes and would fail
+    // Connect's length check ("promised N bytes, received M").
+    for (final encoding in ['content-encoding', 'Content-Encoding']) {
+      for (final length in ['content-length', 'Content-Length']) {
+        runtime.onSend = (_, _) async => ApiResponse(
+          status: 200,
+          headers: {
+            'content-type': 'application/proto',
+            encoding: 'gzip',
+            length: '$compressedLength',
+          },
+          body: body,
+        );
+        final result = await remote.pull(null);
+        expect(result.serverTime, at);
+      }
     }
   });
 
