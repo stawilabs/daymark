@@ -1,4 +1,4 @@
-# Tag vX.Y.Z → tests → signed AAB → Play internal track + GitHub release.
+# Tag vX.Y.Z → tests → signed AAB → Play testing tracks (internal, closed, open) + GitHub release.
 # Runs only when app paths (lib/, android/, assets/, pubspec, build.yaml)
 # changed since the previous app tag; a service-only change skips it.
 # The service has its own tags: release-service.yml.
@@ -132,14 +132,15 @@ jobs:
           [ -n "$NOTES" ] || NOTES="Improvements and fixes."
           printf '%s\n' "$NOTES" > whatsnew/whatsnew-en-US
 
-      - name: Upload to Play internal track
+      - name: Upload to all Play testing tracks
         if: env.HAS_PLAY_SA == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           packageName: org.stawi.daymark
           releaseFiles: daymark-${{ steps.version.outputs.version }}.aab
-          track: internal
+          # internal, alpha (closed testing), beta (open testing)
+          tracks: internal,alpha,beta
           # "draft" until the app's first production release is live, then "completed".
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
           whatsNewDirectory: whatsnew
